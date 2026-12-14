@@ -388,7 +388,7 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
     <>
       <header>
         <strong>
-          <Truck /> GT Truck Parking
+          <em>GT</em> Truck Parking
         </strong>
         <span className="grow" />
         {demo && <mark>Fictional demo</mark>}
@@ -414,6 +414,9 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
             (i !== 6 || admin) && (
               <button
                 key={name}
+                title={name}
+                aria-label={name}
+                aria-current={i === page ? "page" : undefined}
                 className={i === page ? "chosen" : ""}
                 onClick={() => {
                   P(i);
