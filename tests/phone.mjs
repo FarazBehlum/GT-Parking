@@ -24,6 +24,34 @@ try {
     assert(await p.getByText("Office", { exact: true }).isVisible());
     assert.equal(await p.locator(".filters button").count(), 6);
     assert(await p.evaluate(() => document.body.scrollWidth <= 390));
+    await click("Expand map");
+    await p.locator(".expanded").waitFor();
+    await p.keyboard.press("Escape");
+    await p.locator(".expanded").waitFor({ state: "detached" });
+    const areas = p.getByLabel("Jump to parking area");
+    for (const [index, number] of [1, 39, 63, 89, 105, 113, 117].entries()) {
+      await areas.selectOption(String(index));
+      await p.waitForFunction(
+        (n) => {
+          const box = document
+            .querySelector(".viewport")
+            .getBoundingClientRect();
+          const bay = document
+            .querySelectorAll(".bay")
+            [n - 1].getBoundingClientRect();
+          return (
+            bay.top >= box.top &&
+            bay.bottom <= box.bottom &&
+            bay.left >= box.left &&
+            bay.right <= box.right
+          );
+        },
+        number,
+        { timeout: 3000 },
+      );
+    }
+    await p.locator(".filters button").first().click();
+    await click("Clear status filter");
     await click("List");
     assert(
       await p
