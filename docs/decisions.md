@@ -9,3 +9,13 @@ Accepted on 2026-12-14 by the project owner.
 Review the knowledge base when working on GT Parking. Publish relevant changes in the same session. There is no scheduled review.
 
 For future decisions, record the date, context, choice, rationale, and affected requirements. When a decision changes, link the old entry to its replacement.
+
+## D-002 · Lot and financial records
+
+Use Eastern time and USD. The plan is an approximation. Space IDs stay fixed through layout changes. Future assignments use half-open time intervals. An open-ended stay reserves the space until checkout or until staff supply a departure. Actual occupancy always requires checkout.
+
+Staff can set a pending walk-in price once. A checkout with debt preserves the balance. Cancellations stop the rental charge and leave any receipts for manual review. Confirm these policies before rollout.
+
+## D-003 · Legacy records
+
+Older reservations may have no assigned space. Preserve that uncertainty. New reservations use numbered spaces. Legacy Card means Square. Do not infer payments from a running balance or link people solely by name.
