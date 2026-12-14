@@ -1,40 +1,147 @@
-import {formatInTimeZone,fromZonedTime} from 'date-fns-tz'
-import {createClient} from '@supabase/supabase-js'
-export const demo=process.env.NODE_ENV==='development'&&process.env.NEXT_PUBLIC_DEMO==='true'
-const url=process.env.NEXT_PUBLIC_SUPABASE_URL,key=process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
-export const client=!demo&&url&&key?createClient(url,key):null
-export type Input=Record<string,string|number>
-export async function call(op:string,p:Input={}){
-const {data,error}=demo?await (await fetch('/api/demo',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({op,p})})).json():await client!.rpc('parking',{op,p})
-if(error)throw Error(error.message||error)
-return data
+import { formatInTimeZone, fromZonedTime } from "date-fns-tz";
+import { createClient } from "@supabase/supabase-js";
+export const demo =
+  process.env.NODE_ENV === "development" &&
+  process.env.NEXT_PUBLIC_DEMO === "true";
+const url = process.env.NEXT_PUBLIC_SUPABASE_URL,
+  key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+export const client = !demo && url && key ? createClient(url, key) : null;
+export type Input = Record<string, string | number>;
+export async function call(op: string, p: Input = {}) {
+  const { data, error } = demo
+    ? await (
+        await fetch("/api/demo", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ op, p }),
+        })
+      ).json()
+    : await client!.rpc("parking", { op, p });
+  if (error) throw Error(error.message || error);
+  return data;
 }
-export type Space={id:number,x:number,y:number,angle:number,blocked:string}
-export type Rental={id:number,customer:number,vehicle:number,space:number,arrival:string,departure:string,checked_in:string,checked_out:string,state:string,price:number,terms:string,notes:string}
-export type Person={id:number,name:string,phone:string,company:boolean,email:string,notes:string}
-export type Payment={id:number,rental:number,amount:number,created:string,employee:string,method:string,note:string,kind:string,original:number}
-export type Data={me:string,employees:{id:string,name:string,role:string}[],spaces:Space[],customers:Person[],vehicles:{id:number,customer:number,plate:string,trailer:string,unit:string,notes:string}[],contacts:(Person&{customer:number})[],rentals:Rental[],payments:Payment[],expenses:{id:number,day:string,category:string,amount:number,employee:string,description:string,attached:boolean}[]}
-export const zone='America/New_York'
-export const day=(d:string|Date)=>formatInTimeZone(d,zone,'yyyy-MM-dd')
-export const time=(d:string)=>d?formatInTimeZone(d,zone,'MMM d, yyyy · h:mm a'):'Open-ended'
-export const stamp=(s:string)=>fromZonedTime(s,zone).toISOString()
-export const money=(n:number)=>n.toLocaleString('en-US',{style:'currency',currency:'USD'})
-export const sum=(rows:{amount:number}[])=>rows.reduce((s,r)=>s+Math.round(r.amount*100),0)/100
-export const labels=['Available','Reserved','Paid','Due at exit','Outstanding','Blocked']
-export function ledger(d:Data){
-const paid=(r:Rental)=>sum(d.payments.filter(p=>p.rental===r.id))
-const balance=(r:Rental)=>r.state==='cancelled'?0:Math.round((r.price-paid(r))*100)/100
-const customer=(id:number)=>d.customers.find(c=>c.id===id)!
-const vehicle=(id:number)=>d.vehicles.find(v=>v.id===id)
-const live=d.rentals.filter(r=>['active','reserved'].includes(r.state))
-const active=live.filter(r=>r.state==='active')
-const late=(r:Rental)=>Date.parse(r.departure)<Date.now()
-function status(s:Space){
-const r=active.find(r=>r.space===s.id)
-if(s.blocked)return 5
-if(!r)return live.some(r=>r.space===s.id)?1:0
-return r.price==null?3:!balance(r)?2:r.terms==='departure'&&!late(r)?3:4
-}
-const fits=(id:number,start:number,end:number,current?:number,now=false)=>!d.spaces[id-1]?.blocked&&!live.some(r=>r.id!==current&&r.space===id&&((now&&r.state==='active')||(Date.parse(r.arrival)<end&&(!r.departure||Date.parse(r.departure)>start))))
-return {paid,balance,customer,vehicle,live,active,late,status,fits}
+export type Space = {
+  id: number;
+  x: number;
+  y: number;
+  angle: number;
+  blocked: string;
+};
+export type Rental = {
+  id: number;
+  customer: number;
+  vehicle: number;
+  space: number;
+  arrival: string;
+  departure: string;
+  checked_in: string;
+  checked_out: string;
+  state: string;
+  price: number;
+  terms: string;
+  notes: string;
+};
+export type Person = {
+  id: number;
+  name: string;
+  phone: string;
+  company: boolean;
+  email: string;
+  notes: string;
+};
+export type Payment = {
+  id: number;
+  rental: number;
+  amount: number;
+  created: string;
+  employee: string;
+  method: string;
+  note: string;
+  kind: string;
+  original: number;
+};
+export type Data = {
+  me: string;
+  employees: { id: string; name: string; role: string }[];
+  spaces: Space[];
+  customers: Person[];
+  vehicles: {
+    id: number;
+    customer: number;
+    plate: string;
+    trailer: string;
+    unit: string;
+    notes: string;
+  }[];
+  contacts: (Person & { customer: number })[];
+  rentals: Rental[];
+  payments: Payment[];
+  expenses: {
+    id: number;
+    day: string;
+    category: string;
+    amount: number;
+    employee: string;
+    description: string;
+    attached: boolean;
+  }[];
+};
+export const zone = "America/New_York";
+export const day = (d: string | Date) =>
+  formatInTimeZone(d, zone, "yyyy-MM-dd");
+export const time = (d: string) =>
+  d ? formatInTimeZone(d, zone, "MMM d, yyyy · h:mm a") : "Open-ended";
+export const stamp = (s: string) => fromZonedTime(s, zone).toISOString();
+export const money = (n: number) =>
+  n.toLocaleString("en-US", { style: "currency", currency: "USD" });
+export const sum = (rows: { amount: number }[]) =>
+  rows.reduce((s, r) => s + Math.round(r.amount * 100), 0) / 100;
+export const labels = [
+  "Available",
+  "Reserved",
+  "Paid",
+  "Due at exit",
+  "Outstanding",
+  "Blocked",
+];
+export function ledger(d: Data) {
+  const paid = (r: Rental) => sum(d.payments.filter((p) => p.rental === r.id));
+  const balance = (r: Rental) =>
+    r.state === "cancelled" ? 0 : Math.round((r.price - paid(r)) * 100) / 100;
+  const customer = (id: number) => d.customers.find((c) => c.id === id)!;
+  const vehicle = (id: number) => d.vehicles.find((v) => v.id === id);
+  const live = d.rentals.filter((r) =>
+    ["active", "reserved"].includes(r.state),
+  );
+  const active = live.filter((r) => r.state === "active");
+  const late = (r: Rental) => Date.parse(r.departure) < Date.now();
+  function status(s: Space) {
+    const r = active.find((r) => r.space === s.id);
+    if (s.blocked) return 5;
+    if (!r) return live.some((r) => r.space === s.id) ? 1 : 0;
+    return r.price == null
+      ? 3
+      : !balance(r)
+        ? 2
+        : r.terms === "departure" && !late(r)
+          ? 3
+          : 4;
+  }
+  const fits = (
+    id: number,
+    start: number,
+    end: number,
+    current?: number,
+    now = false,
+  ) =>
+    !d.spaces[id - 1]?.blocked &&
+    !live.some(
+      (r) =>
+        r.id !== current &&
+        r.space === id &&
+        ((now && r.state === "active") ||
+          (Date.parse(r.arrival) < end &&
+            (!r.departure || Date.parse(r.departure) > start))),
+    );
+  return { paid, balance, customer, vehicle, live, active, late, status, fits };
 }
