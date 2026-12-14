@@ -1,0 +1,75 @@
+import { chromium } from "playwright";
+import assert from "node:assert/strict";
+const browser = await chromium.launch({
+  channel: process.env.BROWSER || "msedge",
+  headless: true,
+});
+try {
+  const p = await browser.newPage({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    isMobile: true,
+  });
+  p.on("pageerror", (e) => console.log(e.message.slice(0, 180)));
+  await p.goto("http://127.0.0.1:3001", { timeout: 90000 });
+  const click = (name) =>
+    p
+      .getByRole("button", { name, exact: true })
+      .first()
+      .click({ timeout: 5000 });
+  try {
+    await p.locator(".bay").first().waitFor({ timeout: 25000 });
+    assert(await p.getByText("Fictional demo").isVisible());
+    assert.equal(await p.locator(".bay").count(), 130);
+    assert(await p.evaluate(() => document.body.scrollWidth <= 390));
+    await click("List");
+    assert.equal(await p.locator(".spaces button").count(), 130);
+    await click("Map");
+    await click("Fit");
+    assert(
+      await p
+        .locator(".viewport")
+        .evaluate((e) => e.scrollWidth <= e.clientWidth + 1),
+    );
+    await click("Zoom in");
+    await click("Zoom in");
+    await click("Find entrance");
+    await p.waitForTimeout(300);
+    assert(
+      await p
+        .locator(".viewport")
+        .evaluate((e) => e.scrollLeft > 0 && e.scrollTop > 0),
+    );
+    await click("Space 113 Available");
+    await click("Walk-in check-in");
+    await p.locator("input[name=name]").fill("Phone demo");
+    await click("Walk-in check-in");
+    await click("Set agreed price");
+    await p.locator("[name=price]").fill("55");
+    await click("Set agreed price");
+    await click("Record payment");
+    await click("Record payment");
+    await p.getByText("Balance $0.00").waitFor({ timeout: 5000 });
+    await click("Check out");
+    await click("Check out");
+    await p.getByText(/Space 113 · closed/).waitFor({ timeout: 5000 });
+    await click("Close");
+    await p.setViewportSize({ width: 1366, height: 900 });
+    for (const name of [
+      "Dashboard",
+      "Customers",
+      "Stays",
+      "Payments",
+      "Expenses",
+      "Settings",
+      "Parking map",
+    ])
+      await click(name);
+    console.log("Mobile and desktop checks passed");
+  } catch (e) {
+    console.log((await p.locator("body").innerText()).slice(-450));
+    throw e;
+  }
+} finally {
+  await browser.close();
+}
