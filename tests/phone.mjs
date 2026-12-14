@@ -22,6 +22,8 @@ try {
     assert(await p.getByText("Fictional demo").isVisible());
     assert.equal(await p.locator(".bay").count(), 130);
     assert(await p.getByText("Office", { exact: true }).isVisible());
+    assert(await p.getByText("Workshop", { exact: true }).isVisible());
+    assert(await p.getByText("Parking", { exact: true }).isVisible());
     assert.equal(await p.locator(".filters button").count(), 6);
     assert(await p.evaluate(() => document.body.scrollWidth <= 390));
     await click("Expand map");
