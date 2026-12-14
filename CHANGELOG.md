@@ -2,6 +2,8 @@
 
 ## 2026-12-14
 
+- Changed the label between the workshop and office to “Reserved parking area”.
+
 - Labeled the mechanical workshop and marked the parking area between it and the office without changing inventory.
 
 - Added seven area shortcuts, an expanded map, clearer driving lanes and centered zoom controls. Saved space positions are unchanged.
