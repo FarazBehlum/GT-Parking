@@ -1,17 +1,33 @@
-import {PGlite} from '@electric-sql/pglite'
-import {readFileSync} from 'node:fs'
-async function init(){
-const db=new PGlite()
-for(const f of ['demo/bootstrap.sql','supabase/migrations/202612140001_lot.sql','demo/seed.sql']) await db.exec(readFileSync(process.cwd()+'/'+f,'utf8'))
-return db
+import { PGlite } from "@electric-sql/pglite";
+import { readFileSync } from "node:fs";
+async function init() {
+  const db = new PGlite();
+  for (const f of [
+    "demo/bootstrap.sql",
+    "supabase/migrations/202612140001_lot.sql",
+    "demo/seed.sql",
+  ])
+    await db.exec(readFileSync(process.cwd() + "/" + f, "utf8"));
+  return db;
 }
-const cache=globalThis as typeof globalThis & {lot?:Promise<PGlite>}
-export async function POST(req:Request){
-if(process.env.NODE_ENV!=='development'||process.env.NEXT_PUBLIC_DEMO!=='true'||!['localhost','127.0.0.1'].includes(new URL(req.url).hostname)||req.headers.get('content-type')!=='application/json')return new Response(null,{status:404})
-try{
-const {op,p}=await req.json()
-const db=await(cache.lot??=init())
-const result=await db.query('select parking($1,$2) as data',[op,JSON.stringify(p)])
-return Response.json(result.rows[0])
-}catch(e){return Response.json({error:(e as Error).message},{status:400})}
+const cache = globalThis as typeof globalThis & { lot?: Promise<PGlite> };
+export async function POST(req: Request) {
+  if (
+    process.env.NODE_ENV !== "development" ||
+    process.env.NEXT_PUBLIC_DEMO !== "true" ||
+    !["localhost", "127.0.0.1"].includes(new URL(req.url).hostname) ||
+    req.headers.get("content-type") !== "application/json"
+  )
+    return new Response(null, { status: 404 });
+  try {
+    const { op, p } = await req.json();
+    const db = await (cache.lot ??= init());
+    const result = await db.query("select parking($1,$2) as data", [
+      op,
+      JSON.stringify(p),
+    ]);
+    return Response.json(result.rows[0]);
+  } catch (e) {
+    return Response.json({ error: (e as Error).message }, { status: 400 });
+  }
 }
