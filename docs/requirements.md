@@ -1,9 +1,10 @@
-# Requirements
+# Employee workflows
 
-[Knowledge base](../README.md)
+- R-001. Show 130 unique numbered spaces with relative, admin-editable positions. Match the preliminary lot sketch. Confirm positions on site before relying on them.
+- R-002. Separate reservations from parked trucks. Support walk-ins, moves, extensions, cancellations, blocking and explicit checkout. One active truck per bay, even after expected departure.
+- R-003. Reuse customers, companies, contacts and vehicles. Keep walk-in details optional beyond the customer name and payment terms.
+- R-004. Track agreed amounts independently of individual receipts. Preserve administrator adjustment reasons and employee attribution. Report net cash, balances, occupancy and departures separately.
+- R-005. Restrict database access to approved employees. Keep private exports outside version control. Reconcile source keys before importing.
+- R-006. Keep gate access, reminders and automatic Square collection outside the initial release. Future workers can consume audited events using an idempotent event ID. Reconcile provider references before adding automated receipts.
 
-No product requirements have been confirmed yet.
-
-## Recording a requirement
-
-Assign a stable ID such as R-001. Describe who needs what and why, then give a concrete example of how to check the result. Include the source, status, and any unresolved questions. Mark a requirement verified only after recording the check and its outcome.
+[Setup](../README.md)
