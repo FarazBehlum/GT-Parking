@@ -6,6 +6,8 @@ GT Truck Parking is an internal web app for the team managing 130 truck parking 
 
 ## Parking map
 
+The workshop is where mechanical work takes place. The dashed parking area between the workshop and office is a visual reference pending confirmation of its space numbers.
+
 Use **Jump to area** to go directly to a numbered row, the entrance or the office. **Expand map** gives the lot more screen space. Press Escape or use the same control to return. Select a status to highlight matching spaces or narrow the list.
 
 The map follows the lot’s approximate layout, with the entrance beside spaces 113–116 and the office in the lower right. Two rows face the office, with 117–123 nearest the building and 124–130 below, each numbered left to right. Select a space to see who is parked there or start a booking. Use **Fit** for the whole lot or **List** for larger touch targets. Administrators can reposition markers without changing space numbers or rental history.
