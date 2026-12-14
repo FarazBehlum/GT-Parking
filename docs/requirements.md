@@ -1,6 +1,6 @@
 # Employee workflows
 
-- R-001. Show 130 unique numbered spaces with relative, admin-editable positions. Match the preliminary lot sketch and label the lower-right building as the office. Confirm positions on site before relying on them.
+- R-001. Show 130 unique numbered spaces with relative, admin-editable positions. Match the preliminary lot sketch and label the lower-right building as the office. Place 117–123 and 124–130 in two left-to-right rows in front of the office, with 117–123 closer to it. Confirm positions on site before relying on them.
 - R-002. Separate reservations from parked trucks. Support walk-ins, moves, extensions, cancellations, blocking and explicit checkout. One active truck per bay, even after expected departure.
 - R-003. Reuse customers, companies, contacts and vehicles. Keep walk-in details optional beyond the customer name and payment terms.
 - R-004. Track agreed amounts independently of individual receipts. Preserve administrator adjustment reasons and employee attribution. Report net cash, balances, occupancy and departures separately.
