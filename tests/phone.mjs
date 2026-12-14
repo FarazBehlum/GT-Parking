@@ -21,8 +21,16 @@ try {
     await p.locator(".bay").first().waitFor({ timeout: 25000 });
     assert(await p.getByText("Fictional demo").isVisible());
     assert.equal(await p.locator(".bay").count(), 130);
+    assert(await p.getByText("Office", { exact: true }).isVisible());
+    assert.equal(await p.locator(".filters button").count(), 6);
     assert(await p.evaluate(() => document.body.scrollWidth <= 390));
     await click("List");
+    assert(
+      await p
+        .locator(".spaces button")
+        .first()
+        .evaluate((el) => el.offsetHeight >= 44),
+    );
     assert.equal(await p.locator(".spaces button").count(), 130);
     await click("Map");
     await click("Fit");
@@ -65,6 +73,12 @@ try {
       "Parking map",
     ])
       await click(name);
+    const first = p.locator(".bay").first();
+    await first.focus();
+    await p.keyboard.press("Enter");
+    await p.getByRole("dialog").waitFor();
+    await p.keyboard.press("Escape");
+    await p.getByRole("dialog").waitFor({ state: "hidden" });
     console.log("Mobile and desktop checks passed");
   } catch (e) {
     console.log((await p.locator("body").innerText()).slice(-450));
