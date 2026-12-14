@@ -2,6 +2,8 @@
 
 ## 2026-12-14
 
+- Arranged spaces 117–130 in two rows of seven in front of the office.
+
 - Kept the desktop header and sidebar together when scrolling long pages.
 - Separated live occupancy from date-range reporting and placed departures beside cash activity on wide screens.
 
