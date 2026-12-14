@@ -1,6 +1,38 @@
 # GT Truck Parking
 
-Employee operations for a single 130-space truck lot in Pompano Beach, Florida. The parking map opens first. Search by space, name, phone or plate. Use the dashboard for receipts, expenses and departures.
+GT Truck Parking is an internal web app for the team managing 130 truck parking spaces in Pompano Beach, Florida. Employees can use a phone or computer to find a space, check in a driver, record payments and close out the stay.
+
+**Current stage — local demo.** The demo uses fictional records. Shared employee access and the transfer of verified historical records still need testing in a hosted environment.
+
+## Parking map
+
+The map follows the lot’s approximate layout, with the entrance beside spaces 113–116. Select a space to see who is parked there or start a booking. Use **Fit** for the whole lot or **List** for larger touch targets. Administrators can reposition markers without changing space numbers or rental history.
+
+| Map status | What it means |
+| --- | --- |
+| Available | The space has no active stay, reservation or block. |
+| Reserved | A booking is on file and no vehicle is currently checked in. |
+| Paid | The vehicle is parked and the agreed amount is covered. |
+| Due at exit | The vehicle is parked with payment due at departure or a price still to be set. |
+| Outstanding | An advance balance remains unpaid or a balance is still due after the expected departure. |
+| Blocked | Staff have taken the space out of service and recorded a reason. |
+
+A truck stays on the map until an employee checks it out, even after its expected departure time.
+
+## Employee workflows
+
+- **Customers and vehicles.** Search by space, name, phone or plate. Reuse contacts and vehicles for returning customers and companies.
+- **Reservations and stays.** Book a numbered space, check in a walk-in without a fixed departure, extend a stay or move a vehicle while keeping its payment history.
+- **Payments and expenses.** Record cash, Zelle and manual Square receipts against a stay. Track partial payments, balances, expenses and receipts. Administrators can record refunds and corrections with a reason.
+- **Reporting.** Review occupancy, departures and receipts by payment method. Net cash is recorded receipts after adjustments less recorded expenses. Unpaid balances are shown separately.
+
+## Technology and roadmap
+
+The app uses Next.js, React and TypeScript. Supabase provides PostgreSQL and employee authentication for hosted use. The local demo runs PostgreSQL through PGlite.
+
+1. **Pilot with staff.** Confirm marker positions on site and test booking conflicts and role permissions with separate employee accounts.
+2. **Prepare for daily use.** Reconcile the [legacy exports](docs/import.md), rehearse the migration and verify balances before importing approved records.
+3. **Later integrations.** Add automated Square payments, reminders and gate access as business needs evolve.
 
 ## Local demo
 
