@@ -6,7 +6,7 @@ GT Truck Parking is an internal web app for the team managing 130 truck parking 
 
 ## Parking map
 
-The map follows the lot’s approximate layout, with the entrance beside spaces 113–116 and the office in the lower right. Select a space to see who is parked there or start a booking. Use **Fit** for the whole lot or **List** for larger touch targets. Administrators can reposition markers without changing space numbers or rental history.
+The map follows the lot’s approximate layout, with the entrance beside spaces 113–116 and the office in the lower right. Two rows face the office, with 117–123 nearest the building and 124–130 below, each numbered left to right. Select a space to see who is parked there or start a booking. Use **Fit** for the whole lot or **List** for larger touch targets. Administrators can reposition markers without changing space numbers or rental history.
 
 | Map status | What it means |
 | --- | --- |
@@ -42,7 +42,7 @@ The demo bypasses sign-in only in development and uses an in-memory PGlite datab
 
 ## Supabase setup
 
-1. Create an isolated Supabase project. Disable public signups. Apply [the migration](supabase/migrations/202612140001_lot.sql) once in the SQL editor to a fresh database. Never run demo SQL there.
+1. Create an isolated Supabase project. Disable public signups. On a fresh database, apply [the initial migration](supabase/migrations/202612140001_lot.sql) followed by [the office rows migration](supabase/migrations/20261214223631_office_rows.sql). On an existing installation of the initial schema, apply only the office rows migration. Never run demo SQL there.
 2. Create an employee in Supabase Auth. Substitute that user's UUID and name in the bootstrap statement below and run in the SQL editor.
 3. Set NEXT_PUBLIC_DEMO=false, NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY in .env.local or the deployment environment. Keep service keys out of the app. Run `npm run build` and `npm start`.
 4. Sign in as the administrator. Invite other users via Supabase Auth and grant access by UUID in Settings. Verify staff cannot edit the layout, correct receipts or change employee roles. Test two concurrent booking attempts in staging before going live.
