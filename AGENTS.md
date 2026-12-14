@@ -5,3 +5,5 @@ Read README.md and the linked records before making project changes. Check the l
 During each project session, update the brief, requirements, decisions, and change log where the work affects them. Keep open questions visible. Preserve earlier decisions and link replacements. Avoid empty updates and scheduled runs.
 
 Publish relevant documentation changes to GitHub and verify the saved content and links. Report any unsynced changes. Keep private information out of this public repository.
+
+Use UI UX Pro Max for interface work. Review the phone layout, keyboard access, status indicators and large-touch list after map changes. Keep real exports and migration previews private.
