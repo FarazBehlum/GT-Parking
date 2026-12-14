@@ -19,3 +19,7 @@ Staff can set a pending walk-in price once. A checkout with debt preserves the b
 ## D-003 · Legacy records
 
 Older reservations may have no assigned space. Preserve that uncertainty. New reservations use numbered spaces. Legacy Card means Square. Do not infer payments from a running balance or link people solely by name.
+
+## D-004 · Office parking
+
+The confirmed layout replaces the preliminary diagonal row beside the office. Both groups of seven are in front of the building. Preserve any manually adjusted coordinates or angles for staff review.
