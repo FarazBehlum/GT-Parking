@@ -207,7 +207,7 @@ export function Lot({
               width="100%"
               height="100%"
               role="img"
-              aria-label="Lot diagram. Parking lies between the mechanical workshop and the office. The office is in the lower right, beside the entrance near spaces 113 to 116. Spaces 117 to 123 form the first row in front of the office, with 124 to 130 below."
+              aria-label="Lot diagram. The reserved parking area is between the mechanical workshop and the office. The office is in the lower right, beside the entrance near spaces 113 to 116. Spaces 117 to 123 form the first row in front of the office, with 124 to 130 below."
             >
               <defs>
                 <pattern
@@ -256,10 +256,12 @@ export function Lot({
               />
               <g fill="#344c5b" fontSize="34">
                 <text
-                  transform={`translate(1238 979) scale(${1 / wide} 1)`}
+                  transform={`translate(1238 958) scale(${1 / wide} 1)`}
                   textAnchor="middle"
+                  fontSize="32"
                 >
-                  Parking
+                  Reserved{" "}
+                  <tspan x="0" dy="40">parking area</tspan>
                 </text>
                 <text
                   transform={`translate(1175 708) scale(${1 / wide} 1)`}
