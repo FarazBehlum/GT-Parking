@@ -16,6 +16,27 @@ assert.deepEqual(
   (await read()).spaces.map((x) => x.id),
   Array.from({ length: 130 }, (_, i) => i + 1),
 );
+const originalLot = await read();
+const officeSql = readFileSync(
+  "supabase/migrations/20261214223631_office_rows.sql",
+  "utf8",
+);
+await db.exec(officeSql);
+const revised = await read();
+assert.deepEqual(
+  revised.spaces.slice(0, 116),
+  originalLot.spaces.slice(0, 116),
+);
+assert.deepEqual(revised.rentals, originalLot.rentals);
+assert.deepEqual(revised.payments, originalLot.payments);
+for (const [i, space] of revised.spaces.slice(116).entries()) {
+  assert.equal(space.id, 117 + i);
+  assert.equal(Math.round(space.x * 1520), 1104 + (i % 7) * 54);
+  assert.equal(Math.round(space.y * 1480), i < 7 ? 1270 : 1350);
+}
+await call("layout", { space: 117, x: 0.75, y: 0.8, angle: 12 });
+await db.exec(officeSql);
+assert.equal(+(await read()).spaces[116].x, 0.75);
 const data = {
   space: 2,
   name: "Test",
