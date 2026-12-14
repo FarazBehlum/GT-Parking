@@ -4,7 +4,7 @@ Employee operations for a single 130-space truck lot in Pompano Beach, Florida. 
 
 ## Local demo
 
-Use Node 24, npm and a fresh checkout. Run `npm ci` then `npm test`. Copy .env.example to .env.local and set NEXT_PUBLIC_DEMO=true with both Supabase values empty. Run `npm run dev -- -H 127.0.0.1 -p 3001` and open http://127.0.0.1:3001. Run `node tests/phone.mjs` with Edge installed on a fresh demo.
+Use Node 24, npm and a fresh checkout. Run `npm ci` then `npm test`. Copy .env.example to .env.local and set NEXT_PUBLIC_DEMO=true with both Supabase values empty. Run `npm run dev -- -H 127.0.0.1 -p 3001` and open http://127.0.0.1:3001. Run `node tests/phone.mjs` with Edge installed on a fresh demo. Run `node tests/concurrency.mjs` to race two browser sessions for one space and check both display the same reservation within the refresh window. These tests use one fictional operator and an embedded database. Repeat with separate staff accounts against staging before rollout.
 
 The demo bypasses sign-in only in development and uses an in-memory PGlite database seeded with fictional records. Restart to reset it. Keep it on loopback. Never enter live records in this mode.
 
