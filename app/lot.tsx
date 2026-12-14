@@ -103,7 +103,7 @@ export function Lot({
               width="100%"
               height="100%"
               role="img"
-              aria-label="Lot diagram. The office is in the lower right, beside the entrance near spaces 113 to 116."
+              aria-label="Lot diagram. The office is in the lower right, beside the entrance near spaces 113 to 116. Spaces 117 to 123 form the first row in front of the office, with 124 to 130 below."
             >
               <defs>
                 <pattern
@@ -131,7 +131,7 @@ export function Lot({
                 strokeDasharray="25 20"
               />
               <path
-                d="M1030 580 H1260 L1325 815 H1080Z M1130 1120 H1315 L1330 1200 H1150Z"
+                d="M1030 580 H1260 L1325 815 H1080Z M1166 1120 H1350 L1366 1200 H1182Z"
                 fill="url(#roof)"
                 stroke="#768b9e"
                 strokeWidth="3"
@@ -140,7 +140,7 @@ export function Lot({
                 <text x="1100" y="708">
                   Building
                 </text>
-                <text x="1230" y="1172" textAnchor="middle" fontWeight="700">
+                <text x="1266" y="1172" textAnchor="middle" fontWeight="700">
                   Office
                 </text>
                 <text x="374" y="545">
@@ -165,6 +165,7 @@ export function Lot({
             </svg>
             {d.spaces.map((s) => {
               const i = status(s);
+              const officeRow = s.id >= 117;
               return (
                 <button
                   key={s.id}
@@ -175,9 +176,13 @@ export function Lot({
                     transform:
                       "translate(-50%,-50%) rotate(" + s.angle + "deg)",
                     opacity: filter < 0 || filter === i ? 1 : 0.22,
-                    width: (s.id >= 105 && s.id <= 112 ? 56 : 108) * zoom,
-                    height: 28 * zoom,
-                    fontSize: Math.min(20, zoom * 27),
+                    width:
+                      (officeRow ? 50 : s.id >= 105 && s.id <= 112 ? 56 : 108) *
+                      zoom,
+                    height: (officeRow ? 58 : 28) * zoom,
+                    fontSize: Math.min(20, zoom * (officeRow ? 25 : 27)),
+                    flexDirection: officeRow ? "column" : "row",
+                    gap: officeRow ? 0 : undefined,
                   }}
                   aria-label={"Space " + s.id + " " + labels[i]}
                   title={labels[i]}
