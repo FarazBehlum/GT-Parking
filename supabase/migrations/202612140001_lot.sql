@@ -1,9 +1,9 @@
 create table employees(id uuid primary key references auth.users, name text not null, role text not null check(role in ('admin','staff','disabled')));
 create table spaces(id int primary key check(id between 1 and 130), x numeric not null check(x between 0.03 and .97), y numeric not null check(y between .015 and .985), angle int default 0 check(angle between -180 and 180), blocked text);
--- Relative centers on a 900 by 1520 plan.
+-- Approximate marker centers digitized from the preliminary lot sketch.
 insert into spaces(id,x,y)
-select n, (case when n<=38 then 80 when n<=62 then 365 when n<=88 then 485 when n<=104 then 820 when n<=112 then 90+(n-105)*82 when n<=116 then 650 else 820 end)/900.0,
-(case when n<=38 then 54+(n-1)*35 when n<=62 then 210+(n-39)*38 when n<=88 then 172+(n-63)*38 when n<=104 then 54+(n-89)*36 when n<=112 then 1440 when n<=116 then 1160+(n-113)*37 else 810+(n-117)*37 end)/1520.0
+select n, (case when n<=38 then 352-7.3*(n-1) when n<=62 then 634+.61*(n-39) when n<=88 then 776+2.32*(n-63) when n<=104 then 1094+8.4*(n-89) when n<=112 then 396+(n-105)*60 when n<=116 then 955+5*(n-113) else 1328+9.1*(n-117) end)/1520.0,
+(case when n<=38 then 84+(n-1)*34.25 when n<=62 then 170+(n-39)*31 when n<=88 then 134+(n-63)*31.8 when n<=104 then 60+(n-89)*31.6 when n<=112 then 1310 when n<=116 then 1260+(n-113)*42 else 906+(n-117)*39 end)/1480.0
 from generate_series(1,130) n;
 create table customers(id serial primary key, name text not null check(trim(name)<>''), company boolean default false, phone text,email text,notes text);
 create table contacts(id serial primary key,customer int not null references customers,name text not null check(trim(name)<>''),phone text,email text);
