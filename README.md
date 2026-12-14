@@ -6,7 +6,7 @@ GT Truck Parking is an internal web app for the team managing 130 truck parking 
 
 ## Parking map
 
-The map follows the lot’s approximate layout, with the entrance beside spaces 113–116. Select a space to see who is parked there or start a booking. Use **Fit** for the whole lot or **List** for larger touch targets. Administrators can reposition markers without changing space numbers or rental history.
+The map follows the lot’s approximate layout, with the entrance beside spaces 113–116 and the office in the lower right. Select a space to see who is parked there or start a booking. Use **Fit** for the whole lot or **List** for larger touch targets. Administrators can reposition markers without changing space numbers or rental history.
 
 | Map status | What it means |
 | --- | --- |
