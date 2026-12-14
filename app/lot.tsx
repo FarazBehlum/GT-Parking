@@ -1,6 +1,14 @@
-import { useState } from "react";
+import { useState, useLayoutEffect, useRef } from "react";
 import { Data, Space, labels, ledger } from "./model";
-import { Plus, Minus, Move, MapPin } from "lucide-react";
+import {
+  Plus,
+  Minus,
+  MapPin,
+  List,
+  Map as MapIcon,
+  Navigation,
+  Maximize,
+} from "lucide-react";
 export function Lot({
   d,
   select,
@@ -19,6 +27,22 @@ export function Lot({
     Z(Math.min(v.clientWidth / 1520, v.clientHeight / 1480));
     v.scrollTo(0, 0);
   }
+  const viewport = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const v = viewport.current;
+    if (!v) return;
+    const resize = new ResizeObserver(() => {
+      Z(
+        Math.max(
+          v.clientWidth < 600 ? 0.52 : 0.39,
+          Math.min((v.clientWidth - 12) / 1520, (v.clientHeight - 12) / 1480),
+        ),
+      );
+    });
+    if (v.clientWidth < 600) v.scrollLeft = 133;
+    resize.observe(v);
+    return () => resize.disconnect();
+  }, [list]);
   const { status, active } = ledger(d);
   const counts = labels.map(
     (_, i) => d.spaces.filter((s) => status(s) === i).length,
@@ -26,12 +50,18 @@ export function Lot({
   return (
     <div className="lot">
       <div className="toolbar">
-        <MapPin size={18} /> <span className="place">Pompano Beach</span>
-        <button onClick={() => L(!list)}>{list ? "Map" : "List"}</button>
+        <MapPin size={18} /> <span className="place">Pompano Beach, FL</span>
+        <button onClick={() => L(!list)}>
+          {list ? <MapIcon size={16} /> : <List size={16} />}
+          {list ? "Map" : "List"}
+        </button>
         <span className="grow" />
         {!list && (
           <>
-            <button onClick={fit}>Fit</button>
+            <button onClick={fit}>
+              <Maximize size={15} />
+              Fit
+            </button>
             <button
               aria-label="Zoom out"
               onClick={() => Z(Math.max(0.2, zoom - 0.2))}
@@ -63,34 +93,55 @@ export function Lot({
             ))}
         </div>
       ) : (
-        <div className="viewport">
+        <div className="viewport" ref={viewport}>
           <div
             className="plan"
             style={{ width: 1520 * zoom, height: 1480 * zoom }}
           >
-            <svg viewBox="0 0 1520 1480" width="100%" height="100%" aria-hidden>
+            <svg
+              viewBox="0 0 1520 1480"
+              width="100%"
+              height="100%"
+              role="img"
+              aria-label="Lot diagram. The office is in the lower right, beside the entrance near spaces 113 to 116."
+            >
+              <defs>
+                <pattern
+                  id="roof"
+                  width="14"
+                  height="14"
+                  patternUnits="userSpaceOnUse"
+                  patternTransform="rotate(75)"
+                >
+                  <rect width="14" height="14" fill="#ced7da" />
+                  <path d="M0 0V14" stroke="#b5c1c6" strokeWidth="4" />
+                </pattern>
+              </defs>
               <path
                 d="M300 22 L1150 13 L1510 1460 H12Z"
-                stroke="#617889"
+                stroke="#a8b7bc"
                 strokeWidth="4"
-                fill="#233b50"
+                fill="#e3e9eb"
               />
               <path
                 d="M1070 1480V1100Q1070 1030 980 1030H400Q300 1030 335 850L480 168Q500 70 590 70H870Q930 70 950 190L1000 965"
                 fill="none"
-                stroke="#678095"
+                stroke="#abbac1"
                 strokeWidth="4"
                 strokeDasharray="25 20"
               />
               <path
-                d="M1030 580 H1260 L1325 815 H1080Z M1150 1120 H1365 L1380 1200 H1170Z"
-                fill="#3c5469"
+                d="M1030 580 H1260 L1325 815 H1080Z M1130 1120 H1315 L1330 1200 H1150Z"
+                fill="url(#roof)"
                 stroke="#768b9e"
                 strokeWidth="3"
               />
-              <g fill="#bcd0df" fontSize="34">
+              <g fill="#344c5b" fontSize="34">
                 <text x="1100" y="708">
                   Building
+                </text>
+                <text x="1230" y="1172" textAnchor="middle" fontWeight="700">
+                  Office
                 </text>
                 <text x="374" y="545">
                   ↕
@@ -105,9 +156,9 @@ export function Lot({
               <text
                 x="1010"
                 y="1440"
-                fill="#ffd584"
+                fill="#17465c"
                 fontWeight="bold"
-                fontSize="30"
+                fontSize="36"
               >
                 ↑ Entrance
               </text>
@@ -122,19 +173,19 @@ export function Lot({
                     left: s.x * 100 + "%",
                     top: s.y * 100 + "%",
                     transform:
-                      "translate(-50%,-50%) rotate(" +
-                      s.angle +
-                      "deg) scale(" +
-                      zoom +
-                      ")",
+                      "translate(-50%,-50%) rotate(" + s.angle + "deg)",
                     opacity: filter < 0 || filter === i ? 1 : 0.22,
-                    width: s.id >= 105 && s.id <= 112 ? 53 : 96,
+                    width: (s.id >= 105 && s.id <= 112 ? 56 : 108) * zoom,
+                    height: 28 * zoom,
+                    fontSize: Math.min(20, zoom * 27),
                   }}
                   aria-label={"Space " + s.id + " " + labels[i]}
                   title={labels[i]}
                   onClick={() => select(s)}
                 >
-                  <span>{symbols[i]}</span>
+                  {i !== 0 && (s.id < 105 || s.id > 112) && (
+                    <span>{symbols[i]}</span>
+                  )}
                   {s.id}
                 </button>
               );
@@ -144,39 +195,45 @@ export function Lot({
       )}
       <aside>
         <h2>{editing ? "Edit layout" : "Lot overview"}</h2>
-        <strong className="big">{active.length} / 130</strong> occupied
+        <div className="occupancy">
+          <strong className="big">{Math.round(active.length / 1.3)}%</strong>
+          <span>{active.length} of 130 occupied</span>
+        </div>
         <div className="strip">
           {counts.map((n, i) => (
             <i key={i} className={"s" + i} style={{ flex: n }} />
           ))}
         </div>
-        {labels.map((l, i) => (
-          <button
-            key={l}
-            className={"row " + (filter === i ? "chosen" : "")}
-            onClick={() => F(filter === i ? -1 : i)}
-          >
-            <i className={"dot s" + i}>{symbols[i]}</i>
-            {l}
-            <span className="grow" />
-            {counts[i]}
-          </button>
-        ))}
-        <p>
-          <Move size={16} /> Use Fit to see the lot or List for larger targets.{" "}
-          {editing
-            ? "Choose a number to adjust its position."
-            : "Select a space to view or assign it."}
-        </p>
+        <div className="filters">
+          {labels.map((l, i) => (
+            <button
+              key={l}
+              aria-pressed={filter === i}
+              className={"row " + (filter === i ? "chosen" : "")}
+              onClick={() => F(filter === i ? -1 : i)}
+            >
+              <i className={"dot s" + i}>{symbols[i]}</i>
+              {l}
+              <span className="grow" />
+              {counts[i]}
+            </button>
+          ))}
+        </div>
+        {editing && <p>Select a space to adjust its position.</p>}
         {!list && (
           <button
-            onClick={() =>
-              document
-                .querySelector(".viewport")
-                ?.scrollTo({ top: 1480 * zoom, left: 1050 * zoom - 140 })
-            }
+            onClick={() => {
+              const z = Math.max(zoom, 0.85);
+              Z(z);
+              requestAnimationFrame(() =>
+                viewport.current?.scrollTo({
+                  top: 1480 * z,
+                  left: 1050 * z - 140,
+                }),
+              );
+            }}
           >
-            Find entrance
+            <Navigation size={16} /> Find entrance
           </button>
         )}
       </aside>
