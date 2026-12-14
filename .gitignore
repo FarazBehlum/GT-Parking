@@ -7,3 +7,6 @@ node_modules/
 next-env.d.ts
 *.zip
 .local*/
+.local-*
+*.csv
+*.xlsx
