@@ -6,7 +6,7 @@ GT Truck Parking is an internal web app for the team managing 130 truck parking 
 
 ## Parking map
 
-The workshop is where mechanical work takes place. The dashed parking area between the workshop and office is a visual reference pending confirmation of its space numbers.
+The workshop is where mechanical work takes place. The dashed **Reserved parking area** between the workshop and office is a visual reference and does not change the 130 numbered spaces.
 
 Use **Jump to area** to go directly to a numbered row, the entrance or the office. **Expand map** gives the lot more screen space. Press Escape or use the same control to return. Select a status to highlight matching spaces or narrow the list.
 
