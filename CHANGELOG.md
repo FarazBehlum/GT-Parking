@@ -2,6 +2,9 @@
 
 ## 2026-12-14
 
+- Kept the desktop header and sidebar together when scrolling long pages.
+- Separated live occupancy from date-range reporting and placed departures beside cash activity on wide screens.
+
 - Labeled the office, revised the map and navigation, and added keyboard and touch target checks.
 
 - Expanded the README with the six map statuses, employee workflows, technology stack and rollout plan.
