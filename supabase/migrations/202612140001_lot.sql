@@ -9,9 +9,9 @@ create table customers(id serial primary key, name text not null check(trim(name
 create table contacts(id serial primary key,customer int not null references customers,name text not null check(trim(name)<>''),phone text,email text);
 create table vehicles(id serial primary key,customer int not null references customers,plate text,trailer text,unit text,notes text,unique(customer,id),check(coalesce(nullif(trim(plate),''),nullif(trim(unit),''),nullif(trim(trailer),'')) is not null));
 create table rentals(id serial primary key,customer int not null references customers, vehicle int,space int not null references spaces,
-arrival timestamptz not null,departure timestamptz not null, checked_in timestamptz,checked_out timestamptz,
+arrival timestamptz not null,departure timestamptz, checked_in timestamptz,checked_out timestamptz,
 state text not null check(state in ('reserved','active','closed','cancelled')),
-price numeric(12,2) not null check(price>=0), terms text not null check(terms in ('advance','departure')),notes text,
+price numeric(12,2) check(price>=0), terms text not null check(terms in ('advance','departure')),notes text,
 foreign key(customer,vehicle) references vehicles(customer,id),check(departure>arrival),
 exclude using gist(int4range(space,space,'[]') with &&,tstzrange(arrival,departure,'[)') with &&) where(state in ('reserved','active')));
 create unique index one_parked on rentals(space) where state='active';
@@ -81,7 +81,7 @@ insert into vehicles(customer,plate,trailer,unit,notes) values(cid,upper(p->>'pl
 end if;
 if op in ('reserve','walk') then
 start_at:=case when op='walk' then now() else (p->>'arrival')::timestamptz end;
-if start_at<now() or finish<=start_at then raise exception 'Check arrival and departure times'; end if;
+if (op='reserve' and (finish is null or p->>'price' is null)) or start_at<now() or finish<=start_at then raise exception 'Check arrival and departure times'; end if;
 insert into rentals(customer,vehicle,space,arrival,departure,checked_in,state,price,terms,notes)
 values(cid,vid,sid,start_at,finish,case when op='walk' then now() end,case when op='walk' then 'active' else 'reserved' end,(p->>'price')::numeric,p->>'terms',p->>'notes') returning id into rid;
 end if;
@@ -92,9 +92,11 @@ update rentals set space=sid,arrival=case when state='active' then now() else ar
 departure=coalesce(finish,departure) where id=rid;
 when op='extend' and r.state in ('active','reserved') and finish>greatest(r.departure,now()) then
 update rentals set departure=finish where id=rid;
-when op='checkout' and r.state='active' then update rentals set state='closed',checked_out=now() where id=rid;
+when op='price' and r.state='active' and r.price is null then
+update rentals set price=(p->>'price')::numeric where id=rid;
+when op='checkout' and r.state='active' and r.price is not null then update rentals set state='closed',checked_out=now() where id=rid;
 when op='cancel' and r.state='reserved' then update rentals set state='cancelled' where id=rid;
-when op='payment' and r.state<>'cancelled' and amt>0 then
+when op='payment' and r.state<>'cancelled' and r.price is not null and amt>0 then
 if amt+(select coalesce(sum(amount),0) from payments where rental=rid)>r.price then raise exception 'Payment exceeds balance';end if;
 insert into payments(rental,amount,method,employee,note,kind) values(rid,amt,p->>'method',actor,p->>'note',op) returning id into new_id;
 when op in ('correction','refund') and amt>0 then
