@@ -2,6 +2,8 @@
 
 ## 2026-12-14
 
+- Labeled the mechanical workshop and marked the parking area between it and the office without changing inventory.
+
 - Added seven area shortcuts, an expanded map, clearer driving lanes and centered zoom controls. Saved space positions are unchanged.
 
 - Arranged spaces 117–130 in two rows of seven in front of the office.
