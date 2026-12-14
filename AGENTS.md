@@ -7,3 +7,5 @@ During each project session, update the brief, requirements, decisions, and chan
 Publish relevant documentation changes to GitHub and verify the saved content and links. Report any unsynced changes. Keep private information out of this public repository.
 
 Use UI UX Pro Max for interface work. Review the phone layout, keyboard access, status indicators and large-touch list after map changes. Keep real exports and migration previews private.
+
+Use the official Supabase and Supabase Postgres Best Practices skills for database and employee authentication work. When a task needs unfamiliar expertise, use find-skills to evaluate relevant, reputable options before proceeding.
