@@ -3,12 +3,23 @@ import { Data, Space, labels, ledger } from "./model";
 import {
   Plus,
   Minus,
-  MapPin,
+  Expand,
+  Shrink,
   List,
   Map as MapIcon,
   Navigation,
   Maximize,
 } from "lucide-react";
+const zones = [
+  [1, 38, "Left edge"],
+  [39, 62, "Center left"],
+  [63, 88, "Center right"],
+  [89, 104, "Upper right"],
+  [105, 112, "Bottom row"],
+  [113, 116, "Entrance"],
+  [117, 130, "Office"],
+] as const;
+
 export function Lot({
   d,
   select,
@@ -22,35 +33,121 @@ export function Lot({
   const symbols = ["○", "R", "✓", "◷", "!", "×"];
   const [zoom, Z] = useState(0.8),
     [filter, F] = useState(-1);
+  const viewport = useRef<HTMLDivElement>(null);
+  const [wide, setWide] = useState(1);
+  const [expanded, expand] = useState(false);
+  const [area, setArea] = useState("");
+  const scaleX = wide * zoom;
   function fit() {
-    const v = document.querySelector(".viewport")!;
-    Z(Math.min(v.clientWidth / 1520, v.clientHeight / 1480));
+    const v = viewport.current;
+    if (!v) return;
+    const w = v.clientWidth - 12,
+      h = v.clientHeight - 12;
+    const factor = Math.min(1.6, Math.max(1, (w * 1480) / (h * 1520)));
+    setWide(factor);
+    Z(Math.min(w / (1520 * factor), h / 1480));
+    setArea("");
     v.scrollTo(0, 0);
   }
-  const viewport = useRef<HTMLDivElement>(null);
+  function focusAt(z: number, x: number, y: number) {
+    const v = viewport.current;
+    if (!v) return;
+    Z(z);
+    requestAnimationFrame(() =>
+      v.scrollTo({
+        left: x * 1520 * wide * z - v.clientWidth / 2,
+        top: y * 1480 * z - v.clientHeight / 2,
+      }),
+    );
+  }
+  function magnify(z: number) {
+    const v = viewport.current;
+    if (!v) return;
+    focusAt(
+      Math.max(0.2, Math.min(2, z)),
+      (v.scrollLeft + v.clientWidth / 2) /
+        Math.max(v.clientWidth, 1520 * scaleX),
+      (v.scrollTop + v.clientHeight / 2) /
+        Math.max(v.clientHeight, 1480 * zoom),
+    );
+  }
+  function jump(value: string) {
+    if (!value) {
+      fit();
+      return;
+    }
+    const zone = zones[Number(value)];
+    const members = d.spaces.filter((s) => s.id >= zone[0] && s.id <= zone[1]);
+    const xs = members.map((s) => Number(s.x)),
+      ys = members.map((s) => Number(s.y));
+    const v = viewport.current!;
+    const z = Math.max(
+      zone[0] === 105 || zone[0] === 117 ? 0.45 : 0.78,
+      Math.min(
+        1.25,
+        (v.clientHeight - 80) /
+          ((Math.max(...ys) - Math.min(...ys)) * 1480 || 1),
+        (v.clientWidth - 60) /
+          ((Math.max(...xs) - Math.min(...xs)) * 1520 * wide || 1),
+      ),
+    );
+    setArea(value);
+    focusAt(
+      z,
+      (Math.min(...xs) + Math.max(...xs)) / 2,
+      Math.min(
+        (Math.min(...ys) + Math.max(...ys)) / 2,
+        Math.min(...ys) + (v.clientHeight / 2 - 46) / (1480 * z),
+      ),
+    );
+  }
   useLayoutEffect(() => {
     const v = viewport.current;
     if (!v) return;
     const resize = new ResizeObserver(() => {
-      Z(
-        Math.max(
-          v.clientWidth < 600 ? 0.52 : 0.39,
-          Math.min((v.clientWidth - 12) / 1520, (v.clientHeight - 12) / 1480),
-        ),
-      );
+      if (v.clientWidth < 570) {
+        setWide(1);
+        Z(0.68);
+        setArea("");
+        requestAnimationFrame(() =>
+          v.scrollTo({ left: 705 * 0.68 - v.clientWidth / 2, top: 0 }),
+        );
+      } else fit();
     });
-    if (v.clientWidth < 600) v.scrollLeft = 133;
     resize.observe(v);
     return () => resize.disconnect();
   }, [list]);
+  useLayoutEffect(() => {
+    if (!expanded) return;
+    const escape = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !document.querySelector("dialog[open]"))
+        expand(false);
+    };
+    window.addEventListener("keydown", escape);
+    return () => window.removeEventListener("keydown", escape);
+  }, [expanded]);
   const { status, active } = ledger(d);
   const counts = labels.map(
     (_, i) => d.spaces.filter((s) => status(s) === i).length,
   );
   return (
-    <div className="lot">
+    <div className={expanded ? "lot expanded" : "lot"}>
       <div className="toolbar">
-        <MapPin size={18} /> <span className="place">Pompano Beach, FL</span>
+        {!list && (
+          <select
+            aria-label="Jump to parking area"
+            className="areaPick"
+            value={area}
+            onChange={(e) => jump(e.target.value)}
+          >
+            <option value="">Jump to area</option>
+            {zones.map(([first, last, label], i) => (
+              <option key={first} value={i}>
+                {label} · {first}–{last}
+              </option>
+            ))}
+          </select>
+        )}
         <button onClick={() => L(!list)}>
           {list ? <MapIcon size={16} /> : <List size={16} />}
           {list ? "Map" : "List"}
@@ -62,21 +159,27 @@ export function Lot({
               <Maximize size={15} />
               Fit
             </button>
-            <button
-              aria-label="Zoom out"
-              onClick={() => Z(Math.max(0.2, zoom - 0.2))}
-            >
+            <button aria-label="Zoom out" onClick={() => magnify(zoom - 0.2)}>
               <Minus />
             </button>
-            <button onClick={() => Z(1)}>{Math.round(zoom * 100)}%</button>
             <button
-              aria-label="Zoom in"
-              onClick={() => Z(Math.min(2, zoom + 0.2))}
+              className="percentage"
+              aria-label="Reset zoom to 100%"
+              onClick={() => magnify(1)}
             >
+              {Math.round(zoom * 100)}%
+            </button>
+            <button aria-label="Zoom in" onClick={() => magnify(zoom + 0.2)}>
               <Plus />
             </button>
           </>
         )}
+        <button
+          aria-label={expanded ? "Exit expanded map" : "Expand map"}
+          onClick={() => expand(!expanded)}
+        >
+          {expanded ? <Shrink /> : <Expand />}
+        </button>
       </div>
       {list ? (
         <div className="viewport spaces">
@@ -96,9 +199,10 @@ export function Lot({
         <div className="viewport" ref={viewport}>
           <div
             className="plan"
-            style={{ width: 1520 * zoom, height: 1480 * zoom }}
+            style={{ width: 1520 * scaleX, height: 1480 * zoom }}
           >
             <svg
+              preserveAspectRatio="none"
               viewBox="0 0 1520 1480"
               width="100%"
               height="100%"
@@ -118,17 +222,24 @@ export function Lot({
                 </pattern>
               </defs>
               <path
-                d="M300 22 L1150 13 L1510 1460 H12Z"
-                stroke="#a8b7bc"
+                d="M270 22 L1164 13 L1510 1460 H3Z"
+                stroke="#8fa5ac"
                 strokeWidth="4"
-                fill="#e3e9eb"
+                fill="#e6ebed"
               />
               <path
-                d="M1070 1480V1100Q1070 1030 980 1030H400Q300 1030 335 850L480 168Q500 70 590 70H870Q930 70 950 190L1000 965"
+                d="M1070 1470V1120Q1070 1030 970 1030H390Q287 1030 315 890L466 177Q490 68 586 68H836Q903 68 920 179L996 924Q1008 1030 922 1030"
                 fill="none"
-                stroke="#abbac1"
-                strokeWidth="4"
-                strokeDasharray="25 20"
+                stroke="#f9fbfc"
+                strokeWidth="82"
+              />
+
+              <path
+                d="M1070 1470V1120Q1070 1030 970 1030H390Q287 1030 315 890L466 177Q490 68 586 68H836Q903 68 920 179L996 924Q1008 1030 922 1030"
+                fill="none"
+                stroke="#a6b7bf"
+                strokeWidth="3"
+                strokeDasharray="20 18"
               />
               <path
                 d="M1030 580 H1260 L1325 815 H1080Z M1166 1120 H1350 L1366 1200 H1182Z"
@@ -137,28 +248,43 @@ export function Lot({
                 strokeWidth="3"
               />
               <g fill="#344c5b" fontSize="34">
-                <text x="1100" y="708">
+                <text
+                  transform={`translate(1175 708) scale(${1 / wide} 1)`}
+                  textAnchor="middle"
+                >
                   Building
                 </text>
-                <text x="1266" y="1172" textAnchor="middle" fontWeight="700">
+                <text
+                  transform={`translate(1266 1172) scale(${1 / wide} 1)`}
+                  textAnchor="middle"
+                  fontWeight="700"
+                >
                   Office
                 </text>
-                <text x="374" y="545">
+                <text x="368" y="545">
                   ↕
                 </text>
-                <text x="963" y="580">
+                <text x="943" y="580">
                   ↕
                 </text>
                 <text x="743" y="1042">
                   ↔
                 </text>
               </g>
+              <rect
+                x="1016"
+                y="1397"
+                width="240"
+                height="61"
+                rx="7"
+                fill="#163e4a"
+              />
               <text
-                x="1010"
-                y="1440"
-                fill="#17465c"
+                transform={`translate(1136 1440) scale(${1 / wide} 1)`}
+                textAnchor="middle"
+                fill="#fff"
                 fontWeight="bold"
-                fontSize="36"
+                fontSize="33"
               >
                 ↑ Entrance
               </text>
@@ -177,10 +303,10 @@ export function Lot({
                       "translate(-50%,-50%) rotate(" + s.angle + "deg)",
                     opacity: filter < 0 || filter === i ? 1 : 0.22,
                     width:
-                      (officeRow ? 50 : s.id >= 105 && s.id <= 112 ? 56 : 108) *
-                      zoom,
+                      (officeRow ? 50 : s.id >= 105 && s.id <= 112 ? 56 : 114) *
+                      scaleX,
                     height: (officeRow ? 58 : 28) * zoom,
-                    fontSize: Math.min(20, zoom * (officeRow ? 25 : 27)),
+                    fontSize: Math.min(18, zoom * (officeRow ? 25 : 27)),
                     flexDirection: officeRow ? "column" : "row",
                     gap: officeRow ? 0 : undefined,
                   }}
@@ -224,20 +350,14 @@ export function Lot({
             </button>
           ))}
         </div>
+        {filter >= 0 && (
+          <button className="resetFilter" onClick={() => F(-1)}>
+            Clear status filter
+          </button>
+        )}
         {editing && <p>Select a space to adjust its position.</p>}
         {!list && (
-          <button
-            onClick={() => {
-              const z = Math.max(zoom, 0.85);
-              Z(z);
-              requestAnimationFrame(() =>
-                viewport.current?.scrollTo({
-                  top: 1480 * z,
-                  left: 1050 * z - 140,
-                }),
-              );
-            }}
-          >
+          <button onClick={() => jump("5")}>
             <Navigation size={16} /> Find entrance
           </button>
         )}
