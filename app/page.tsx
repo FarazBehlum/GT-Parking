@@ -1,130 +1,964 @@
-'use client'
-import {useEffect,useState,FormEvent} from 'react'
-import {Truck,Map,Users,CalendarDays,Wallet,Receipt,Settings,ChartColumn,Search,X,RefreshCw} from 'lucide-react'
-import {call,client,demo,Data,Input,ledger,money,stamp,time,day,labels,sum,Rental} from './model'
-import {Lot} from './lot'
+"use client";
+import { useEffect, useState, FormEvent } from "react";
+import {
+  Truck,
+  Map,
+  Users,
+  CalendarDays,
+  Wallet,
+  Receipt,
+  Settings,
+  ChartColumn,
+  Search,
+  X,
+  RefreshCw,
+} from "lucide-react";
+import {
+  call,
+  client,
+  demo,
+  Data,
+  Input,
+  ledger,
+  money,
+  stamp,
+  time,
+  day,
+  labels,
+  sum,
+  Rental,
+} from "./model";
+import { Lot } from "./lot";
 
-const pages=['Parking map','Dashboard','Customers','Stays','Payments','Expenses','Settings']
-const icons=[Map,ChartColumn,Users,CalendarDays,Wallet,Receipt,Settings]
-const names:Record<string,string>={price:'Set agreed price',reserve:'Reserve space',walk:'Walk-in check-in',checkin:'Check in',checkout:'Check out',cancel:'Cancel reservation',extend:'Extend stay',move:'Move vehicle',block:'Block space',unblock:'Reopen space',layout:'Save position',employee:'Set employee access',expense:'Record expense',customer:'Add customer',vehicle:'Add vehicle',contact:'Add contact',payment:'Record payment',refund:'Record refund',correction:'Reverse payment amount'}
-export default function Page(){
-const [d,D]=useState<Data>(),[error,E]=useState(''),[ready,R]=useState(false)
-async function load(){
-try{if(demo||client&&(await client.auth.getSession()).data.session){D(await call('read'));E('')}}catch(e){E((e as Error).message);D(undefined)}finally{R(true)}
+const pages = [
+  "Parking map",
+  "Dashboard",
+  "Customers",
+  "Stays",
+  "Payments",
+  "Expenses",
+  "Settings",
+];
+const icons = [
+  Map,
+  ChartColumn,
+  Users,
+  CalendarDays,
+  Wallet,
+  Receipt,
+  Settings,
+];
+const names: Record<string, string> = {
+  price: "Set agreed price",
+  reserve: "Reserve space",
+  walk: "Walk-in check-in",
+  checkin: "Check in",
+  checkout: "Check out",
+  cancel: "Cancel reservation",
+  extend: "Extend stay",
+  move: "Move vehicle",
+  block: "Block space",
+  unblock: "Reopen space",
+  layout: "Save position",
+  employee: "Set employee access",
+  expense: "Record expense",
+  customer: "Add customer",
+  vehicle: "Add vehicle",
+  contact: "Add contact",
+  payment: "Record payment",
+  refund: "Record refund",
+  correction: "Reverse payment amount",
+};
+export default function Page() {
+  const [d, D] = useState<Data>(),
+    [error, E] = useState(""),
+    [ready, R] = useState(false);
+  async function load() {
+    try {
+      if (demo || (client && (await client.auth.getSession()).data.session)) {
+        D(await call("read"));
+        E("");
+      }
+    } catch (e) {
+      E((e as Error).message);
+      D(undefined);
+    } finally {
+      R(true);
+    }
+  }
+  useEffect(() => {
+    load();
+    const t = setInterval(load, 30000);
+    return () => clearInterval(t);
+  }, []);
+  if (!d)
+    return (
+      <main className="login">
+        <Truck size={44} />
+        <h1>GT Truck Parking</h1>
+        {!ready ? (
+          "Opening lot…"
+        ) : client ? (
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              const f = new FormData(e.currentTarget);
+              const { error } = await client!.auth.signInWithPassword({
+                email: String(f.get("email")),
+                password: String(f.get("password")),
+              });
+              if (error) E(error.message);
+              else load();
+            }}
+          >
+            <label>
+              Employee email
+              <input type="email" name="email" required />
+            </label>
+            <label>
+              Password
+              <input type="password" name="password" required />
+            </label>
+            <button className="primary">Sign in</button>
+          </form>
+        ) : demo ? (
+          "Demo unavailable"
+        ) : (
+          "Configure Supabase to sign in."
+        )}
+        <p role="alert">{error}</p>
+      </main>
+    );
+  return <Office d={d} reload={load} />;
 }
-useEffect(()=>{load();const t=setInterval(load,30000);return()=>clearInterval(t)},[])
-if(!d)return <main className="login"><Truck size={44}/><h1>GT Truck Parking</h1>{!ready?'Opening lot…':client?<form onSubmit={async e=>{e.preventDefault();const f=new FormData(e.currentTarget);const {error}=await client!.auth.signInWithPassword({email:String(f.get('email')),password:String(f.get('password'))});if(error)E(error.message);else load()}}>
-<label>Employee email<input type="email" name="email" required/></label><label>Password<input type="password" name="password" required/></label><button className="primary">Sign in</button></form>:demo?'Demo unavailable':'Configure Supabase to sign in.'}<p role="alert">{error}</p></main>
-return <Office d={d} reload={load}/>
-}
-function Office({d,reload}:{d:Data,reload:()=>Promise<void>}){
-const [page,P]=useState(0),[op,O]=useState(''),[id,I]=useState(0),[space,S]=useState(0),[cid,C]=useState(0),[vid,V]=useState(0),[original,A]=useState(0),[q,Q]=useState(''),[err,E]=useState(''),[busy,B]=useState(false),[receipt,H]=useState(''),[from,F]=useState(day(new Date()).slice(0,8)+'01'),[to,T]=useState(day(new Date()))
-const {customer,vehicle,paid,balance,status,active,live,late,fits}=ledger(d)
-const me=d.employees.find(e=>e.id===d.me)!,admin=me.role==='admin'
-const r=d.rentals.find(r=>r.id===id),s=d.spaces[space-1],c=customer(cid)
-const staff=(id:string)=>d.employees.find(e=>e.id===id)?.name
-function open(action:string){E('');O(action)}
-function choose(n:number){S(n);I(0);C(0);V(0);open(page===6?'layout':'space')}
-function show(r:Rental){I(r.id);S(r.space);C(r.customer);open('stay')}
-function person(n:number){C(n);V(0);I(0);S(0);open('person')}
-const btn=(key:string)=><button type="button" onClick={()=>open(key)}>{names[key]}</button>
-const field=(name:string,label:string,required=false,type='text',value?:number|string)=><label>{label}{required?' *':''}<input name={name} type={type} required={required} defaultValue={value} step={type==='number'?'0.01':undefined} min={type==='number'?0:undefined}/></label>
-async function save(e:FormEvent<HTMLFormElement>){
-e.preventDefault();if(busy)return;B(true);E('')
-try{
-const data=new FormData(e.currentTarget),p:Input={}
-for(const [k,v] of data.entries())if(typeof v==='string'&&v.trim())p[k]=['arrival','departure'].includes(k)?stamp(v):v.trim()
-const file=data.get('receipt')
-if(file instanceof File&&file.size){
-if(file.size>1000000||!['image/png','image/jpeg'].includes(file.type))throw Error('Use a PNG or JPEG up to 1 MB.')
-p.receipt=await new Promise<string>((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result));reader.onerror=reject;reader.readAsDataURL(file)})
-}
-if(['reserve','walk','layout','block','unblock'].includes(op))p.space=space
-if(['reserve','walk','vehicle','contact'].includes(op)&&cid)p.customer=cid
-if(['reserve','walk'].includes(op)&&vid)p.vehicle=vid
-if(['move','checkin','checkout','cancel','extend','price','payment'].includes(op))p.rental=id
-if(['refund','correction'].includes(op))p.original=original
-if(['walk','reserve','move','extend','checkin'].includes(op)){
-const now=Date.now(),immediate=op==='walk'||op==='checkin'||r?.state==='active'
-const start=immediate?now:Date.parse(String(p.arrival||r?.arrival)),end=p.departure||r?.departure?Date.parse(String(p.departure||r?.departure)):Infinity
-if(!(end>start)||(!immediate&&start<now))throw Error('Choose a future departure after arrival.')
-if(!fits(Number(p.space||space),start,end,id,immediate))throw Error('This space is already assigned for that time.')
-}
-const result=await call(op,p)
-await reload()
-if(result.rental){I(result.rental);S(Number(p.space||space));open('stay')}
-else open('')
-}catch(e){E((e as Error).message)}finally{B(false)}
-}
-const normalize=(v:string)=>v.toLowerCase().replace(/[\s()-]/g,'')
-const matches=(n:number)=>normalize([customer(n).name,customer(n).phone,...d.vehicles.filter(v=>v.customer===n).flatMap(v=>[v.plate,v.unit,v.trailer]),...d.contacts.filter(v=>v.customer===n).flatMap(v=>[v.name,v.phone])].join(' ')).includes(normalize(q))
-const rows=(list:Rental[])=>list.length?list.map(a=><button key={a.id} className="row" onClick={()=>show(a)}><b>#{a.space}</b><span>{customer(a.customer).name}<small>{a.state} · {vehicle(a.vehicle)?.plate} · Due out {time(a.departure)}</small></span><span className="grow"/>{a.price==null?'Price pending':money(balance(a))+' due'}</button>):<p>No matching stays.</p>
-const range=(v:string)=>v>=from&&v<=to
-const payments=d.payments.filter(p=>range(day(p.created))),expenses=d.expenses.filter(x=>range(x.day))
-const assigned=live.filter(a=>a.space===space)
-const dates=<div className="inline"><label>From<input type="date" value={from} onChange={e=>F(e.target.value)}/></label><label>Through<input type="date" value={to} min={from} onChange={e=>T(e.target.value)}/></label></div>
-const paymentsList=(list:Data['payments'])=>list.map(a=>{const b=d.rentals.find(x=>x.id===a.rental)!
-return <div className="row" key={a.id}><button onClick={()=>show(b)}>#{b.space} {customer(b.customer).name}</button><span>{a.method} · {a.kind} #{a.id} {a.original?'against #'+a.original:''}<small>{time(a.created)} · {staff(a.employee)} {a.note}</small></span><b>{money(a.amount)}</b>{admin&&a.amount>0&&<button onClick={()=>{A(a.id);I(0);open('adjust')}}>Adjust</button>}</div>})
-const booking=op==='walk'||op==='reserve'
-const availability=d.spaces.filter(x=>status(x)===0).length
-return <><header><strong><Truck/> GT Truck Parking</strong><span className="grow"/>{demo&&<mark>Fictional demo</mark>}<span>{me.name}</span><button aria-label="Refresh" onClick={reload}><RefreshCw size={16}/></button>{client&&<button onClick={async()=>{await client!.auth.signOut();location.reload()}}>Sign out</button>}</header>
-<nav>{pages.map((name,i)=>{const Icon=icons[i];return (i!==6||admin)&&<button key={name} className={i===page?'chosen':''} onClick={()=>{P(i);Q('')}}><Icon size={18}/>{name}</button>})}</nav>
-<main><div className="heading"><h1>{pages[page]}</h1><div className="search"><Search size={18}/><input type="search" placeholder="Space, name, phone or plate" value={q} onChange={e=>Q(e.target.value)}/></div></div>
-{q?<section>{d.spaces.filter(x=>x.id===Number(q)).map(x=><button key={x.id} onClick={()=>choose(x.id)}>Space {x.id} · {labels[status(x)]}</button>)}{d.customers.filter(x=>matches(x.id)).map(x=><button key={x.id} onClick={()=>person(x.id)}>{x.name}</button>)}{rows(d.rentals.filter(a=>matches(a.customer)||a.space===Number(q)))}</section>:<>
-{(page===0||page===6)&&<Lot d={d} editing={page===6} select={x=>choose(x.id)}/>}
-{page===6&&<section><h2>Employee access</h2>{d.employees.map(e=><p key={e.id}>{e.name} · {e.role} · {e.id}</p>)}{btn('employee')}</section>}
-{[1,4,5].includes(page)&&dates}
-{page===1&&<section><h2>Cash activity</h2>
-{['Cash','Zelle','Square'].map(m=><p key={m}>{m} {money(sum(payments.filter(x=>x.method===m)))}</p>)}
-<b>Receipts after adjustments {money(sum(payments))}</b>
-<h3>Expenses {money(sum(expenses))}</h3>
-{Array.from(new Set(expenses.map(x=>x.category))).map(m=><p key={m}>{m} {money(sum(expenses.filter(x=>x.category===m)))}</p>)}
-<h2>Net cash {money(sum(payments)-sum(expenses))}</h2>
-<h3>Current balance on rentals starting in range</h3>{money(sum(d.rentals.filter(a=>range(day(a.checked_in||a.arrival))&&a.price!=null).map(a=>({amount:balance(a)}))))} excluding unpriced stays
-<h2>Lot now</h2>{active.length} occupied ({Math.round(active.length/1.3)}%) · {availability} available without reservations · {active.filter(a=>!a.departure).length} open-ended
-<h3>Past due departures in range</h3>{rows(active.filter(a=>a.departure&&range(day(a.departure))&&late(a)))}
-<h3>Upcoming departures in range</h3>{rows(active.filter(a=>a.departure&&range(day(a.departure))&&!late(a)).sort((a,b)=>Date.parse(a.departure)-Date.parse(b.departure)))}</section>}
-{page===2&&<section><button className="primary" onClick={()=>{C(0);V(0);open('customer')}}>Add customer</button>{d.customers.map(x=><button key={x.id} className="row" onClick={()=>person(x.id)}>{x.name} {x.phone}</button>)}</section>}
-{page===3&&<section><button onClick={()=>P(0)}>Choose a space to book</button><h2>Reservations</h2>{rows(live.filter(a=>a.state==='reserved'))}<h2>Parked</h2>{rows(active)}<h2>History</h2>{rows(d.rentals.filter(a=>!live.includes(a)))}</section>}
-{page===4&&<section><h2>Net receipts {money(sum(payments))}</h2>{paymentsList(payments)}</section>}
-{page===5&&<section>{btn('expense')}<h2>{money(sum(expenses))}</h2>{expenses.map(x=><div className="row" key={x.id}>{x.day} · {x.category} · {x.description} · {staff(x.employee)} <b>{money(x.amount)}</b>{x.attached&&<button onClick={async()=>{H(await call('receipt',{id:x.id}));open('image')}}>Receipt</button>}</div>)}</section>}
-</>}</main>
-{op&&<div className="shade" onKeyDown={e=>{if(e.key==='Escape'&&!busy)open('')}}><article role="dialog" aria-modal="true" key={op}>
-<button className="close" aria-label="Close" disabled={busy} onClick={()=>open('')}><X/></button>
-<h2>{names[op]||({space:'Space '+space,stay:'Stay #'+id,person:c?.name,adjust:'Receipt #'+original,image:'Receipt'} as Record<string,string>)[op]}</h2>
-{op==='space'&&<><p>{labels[status(s)]} {s.blocked}</p>{assigned.length>0&&rows(assigned)}
-{s.blocked?btn('unblock'):<>{!assigned.some(a=>a.state==='active')&&btn('walk')}{btn('reserve')}{!assigned.length&&btn('block')}</>}</>}
-{op==='image'&&<img src={receipt} alt="Expense receipt" width="100%"/>}
-{op==='adjust'&&<>{btn('refund')}{btn('correction')}</>}
-{op==='person'&&<><p>{c.company?'Company':'Individual'} · {c.phone} {c.email} {c.notes}</p>
-<h3>Contacts</h3>{d.contacts.filter(x=>x.customer===cid).map(x=><p key={x.id}>{x.name} {x.phone} {x.email}</p>)}{btn('contact')}
-<h3>Vehicles</h3>{d.vehicles.filter(v=>v.customer===cid).map(v=><p key={v.id}>{v.plate} {v.trailer} {v.unit} {v.notes}</p>)}{btn('vehicle')}<h3>Rental history</h3>{rows(d.rentals.filter(a=>a.customer===cid))}</>}
-{op==='stay'&&r&&<><b>Space {r.space} · {r.state}</b><p><button onClick={()=>person(r.customer)}>{customer(r.customer).name}</button> {customer(r.customer).phone}</p>
-<p>{vehicle(r.vehicle)?.plate} {vehicle(r.vehicle)?.trailer} {vehicle(r.vehicle)?.unit} {r.notes}</p>
-<p>Arrival {time(r.checked_in||r.arrival)}<br/>Expected out {time(r.departure)} {r.state==='active'&&late(r)&&'· Late'}{r.checked_out&&<><br/>Left {time(r.checked_out)}</>}</p>
-<p>Agreed {r.price==null?'pending':money(r.price)} · {r.terms}<br/>Received {money(paid(r))}<br/><b>{r.state==='cancelled'?'Review retained payments':r.price==null?'Price pending':'Balance '+money(balance(r))}</b></p>
-{r.price!=null&&balance(r)>0&&btn('payment')}
-{r.state==='active'&&(r.price==null?btn('price'):btn('checkout'))}
-{r.state==='reserved'&&<>{btn('checkin')}{btn('cancel')}</>}
-{live.includes(r)&&<>{btn('extend')}{btn('move')}</>}
-{paymentsList(d.payments.filter(a=>a.rental===id))}</>}
-{names[op]&&<form onSubmit={save}><p>* Required · Eastern time</p>
-{booking&&<label>Space {space} · Customer<select value={cid} onChange={e=>{C(+e.target.value);V(0)}}><option value={0}>New customer</option>{d.customers.map(x=><option value={x.id} key={x.id}>{x.name} {x.phone}</option>)}</select></label>}
-{((booking&&!cid)||op==='customer'||op==='contact')&&<>{field('name','Name',true)}{field('phone','Phone')}{field('email','Email',false,'email')}{op!=='contact'&&<><label><input type="checkbox" name="company"/> Company</label>{field('memo','Customer notes')}</>}</>}
-{booking&&cid>0&&<label>Vehicle<select value={vid} onChange={e=>V(+e.target.value)}><option value={0}>New or unknown</option>{d.vehicles.filter(v=>v.customer===cid).map(v=><option key={v.id} value={v.id}>{v.plate} {v.trailer} {v.unit}</option>)}</select></label>}
-{((booking&&!vid)||op==='vehicle')&&<>{op==='vehicle'&&<small>Enter at least one vehicle identifier.</small>}{field('plate','Truck plate')}{field('trailer','Trailer plate')}{field('unit','Unit')}{field('vehicleNotes','Vehicle notes')}</>}
-{op==='reserve'&&field('arrival','Arrival',true,'datetime-local')}
-{(booking||op==='extend'||(op==='move'&&r&&late(r)))&&field('departure','Expected departure',op!=='walk','datetime-local')}
-{(booking||op==='price')&&field('price','Agreed price ($)',op!=='walk','number')}
-{booking&&<><label>Payment terms<select name="terms"><option value="departure">At departure</option><option value="advance">Advance</option></select></label>{field('notes','Stay notes')}</>}
-{op==='move'&&<label>New space *<select name="space" required defaultValue=""><option value="">Choose space</option>{d.spaces.filter(x=>x.id!==space&&!x.blocked).map(x=><option key={x.id} value={x.id}>{x.id} · {labels[status(x)]}</option>)}</select></label>}
-{op==='checkout'&&r&&<p>Space {space} will reopen. The unpaid balance of {money(balance(r))} stays on the record.</p>}
-{['block','cancel','refund','correction'].includes(op)&&field('reason','Reason',true)}
-{['expense','payment','refund','correction'].includes(op)&&field('amount','Amount ($)',true,'number',op==='payment'&&r?balance(r):undefined)}
-{op==='payment'&&<><label>Method<select name="method"><option>Cash</option><option>Zelle</option><option value="Square">Square (manual)</option></select></label>{field('note','Reference or note · Never enter card details')}</>}
-{op==='expense'&&<>{field('category','Category',true)}{field('description','Description',true)}{field('day','Date',true,'date',day(new Date()))}<label>Receipt · JPEG or PNG up to 1 MB<input type="file" accept="image/jpeg,image/png" name="receipt"/></label></>}
-{op==='employee'&&<>{field('id','Supabase Auth user UUID',true)}{field('name','Employee name',true)}<label>Role<select name="role"><option>staff</option><option>admin</option><option>disabled</option></select></label></>}
-{op==='layout'&&<><p>Space {space} · position from top left</p>{['x','y','angle'].map((k,i)=><label key={k}>{['Across (0.03–0.97)','Down (0.015–0.985)','Angle in degrees'][i]}<input type="number" required name={k} min={[.03,.015,-180][i]} max={[.97,.985,180][i]} step={i===2?1:.001} defaultValue={Number([s.x,s.y,s.angle][i]).toFixed(3)}/></label>)}</>}
-{err&&<p role="alert">{err}</p>}<button disabled={busy} className="primary">{busy?'Saving…':names[op]}</button></form>}
-</article></div>}</>
+function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
+  useEffect(() => {
+    const dialog = document.querySelector("dialog");
+    if (dialog && !dialog.open) dialog.showModal();
+  });
+  const [page, P] = useState(0),
+    [op, O] = useState(""),
+    [id, I] = useState(0),
+    [space, S] = useState(0),
+    [cid, C] = useState(0),
+    [vid, V] = useState(0),
+    [original, A] = useState(0),
+    [q, Q] = useState(""),
+    [err, E] = useState(""),
+    [busy, B] = useState(false),
+    [receipt, H] = useState(""),
+    [from, F] = useState(day(new Date()).slice(0, 8) + "01"),
+    [to, T] = useState(day(new Date()));
+  const { customer, vehicle, paid, balance, status, active, live, late, fits } =
+    ledger(d);
+  const me = d.employees.find((e) => e.id === d.me)!,
+    admin = me.role === "admin";
+  const r = d.rentals.find((r) => r.id === id),
+    s = d.spaces[space - 1],
+    c = customer(cid);
+  const staff = (id: string) => d.employees.find((e) => e.id === id)?.name;
+  function open(action: string) {
+    E("");
+    O(action);
+  }
+  function choose(n: number) {
+    S(n);
+    I(0);
+    C(0);
+    V(0);
+    open(page === 6 ? "layout" : "space");
+  }
+  function show(r: Rental) {
+    I(r.id);
+    S(r.space);
+    C(r.customer);
+    open("stay");
+  }
+  function person(n: number) {
+    C(n);
+    V(0);
+    I(0);
+    S(0);
+    open("person");
+  }
+  const btn = (key: string) => (
+    <button type="button" onClick={() => open(key)}>
+      {names[key]}
+    </button>
+  );
+  const field = (
+    name: string,
+    label: string,
+    required = false,
+    type = "text",
+    value?: number | string,
+  ) => (
+    <label>
+      {label}
+      {required ? " *" : ""}
+      <input
+        name={name}
+        type={type}
+        required={required}
+        defaultValue={value}
+        step={type === "number" ? "0.01" : undefined}
+        min={type === "number" ? 0 : undefined}
+      />
+    </label>
+  );
+  async function save(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (busy) return;
+    B(true);
+    E("");
+    try {
+      const data = new FormData(e.currentTarget),
+        p: Input = {};
+      for (const [k, v] of data.entries())
+        if (typeof v === "string" && v.trim())
+          p[k] = ["arrival", "departure"].includes(k) ? stamp(v) : v.trim();
+      const file = data.get("receipt");
+      if (file instanceof File && file.size) {
+        if (
+          file.size > 1000000 ||
+          !["image/png", "image/jpeg"].includes(file.type)
+        )
+          throw Error("Use a PNG or JPEG up to 1 MB.");
+        p.receipt = await new Promise<string>((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(String(reader.result));
+          reader.onerror = reject;
+          reader.readAsDataURL(file);
+        });
+      }
+      if (["reserve", "walk", "layout", "block", "unblock"].includes(op))
+        p.space = space;
+      if (["reserve", "walk", "vehicle", "contact"].includes(op) && cid)
+        p.customer = cid;
+      if (["reserve", "walk"].includes(op) && vid) p.vehicle = vid;
+      if (
+        [
+          "move",
+          "checkin",
+          "checkout",
+          "cancel",
+          "extend",
+          "price",
+          "payment",
+        ].includes(op)
+      )
+        p.rental = id;
+      if (["refund", "correction"].includes(op)) p.original = original;
+      if (["walk", "reserve", "move", "extend", "checkin"].includes(op)) {
+        const now = Date.now(),
+          immediate =
+            op === "walk" || op === "checkin" || r?.state === "active";
+        const start = immediate
+            ? now
+            : Date.parse(String(p.arrival || r?.arrival)),
+          end =
+            p.departure || r?.departure
+              ? Date.parse(String(p.departure || r?.departure))
+              : Infinity;
+        if (!(end > start) || (!immediate && start < now))
+          throw Error("Choose a future departure after arrival.");
+        if (!fits(Number(p.space || space), start, end, id, immediate))
+          throw Error("This space is already assigned for that time.");
+      }
+      const result = await call(op, p);
+      await reload();
+      if (result.rental) {
+        I(result.rental);
+        S(Number(p.space || space));
+        open("stay");
+      } else open("");
+    } catch (e) {
+      E((e as Error).message);
+    } finally {
+      B(false);
+    }
+  }
+  const normalize = (v: string) => v.toLowerCase().replace(/[\s()-]/g, "");
+  const matches = (n: number) =>
+    normalize(
+      [
+        customer(n).name,
+        customer(n).phone,
+        ...d.vehicles
+          .filter((v) => v.customer === n)
+          .flatMap((v) => [v.plate, v.unit, v.trailer]),
+        ...d.contacts
+          .filter((v) => v.customer === n)
+          .flatMap((v) => [v.name, v.phone]),
+      ].join(" "),
+    ).includes(normalize(q));
+  const rows = (list: Rental[]) =>
+    list.length ? (
+      list.map((a) => (
+        <button key={a.id} className="row" onClick={() => show(a)}>
+          <b>#{a.space}</b>
+          <span>
+            {customer(a.customer).name}
+            <small>
+              {a.state} · {vehicle(a.vehicle)?.plate} · Due out{" "}
+              {time(a.departure)}
+            </small>
+          </span>
+          <span className="grow" />
+          {a.price == null ? "Price pending" : money(balance(a)) + " due"}
+        </button>
+      ))
+    ) : (
+      <p>No matching stays.</p>
+    );
+  const range = (v: string) => v >= from && v <= to;
+  const payments = d.payments.filter((p) => range(day(p.created))),
+    expenses = d.expenses.filter((x) => range(x.day));
+  const assigned = live.filter((a) => a.space === space);
+  const dates = (
+    <div className="inline">
+      <label>
+        From
+        <input type="date" value={from} onChange={(e) => F(e.target.value)} />
+      </label>
+      <label>
+        Through
+        <input
+          type="date"
+          value={to}
+          min={from}
+          onChange={(e) => T(e.target.value)}
+        />
+      </label>
+    </div>
+  );
+  const paymentsList = (list: Data["payments"]) =>
+    list.map((a) => {
+      const b = d.rentals.find((x) => x.id === a.rental)!;
+      return (
+        <div className="row" key={a.id}>
+          <button onClick={() => show(b)}>
+            #{b.space} {customer(b.customer).name}
+          </button>
+          <span>
+            {a.method} · {a.kind} #{a.id}{" "}
+            {a.original ? "against #" + a.original : ""}
+            <small>
+              {time(a.created)} · {staff(a.employee)} {a.note}
+            </small>
+          </span>
+          <b>{money(a.amount)}</b>
+          {admin && a.amount > 0 && (
+            <button
+              onClick={() => {
+                A(a.id);
+                I(0);
+                open("adjust");
+              }}
+            >
+              Adjust
+            </button>
+          )}
+        </div>
+      );
+    });
+  const booking = op === "walk" || op === "reserve";
+  const periodStart = from ? Date.parse(stamp(from + "T00:00")) : 0;
+  const periodEnd = to
+    ? Math.min(Date.now(), Date.parse(stamp(to + "T23:59:59")))
+    : 0;
+  const occupiedHours =
+    d.rentals.reduce(
+      (total, a) =>
+        total +
+        (a.checked_in
+          ? Math.max(
+              0,
+              Math.min(
+                periodEnd,
+                a.checked_out ? Date.parse(a.checked_out) : Date.now(),
+              ) - Math.max(periodStart, Date.parse(a.checked_in)),
+            )
+          : 0),
+      0,
+    ) / 3600000;
+  const capacityHours = ((periodEnd - periodStart) / 3600000) * 130;
+  const availability = d.spaces.filter((x) => status(x) === 0).length;
+  return (
+    <>
+      <header>
+        <strong>
+          <Truck /> GT Truck Parking
+        </strong>
+        <span className="grow" />
+        {demo && <mark>Fictional demo</mark>}
+        <span>{me.name}</span>
+        <button aria-label="Refresh" onClick={reload}>
+          <RefreshCw size={16} />
+        </button>
+        {client && (
+          <button
+            onClick={async () => {
+              await client!.auth.signOut();
+              location.reload();
+            }}
+          >
+            Sign out
+          </button>
+        )}
+      </header>
+      <nav>
+        {pages.map((name, i) => {
+          const Icon = icons[i];
+          return (
+            (i !== 6 || admin) && (
+              <button
+                key={name}
+                className={i === page ? "chosen" : ""}
+                onClick={() => {
+                  P(i);
+                  Q("");
+                }}
+              >
+                <Icon size={18} />
+                {name}
+              </button>
+            )
+          );
+        })}
+      </nav>
+      <main>
+        <div className="heading">
+          <h1>{pages[page]}</h1>
+          <div className="search">
+            <Search size={18} />
+            <input
+              aria-label="Find a space or customer"
+              type="search"
+              placeholder="Space, name, phone or plate"
+              value={q}
+              onChange={(e) => Q(e.target.value)}
+            />
+          </div>
+        </div>
+        {q ? (
+          <section>
+            {d.spaces
+              .filter((x) => x.id === Number(q))
+              .map((x) => (
+                <button key={x.id} onClick={() => choose(x.id)}>
+                  Space {x.id} · {labels[status(x)]}
+                </button>
+              ))}
+            {d.customers
+              .filter((x) => matches(x.id))
+              .map((x) => (
+                <button key={x.id} onClick={() => person(x.id)}>
+                  {x.name}
+                </button>
+              ))}
+            {rows(
+              d.rentals.filter(
+                (a) => matches(a.customer) || a.space === Number(q),
+              ),
+            )}
+          </section>
+        ) : (
+          <>
+            {(page === 0 || page === 6) && (
+              <Lot d={d} editing={page === 6} select={(x) => choose(x.id)} />
+            )}
+            {page === 6 && (
+              <section>
+                <h2>Employee access</h2>
+                {d.employees.map((e) => (
+                  <p key={e.id}>
+                    {e.name} · {e.role} · {e.id}
+                  </p>
+                ))}
+                {btn("employee")}
+              </section>
+            )}
+            {[1, 4, 5].includes(page) && dates}
+            {page === 1 && (
+              <section>
+                <h2>Cash activity</h2>
+                {["Cash", "Zelle", "Square"].map((m) => (
+                  <p key={m}>
+                    {m} {money(sum(payments.filter((x) => x.method === m)))}
+                  </p>
+                ))}
+                <b>Receipts after adjustments {money(sum(payments))}</b>
+                <h3>Expenses {money(sum(expenses))}</h3>
+                {Array.from(new Set(expenses.map((x) => x.category))).map(
+                  (m) => (
+                    <p key={m}>
+                      {m} {money(sum(expenses.filter((x) => x.category === m)))}
+                    </p>
+                  ),
+                )}
+                <h2>Net cash {money(sum(payments) - sum(expenses))}</h2>
+                <h3>Current balance on rentals starting in range</h3>
+                {money(
+                  sum(
+                    d.rentals
+                      .filter(
+                        (a) =>
+                          range(day(a.checked_in || a.arrival)) &&
+                          a.price != null,
+                      )
+                      .map((a) => ({ amount: balance(a) })),
+                  ),
+                )}{" "}
+                excluding unpriced stays
+                <h2>Utilization in range</h2>
+                {capacityHours > 0 ? (
+                  <p>
+                    {((occupiedHours / capacityHours) * 100).toFixed(1)}%
+                    occupied ·{" "}
+                    {(130 * (1 - occupiedHours / capacityHours)).toFixed(1)}{" "}
+                    spaces vacant on average, including blocked and reserved
+                    spaces. Based on recorded check-ins only.
+                  </p>
+                ) : (
+                  <p>Select a past or current period.</p>
+                )}
+                <h2>Lot now</h2>
+                {active.length} occupied ({Math.round(active.length / 1.3)}%) ·{" "}
+                {availability} available without reservations ·{" "}
+                {active.filter((a) => !a.departure).length} open-ended
+                <h3>Past due departures in range</h3>
+                {rows(
+                  active.filter(
+                    (a) => a.departure && range(day(a.departure)) && late(a),
+                  ),
+                )}
+                <h3>Upcoming departures in range</h3>
+                {rows(
+                  active
+                    .filter(
+                      (a) => a.departure && range(day(a.departure)) && !late(a),
+                    )
+                    .sort(
+                      (a, b) =>
+                        Date.parse(a.departure) - Date.parse(b.departure),
+                    ),
+                )}
+              </section>
+            )}
+            {page === 2 && (
+              <section>
+                <button
+                  className="primary"
+                  onClick={() => {
+                    C(0);
+                    V(0);
+                    open("customer");
+                  }}
+                >
+                  Add customer
+                </button>
+                {d.customers.map((x) => (
+                  <button
+                    key={x.id}
+                    className="row"
+                    onClick={() => person(x.id)}
+                  >
+                    {x.name} {x.phone}
+                  </button>
+                ))}
+              </section>
+            )}
+            {page === 3 && (
+              <section>
+                <button onClick={() => P(0)}>Choose a space to book</button>
+                <h2>Reservations</h2>
+                {rows(live.filter((a) => a.state === "reserved"))}
+                <h2>Parked</h2>
+                {rows(active)}
+                <h2>History</h2>
+                {rows(d.rentals.filter((a) => !live.includes(a)))}
+              </section>
+            )}
+            {page === 4 && (
+              <section>
+                <h2>Net receipts {money(sum(payments))}</h2>
+                {paymentsList(payments)}
+              </section>
+            )}
+            {page === 5 && (
+              <section>
+                {btn("expense")}
+                <h2>{money(sum(expenses))}</h2>
+                {expenses.map((x) => (
+                  <div className="row" key={x.id}>
+                    {x.day} · {x.category} · {x.description} ·{" "}
+                    {staff(x.employee)} <b>{money(x.amount)}</b>
+                    {x.attached && (
+                      <button
+                        onClick={async () => {
+                          H(await call("receipt", { id: x.id }));
+                          open("image");
+                        }}
+                      >
+                        Receipt
+                      </button>
+                    )}
+                  </div>
+                ))}
+              </section>
+            )}
+          </>
+        )}
+      </main>
+      {op && (
+        <dialog
+          aria-label={names[op] || op}
+          className="shade"
+          onCancel={(e) => {
+            e.preventDefault();
+            if (!busy) open("");
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "Escape" && !busy) open("");
+          }}
+        >
+          <article key={op}>
+            <button
+              className="close"
+              aria-label="Close"
+              disabled={busy}
+              onClick={() => open("")}
+            >
+              <X />
+            </button>
+            <h2>
+              {names[op] ||
+                (
+                  {
+                    space: "Space " + space,
+                    stay: "Stay #" + id,
+                    person: c?.name,
+                    adjust: "Receipt #" + original,
+                    image: "Receipt",
+                  } as Record<string, string>
+                )[op]}
+            </h2>
+            {op === "space" && (
+              <>
+                <p>
+                  {labels[status(s)]} {s.blocked}
+                </p>
+                {assigned.length > 0 && rows(assigned)}
+                {s.blocked ? (
+                  btn("unblock")
+                ) : (
+                  <>
+                    {!assigned.some((a) => a.state === "active") && btn("walk")}
+                    {btn("reserve")}
+                    {!assigned.length && btn("block")}
+                  </>
+                )}
+              </>
+            )}
+            {op === "image" && (
+              <img src={receipt} alt="Expense receipt" width="100%" />
+            )}
+            {op === "adjust" && (
+              <>
+                {btn("refund")}
+                {btn("correction")}
+              </>
+            )}
+            {op === "person" && (
+              <>
+                <p>
+                  {c.company ? "Company" : "Individual"} · {c.phone} {c.email}{" "}
+                  {c.notes}
+                </p>
+                <h3>Contacts</h3>
+                {d.contacts
+                  .filter((x) => x.customer === cid)
+                  .map((x) => (
+                    <p key={x.id}>
+                      {x.name} {x.phone} {x.email}
+                    </p>
+                  ))}
+                {btn("contact")}
+                <h3>Vehicles</h3>
+                {d.vehicles
+                  .filter((v) => v.customer === cid)
+                  .map((v) => (
+                    <p key={v.id}>
+                      {v.plate} {v.trailer} {v.unit} {v.notes}
+                    </p>
+                  ))}
+                {btn("vehicle")}
+                <h3>Rental history</h3>
+                {rows(d.rentals.filter((a) => a.customer === cid))}
+              </>
+            )}
+            {op === "stay" && r && (
+              <>
+                <b>
+                  Space {r.space} · {r.state}
+                </b>
+                <p>
+                  <button onClick={() => person(r.customer)}>
+                    {customer(r.customer).name}
+                  </button>{" "}
+                  {customer(r.customer).phone}
+                </p>
+                <p>
+                  {vehicle(r.vehicle)?.plate} {vehicle(r.vehicle)?.trailer}{" "}
+                  {vehicle(r.vehicle)?.unit} {r.notes}
+                </p>
+                <p>
+                  Arrival {time(r.checked_in || r.arrival)}
+                  <br />
+                  Expected out {time(r.departure)}{" "}
+                  {r.state === "active" && late(r) && "· Late"}
+                  {r.checked_out && (
+                    <>
+                      <br />
+                      Left {time(r.checked_out)}
+                    </>
+                  )}
+                </p>
+                <p>
+                  Agreed {r.price == null ? "pending" : money(r.price)} ·{" "}
+                  {r.terms}
+                  <br />
+                  Received {money(paid(r))}
+                  <br />
+                  <b>
+                    {r.state === "cancelled"
+                      ? "Review retained payments"
+                      : r.price == null
+                        ? "Price pending"
+                        : "Balance " + money(balance(r))}
+                  </b>
+                </p>
+                {r.price != null && balance(r) > 0 && btn("payment")}
+                {r.state === "active" &&
+                  (r.price == null ? btn("price") : btn("checkout"))}
+                {r.state === "reserved" && (
+                  <>
+                    {btn("checkin")}
+                    {btn("cancel")}
+                  </>
+                )}
+                {live.includes(r) && (
+                  <>
+                    {btn("extend")}
+                    {btn("move")}
+                  </>
+                )}
+                {paymentsList(d.payments.filter((a) => a.rental === id))}
+              </>
+            )}
+            {names[op] && (
+              <form onSubmit={save}>
+                <p>* Required · Eastern time</p>
+                {booking && (
+                  <label>
+                    Space {space} · Customer
+                    <select
+                      value={cid}
+                      onChange={(e) => {
+                        C(+e.target.value);
+                        V(0);
+                      }}
+                    >
+                      <option value={0}>New customer</option>
+                      {d.customers.map((x) => (
+                        <option value={x.id} key={x.id}>
+                          {x.name} {x.phone}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+                {((booking && !cid) ||
+                  op === "customer" ||
+                  op === "contact") && (
+                  <>
+                    {field("name", "Name", true)}
+                    {field("phone", "Phone")}
+                    {field("email", "Email", false, "email")}
+                    {op !== "contact" && (
+                      <>
+                        <label>
+                          <input type="checkbox" name="company" /> Company
+                        </label>
+                        {field("memo", "Customer notes")}
+                      </>
+                    )}
+                  </>
+                )}
+                {booking && cid > 0 && (
+                  <label>
+                    Vehicle
+                    <select value={vid} onChange={(e) => V(+e.target.value)}>
+                      <option value={0}>New or unknown</option>
+                      {d.vehicles
+                        .filter((v) => v.customer === cid)
+                        .map((v) => (
+                          <option key={v.id} value={v.id}>
+                            {v.plate} {v.trailer} {v.unit}
+                          </option>
+                        ))}
+                    </select>
+                  </label>
+                )}
+                {((booking && !vid) || op === "vehicle") && (
+                  <>
+                    {op === "vehicle" && (
+                      <small>Enter at least one vehicle identifier.</small>
+                    )}
+                    {field("plate", "Truck plate")}
+                    {field("trailer", "Trailer plate")}
+                    {field("unit", "Unit")}
+                    {field("vehicleNotes", "Vehicle notes")}
+                  </>
+                )}
+                {op === "reserve" &&
+                  field("arrival", "Arrival", true, "datetime-local")}
+                {(booking ||
+                  op === "extend" ||
+                  (op === "move" && r && late(r))) &&
+                  field(
+                    "departure",
+                    "Expected departure",
+                    op !== "walk",
+                    "datetime-local",
+                  )}
+                {(booking || op === "price") &&
+                  field("price", "Agreed price ($)", op !== "walk", "number")}
+                {booking && (
+                  <>
+                    <label>
+                      Payment terms
+                      <select name="terms">
+                        <option value="departure">At departure</option>
+                        <option value="advance">Advance</option>
+                      </select>
+                    </label>
+                    {field("notes", "Stay notes")}
+                  </>
+                )}
+                {op === "move" && (
+                  <label>
+                    New space *
+                    <select name="space" required defaultValue="">
+                      <option value="">Choose space</option>
+                      {d.spaces
+                        .filter((x) => x.id !== space && !x.blocked)
+                        .map((x) => (
+                          <option key={x.id} value={x.id}>
+                            {x.id} · {labels[status(x)]}
+                          </option>
+                        ))}
+                    </select>
+                  </label>
+                )}
+                {op === "checkout" && r && (
+                  <p>
+                    Space {space} will reopen. The unpaid balance of{" "}
+                    {money(balance(r))} stays on the record.
+                  </p>
+                )}
+                {["block", "cancel", "refund", "correction"].includes(op) &&
+                  field("reason", "Reason", true)}
+                {["expense", "payment", "refund", "correction"].includes(op) &&
+                  field(
+                    "amount",
+                    "Amount ($)",
+                    true,
+                    "number",
+                    op === "payment" && r ? balance(r) : undefined,
+                  )}
+                {op === "payment" && (
+                  <>
+                    <label>
+                      Method
+                      <select name="method">
+                        <option>Cash</option>
+                        <option>Zelle</option>
+                        <option value="Square">Square (manual)</option>
+                      </select>
+                    </label>
+                    {field(
+                      "note",
+                      "Reference or note · Never enter card details",
+                    )}
+                  </>
+                )}
+                {op === "expense" && (
+                  <>
+                    {field("category", "Category", true)}
+                    {field("description", "Description", true)}
+                    {field("day", "Date", true, "date", day(new Date()))}
+                    <label>
+                      Receipt · JPEG or PNG up to 1 MB
+                      <input
+                        type="file"
+                        accept="image/jpeg,image/png"
+                        name="receipt"
+                      />
+                    </label>
+                  </>
+                )}
+                {op === "employee" && (
+                  <>
+                    {field("id", "Supabase Auth user UUID", true)}
+                    {field("name", "Employee name", true)}
+                    <label>
+                      Role
+                      <select name="role">
+                        <option>staff</option>
+                        <option>admin</option>
+                        <option>disabled</option>
+                      </select>
+                    </label>
+                  </>
+                )}
+                {op === "layout" && (
+                  <>
+                    <p>Space {space} · position from top left</p>
+                    {["x", "y", "angle"].map((k, i) => (
+                      <label key={k}>
+                        {
+                          [
+                            "Across (0.03–0.97)",
+                            "Down (0.015–0.985)",
+                            "Angle in degrees",
+                          ][i]
+                        }
+                        <input
+                          type="number"
+                          required
+                          name={k}
+                          min={[0.03, 0.015, -180][i]}
+                          max={[0.97, 0.985, 180][i]}
+                          step={i === 2 ? 1 : 0.001}
+                          defaultValue={Number([s.x, s.y, s.angle][i]).toFixed(
+                            3,
+                          )}
+                        />
+                      </label>
+                    ))}
+                  </>
+                )}
+                {err && <p role="alert">{err}</p>}
+                <button disabled={busy} className="primary">
+                  {busy ? "Saving…" : names[op]}
+                </button>
+              </form>
+            )}
+          </article>
+        </dialog>
+      )}
+    </>
+  );
 }
