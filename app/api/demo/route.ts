@@ -11,6 +11,17 @@ async function init() {
   return db;
 }
 const cache = globalThis as typeof globalThis & { lot?: Promise<PGlite> };
+async function withOfficeRows(database: Promise<PGlite>) {
+  const db = await database;
+  await db.exec(
+    readFileSync(
+      process.cwd() + "/supabase/migrations/20261214223631_office_rows.sql",
+      "utf8",
+    ),
+  );
+  return db;
+}
+let ready: Promise<PGlite> | undefined;
 export async function POST(req: Request) {
   if (
     process.env.NODE_ENV !== "development" ||
@@ -21,7 +32,7 @@ export async function POST(req: Request) {
     return new Response(null, { status: 404 });
   try {
     const { op, p } = await req.json();
-    const db = await (cache.lot ??= init());
+    const db = await (ready ??= withOfficeRows((cache.lot ??= init())));
     const result = await db.query("select parking($1,$2) as data", [
       op,
       JSON.stringify(p),
