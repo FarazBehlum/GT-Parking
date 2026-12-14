@@ -2,6 +2,8 @@
 
 ## 2026-12-14
 
+- Labeled the office, revised the map and navigation, and added keyboard and touch target checks.
+
 - Expanded the README with the six map statuses, employee workflows, technology stack and rollout plan.
 - Added the Next.js employee application, PostgreSQL migration, local fictional demo and workflow tests.
 - Traced the approximate seven groups in the supplied sketch, including the entrance and building gap.
