@@ -1,0 +1,28 @@
+{
+  "name": "gt-parking",
+  "private": true,
+  "scripts": {
+    "dev": "next dev --webpack",
+    "build": "next build --webpack",
+    "start": "next start",
+    "test": "node tests/db.mjs"
+  },
+  "dependencies": {
+    "next": "^16",
+    "react": "^19",
+    "react-dom": "^19",
+    "@supabase/supabase-js": "^2",
+    "lucide-react": "latest",
+    "@electric-sql/pglite": "latest",
+    "date-fns-tz": "^3",
+    "date-fns": "^4"
+  },
+  "devDependencies": {
+    "typescript": "^5",
+    "@types/node": "^24",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "playwright": "latest",
+    "prettier": "^3"
+  }
+}
