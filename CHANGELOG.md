@@ -2,6 +2,7 @@
 
 ## 2026-12-14
 
+- Expanded the README with the six map statuses, employee workflows, technology stack and rollout plan.
 - Added the Next.js employee application, PostgreSQL migration, local fictional demo and workflow tests.
 - Traced the approximate seven groups in the supplied sketch, including the entrance and building gap.
 - Added a read-only CSV review and documented the [migration mapping](docs/import.md).
