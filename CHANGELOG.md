@@ -2,5 +2,7 @@
 
 ## 2026-12-14
 
-- Created the [knowledge base](README.md) with a project brief, [requirements register](docs/requirements.md), and [decision log](docs/decisions.md).
-- Recorded [when documentation is updated](docs/decisions.md#d-001--maintain-documentation-during-project-work).
+- Added the Next.js employee application, PostgreSQL migration, local fictional demo and workflow tests.
+- Traced the approximate seven groups in the supplied sketch, including the entrance and building gap.
+- Added a read-only CSV review and documented the [migration mapping](docs/import.md).
+- Created the [knowledge base](README.md) and [maintenance decision](docs/decisions.md).
