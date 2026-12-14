@@ -482,72 +482,189 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
                 {btn("employee")}
               </section>
             )}
-            {[1, 4, 5].includes(page) && dates}
+            {[4, 5].includes(page) && dates}
             {page === 1 && (
-              <section>
-                <h2>Cash activity</h2>
-                {["Cash", "Zelle", "Square"].map((m) => (
-                  <p key={m}>
-                    {m} {money(sum(payments.filter((x) => x.method === m)))}
-                  </p>
-                ))}
-                <b>Receipts after adjustments {money(sum(payments))}</b>
-                <h3>Expenses {money(sum(expenses))}</h3>
-                {Array.from(new Set(expenses.map((x) => x.category))).map(
-                  (m) => (
-                    <p key={m}>
-                      {m} {money(sum(expenses.filter((x) => x.category === m)))}
-                    </p>
-                  ),
-                )}
-                <h2>Net cash {money(sum(payments) - sum(expenses))}</h2>
-                <h3>Current balance on rentals starting in range</h3>
-                {money(
-                  sum(
-                    d.rentals
-                      .filter(
-                        (a) =>
-                          range(day(a.checked_in || a.arrival)) &&
-                          a.price != null,
-                      )
-                      .map((a) => ({ amount: balance(a) })),
-                  ),
-                )}{" "}
-                excluding unpriced stays
-                <h2>Utilization in range</h2>
-                {capacityHours > 0 ? (
-                  <p>
-                    {((occupiedHours / capacityHours) * 100).toFixed(1)}%
-                    occupied ·{" "}
-                    {(130 * (1 - occupiedHours / capacityHours)).toFixed(1)}{" "}
-                    spaces vacant on average, including blocked and reserved
-                    spaces. Based on recorded check-ins only.
+              <div className="report">
+                <section className="currentLot">
+                  <div>
+                    <h2>Lot now</h2>
+                    <strong>
+                      {active.length} <small>of 130 occupied</small>
+                    </strong>
+                  </div>
+                  <div className="meter">
+                    <b>{Math.round(active.length / 1.3)}% occupied</b>
+                    <progress
+                      aria-label="Occupied spaces"
+                      max={130}
+                      value={active.length}
+                    />
+                  </div>
+                  <div>
+                    Available without reservations
+                    <strong>{availability}</strong>
+                  </div>
+                  <div>
+                    Open-ended stays
+                    <strong>{active.filter((a) => !a.departure).length}</strong>
+                  </div>
+                  <button onClick={() => P(0)}>View map</button>
+                </section>
+                <div className="period">
+                  {dates}
+                  <span>Eastern time</span>
+                </div>
+                {!from || !to || from > to ? (
+                  <p role="alert">
+                    Choose a start date and an end date on or after it.
                   </p>
                 ) : (
-                  <p>Select a past or current period.</p>
+                  <>
+                    <div className="finance">
+                      <section>
+                        <h2>Cash activity</h2>
+                        <dl>
+                          {["Cash", "Zelle", "Square"].map((m) => (
+                            <div key={m}>
+                              <dt>{m}</dt>
+                              <dd>
+                                {money(
+                                  sum(payments.filter((x) => x.method === m)),
+                                )}
+                              </dd>
+                            </div>
+                          ))}
+                          <div className="subtotal">
+                            <dt>Receipts after adjustments</dt>
+                            <dd>{money(sum(payments))}</dd>
+                          </div>
+                          {Array.from(
+                            new Set(expenses.map((x) => x.category)),
+                          ).map((m) => (
+                            <div key={m}>
+                              <dt>{m}</dt>
+                              <dd>
+                                {money(
+                                  sum(expenses.filter((x) => x.category === m)),
+                                )}
+                              </dd>
+                            </div>
+                          ))}
+                          <div className="subtotal">
+                            <dt>Total expenses</dt>
+                            <dd>{money(sum(expenses))}</dd>
+                          </div>
+                          <div className="net">
+                            <dt>Net cash</dt>
+                            <dd>{money(sum(payments) - sum(expenses))}</dd>
+                          </div>
+                        </dl>
+                        <div className="links">
+                          <button onClick={() => P(4)}>Payment history</button>
+                          <button onClick={() => P(5)}>Expenses</button>
+                        </div>
+                      </section>
+                      <section>
+                        <h2>Outstanding balance</h2>
+                        <strong>
+                          {money(
+                            sum(
+                              d.rentals
+                                .filter(
+                                  (a) =>
+                                    range(day(a.checked_in || a.arrival)) &&
+                                    a.price != null,
+                                )
+                                .map((a) => ({ amount: balance(a) })),
+                            ),
+                          )}
+                        </strong>
+                        <p>
+                          Current balance for rentals starting in this period.
+                          Excludes stays with no agreed price.
+                        </p>
+                        <h3>Average occupancy</h3>
+                        {capacityHours > 0 ? (
+                          <p>
+                            <b>
+                              {((occupiedHours / capacityHours) * 100).toFixed(
+                                1,
+                              )}
+                              %
+                            </b>{" "}
+                            occupied ·{" "}
+                            {(
+                              130 *
+                              (1 - occupiedHours / capacityHours)
+                            ).toFixed(1)}{" "}
+                            vacant spaces on average, including blocked and
+                            reserved spaces. Based on recorded check-ins.
+                          </p>
+                        ) : (
+                          <p>Select a past or current period.</p>
+                        )}
+                      </section>
+                    </div>
+                    <section className="schedule">
+                      <h2>Departures</h2>
+                      {[true, false].map((overdue) => {
+                        const group = active
+                          .filter(
+                            (a) =>
+                              a.departure &&
+                              range(day(a.departure)) &&
+                              late(a) === overdue,
+                          )
+                          .sort(
+                            (a, b) =>
+                              Date.parse(a.departure) - Date.parse(b.departure),
+                          );
+                        return (
+                          <div key={String(overdue)}>
+                            <h3
+                              className={overdue && group.length ? "late" : ""}
+                            >
+                              {overdue ? "Past due" : "Upcoming"}{" "}
+                              <span>{group.length}</span>
+                            </h3>
+                            {group.length === 0 ? (
+                              <p>
+                                {overdue
+                                  ? "No late departures in this period."
+                                  : "No upcoming departures in this period."}
+                              </p>
+                            ) : (
+                              group.map((a) => (
+                                <button
+                                  key={a.id}
+                                  className="departure"
+                                  onClick={() => show(a)}
+                                >
+                                  <b>#{a.space}</b>
+                                  <span>
+                                    {customer(a.customer).name}
+                                    <small>
+                                      {time(a.departure)}{" "}
+                                      {vehicle(a.vehicle)?.plate}
+                                    </small>
+                                  </span>
+                                  <span>
+                                    {a.price == null
+                                      ? "Price pending"
+                                      : balance(a)
+                                        ? money(balance(a)) + " due"
+                                        : "Paid"}
+                                  </span>
+                                </button>
+                              ))
+                            )}
+                          </div>
+                        );
+                      })}
+                    </section>
+                  </>
                 )}
-                <h2>Lot now</h2>
-                {active.length} occupied ({Math.round(active.length / 1.3)}%) ·{" "}
-                {availability} available without reservations ·{" "}
-                {active.filter((a) => !a.departure).length} open-ended
-                <h3>Past due departures in range</h3>
-                {rows(
-                  active.filter(
-                    (a) => a.departure && range(day(a.departure)) && late(a),
-                  ),
-                )}
-                <h3>Upcoming departures in range</h3>
-                {rows(
-                  active
-                    .filter(
-                      (a) => a.departure && range(day(a.departure)) && !late(a),
-                    )
-                    .sort(
-                      (a, b) =>
-                        Date.parse(a.departure) - Date.parse(b.departure),
-                    ),
-                )}
-              </section>
+              </div>
             )}
             {page === 2 && (
               <section>
