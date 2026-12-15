@@ -1,8 +1,123 @@
 import { useState, useEffect } from "react";
-import { Download, Mail, Printer, Share2 } from "lucide-react";
-import { ledger, calendarDate, day, type Data, type Rental } from "./model";
+import {
+  Download,
+  Mail,
+  Printer,
+  Share2,
+  MessageSquare,
+  Copy,
+} from "lucide-react";
+import {
+  ledger,
+  calendarDate,
+  day,
+  outDate,
+  money,
+  type Data,
+  type Rental,
+} from "./model";
 import type { CustomerDocument, Kind } from "./invoice";
-import { download, emailDraft, printDocument } from "./delivery";
+import { download, emailDraft, printDocument, smsNumber } from "./delivery";
+
+function TextDraft({
+  doc,
+  stay,
+  paid,
+  phone,
+  setPhone,
+}: {
+  doc: CustomerDocument;
+  stay: Rental;
+  paid: number;
+  phone: string;
+  setPhone: (v: string) => void;
+}) {
+  const start = day(stay.checked_in || stay.arrival);
+  const end = stay.checked_out ? day(stay.checked_out) : outDate(stay);
+  const [body, edit] = useState(
+    [
+      "GT Parking - " + doc.title + " " + doc.number,
+      (stay.space ? "Space " + stay.space + " | " : "") +
+        calendarDate(start) +
+        (end === start ? "" : " - " + calendarDate(end)),
+      stay.price != null
+        ? "Total " + money(stay.price) + " | Paid " + money(paid)
+        : "",
+      doc.summary,
+      "Questions? " + doc.phone,
+    ]
+      .filter(Boolean)
+      .join("\n"),
+  );
+  const [notice, notify] = useState("");
+  const recipient = smsNumber(phone);
+  const apple =
+    /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const href =
+    recipient && body.trim()
+      ? "sms:" +
+        recipient +
+        (apple ? "&" : "?") +
+        "body=" +
+        encodeURIComponent(body.trim())
+      : undefined;
+  return (
+    <div className="textDraft">
+      <label>
+        Customer phone
+        <input
+          type="tel"
+          autoComplete="off"
+          value={phone}
+          placeholder="(954) 555-0123"
+          onChange={(e) => setPhone(e.target.value)}
+          aria-invalid={!!phone && !recipient}
+        />
+      </label>
+      {phone && !recipient && (
+        <small role="alert">
+          Enter one US number with area code, or use + and the country code.
+        </small>
+      )}
+      <label>
+        Message
+        <textarea
+          rows={6}
+          value={body}
+          onChange={(e) => {
+            edit(e.target.value);
+            notify("");
+          }}
+        />
+      </label>
+      <a className="primary" href={href} aria-disabled={!href}>
+        <MessageSquare size={17} />
+        Open Messages
+      </a>
+      <button
+        disabled={!body.trim()}
+        onClick={async () => {
+          try {
+            await navigator.clipboard.writeText(body.trim());
+            notify("Message copied.");
+          } catch {
+            notify("Select the message above and copy it manually.");
+          }
+        }}
+      >
+        <Copy size={16} />
+        Copy message
+      </button>
+      <small role="status">{notice}</small>
+      <small>
+        Review the number and text before sending. If Messages opens blank,
+        paste the copied text. To send the file, choose Share PDF and select
+        Messages.
+      </small>
+    </div>
+  );
+}
 
 export function Documents({
   d,
@@ -22,6 +137,8 @@ export function Documents({
   const r = stays.find((a) => a.id === id);
   const person = ledger(d).customer(customerId);
   const [to, setTo] = useState(person.email || "");
+  const [phone, setPhone] = useState(person.phone || "");
+  const [texting, setTexting] = useState(false);
   const [choice, choose] = useState<Kind>("Invoice");
   const transactions = d.payments.filter((p) => p.rental === id);
   const kind =
@@ -135,32 +252,75 @@ export function Documents({
               </select>
             </label>
             {r.price == null && <p>Set an agreed price to issue an invoice.</p>}
-            <label>
-              Send to
-              <input
-                type="email"
-                autoComplete="off"
-                placeholder="Customer email"
-                value={to}
-                onChange={(e) => {
-                  setTo(e.target.value);
-                  say("");
-                  fail("");
-                }}
-              />
-            </label>
-            <button
-              className="primary"
-              disabled={!doc || !to.trim()}
-              onClick={() => act("draft")}
+            <div
+              className="deliveryOptions"
+              role="group"
+              aria-label="Delivery method"
             >
-              <Mail size={17} />
-              Create email draft
-            </button>
-            <small>
-              Downloads an email with the PDF attached for review before
-              sending.
-            </small>
+              <button
+                aria-pressed={!texting}
+                onClick={() => {
+                  setTexting(false);
+                  say("");
+                  if (doc) fail("");
+                }}
+              >
+                <Mail size={16} />
+                Email
+              </button>
+              <button
+                aria-pressed={texting}
+                onClick={() => {
+                  setTexting(true);
+                  say("");
+                  if (doc) fail("");
+                }}
+              >
+                <MessageSquare size={16} />
+                Text
+              </button>
+            </div>
+            {texting ? (
+              doc && (
+                <TextDraft
+                  key={doc.number}
+                  doc={doc}
+                  stay={r}
+                  paid={ledger(d).paid(r)}
+                  phone={phone}
+                  setPhone={setPhone}
+                />
+              )
+            ) : (
+              <>
+                <label>
+                  Send to
+                  <input
+                    type="email"
+                    autoComplete="off"
+                    placeholder="Customer email"
+                    value={to}
+                    onChange={(e) => {
+                      setTo(e.target.value);
+                      say("");
+                      fail("");
+                    }}
+                  />
+                </label>
+                <button
+                  className="primary"
+                  disabled={!doc || !to.trim()}
+                  onClick={() => act("draft")}
+                >
+                  <Mail size={17} />
+                  Create email draft
+                </button>
+                <small>
+                  Downloads an email with the PDF attached for review before
+                  sending.
+                </small>
+              </>
+            )}
             <button disabled={!doc} onClick={() => act("share")}>
               <Share2 size={17} />
               Share PDF
