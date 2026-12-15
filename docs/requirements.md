@@ -21,4 +21,6 @@
 
 - R-013. Show parking and due dates without clock times on invoices, receipts and confirmations. Keep actual event timestamps for operations and payment history.
 
+- R-014. Prepare editable invoice, receipt and confirmation text summaries using one verified phone number. Keep sending under staff control. Offer copying and separate PDF sharing.
+
 [Setup](../README.md)
