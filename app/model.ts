@@ -166,3 +166,16 @@ export function ledger(d: Data) {
     );
   return { paid, balance, customer, vehicle, live, active, late, status, fits };
 }
+// Match the reference on previously issued confirmations, including after date changes.
+export const confirmationNumber = (id: number) =>
+  "CNF-" + String(id).padStart(6, "0");
+
+export function confirmationLookup(query: string, stays: Rental[]) {
+  const value = query.trim().replace(/^#\s*/, "");
+  const prefixed = /^cnf[\s-]*(\d+)$/i.exec(value);
+  if (!prefixed && !/^\d{6,}$/.test(value)) return;
+  const id = Number(prefixed?.[1] ?? value);
+  const match = stays.find((r) => r.id === id);
+  // Unmatched numbers can still be plates or phone numbers.
+  return match ? [match] : prefixed ? [] : undefined;
+}
