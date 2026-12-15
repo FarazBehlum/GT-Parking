@@ -2,6 +2,8 @@
 
 ## 2026-12-15
 
+- Recorded the [development proposals](docs/roadmap.md) separately from approved requirements. Added local Next.js build types to TypeScript checks and excluded Supabase CLI temporary files from Git.
+
 - Moved the reservation confirmation number into a labeled row on every invoice page.
 
 - Corrected the GT Parking callback number to (864) 524-8244 on customer documents, email drafts and text messages.

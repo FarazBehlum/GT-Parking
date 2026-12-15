@@ -28,7 +28,11 @@
     "app/**/*.ts",
     "app/**/*.tsx",
     ".next/types/**/*.ts",
-    ".next/dev/types/**/*.ts"
+    ".next/dev/types/**/*.ts",
+    ".local-next/types/**/*.ts",
+    ".local-next/dev/types/**/*.ts",
+    ".local-build/types/**/*.ts",
+    ".local-build/dev/types/**/*.ts"
   ],
   "exclude": [
     "node_modules"

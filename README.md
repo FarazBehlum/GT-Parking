@@ -91,6 +91,8 @@ A truck stays on the map until an employee checks it out, even after its departu
 
 ## Technology and roadmap
 
+The [proposed roadmap](docs/roadmap.md) lists possible improvements and questions for review. The [requirements](docs/requirements.md) describe the agreed workflows.
+
 The app uses Next.js, React and TypeScript. Supabase provides PostgreSQL and employee authentication for hosted use. The local demo runs PostgreSQL through PGlite.
 
 1. **Pilot with staff.** Confirm marker positions on site and test booking conflicts and role permissions with separate employee accounts.
