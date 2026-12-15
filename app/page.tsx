@@ -26,6 +26,8 @@ import {
   money,
   stamp,
   calendarDate,
+  confirmationNumber,
+  confirmationLookup,
   calendarDays,
   outDate,
   endOfStay,
@@ -467,6 +469,7 @@ function FrontDesk({
             <strong>{r.space ? "#" + r.space : "Unassigned"}</strong>
             <span>
               {customer(r.customer).name}
+              <small>{confirmationNumber(r.id)}</small>
               <small>
                 {[
                   truck?.plate,
@@ -768,6 +771,7 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
           .flatMap((v) => [v.name, v.phone]),
       ].join(" "),
     ).includes(normalize(q));
+  const confirmationResults = confirmationLookup(q, d.rentals);
   const rows = (list: Rental[]) =>
     list.length ? (
       list.map((a) => (
@@ -776,7 +780,8 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
           <span>
             {customer(a.customer).name}
             <small>
-              {a.state} · {vehicle(a.vehicle)?.plate} <br /> Arrival{" "}
+              {confirmationNumber(a.id)} · {a.state} ·{" "}
+              {vehicle(a.vehicle)?.plate} <br /> Arrival{" "}
               {calendarDate(day(a.checked_in || a.arrival))}
               <br /> Expected out {calendarDate(outDate(a))}
             </small>
@@ -917,16 +922,25 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
             <div className="search">
               <Search size={18} />
               <input
-                aria-label="Find a space or customer"
+                aria-label="Search by confirmation, space, name, phone or plate"
                 type="search"
-                placeholder="Space, name, phone or plate"
+                placeholder="Confirmation, space, name…"
                 value={q}
                 onChange={(e) => Q(e.target.value)}
               />
             </div>
           )}
         </div>
-        {page === 8 ? (
+        {confirmationResults ? (
+          <section aria-label="Confirmation lookup">
+            <h2>Reservation lookup</h2>
+            {confirmationResults.length ? (
+              rows(confirmationResults)
+            ) : (
+              <p role="status">No stay found for this confirmation number.</p>
+            )}
+          </section>
+        ) : page === 8 ? (
           <FrontDesk
             d={d}
             show={show}
@@ -1339,6 +1353,12 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
             )}
             {op === "stay" && r && (
               <>
+                <p>
+                  Confirmation{" "}
+                  <strong className="confirmationNumber">
+                    {confirmationNumber(r.id)}
+                  </strong>
+                </p>
                 <b>
                   Space {r.space} · {r.state}
                 </b>
