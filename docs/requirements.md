@@ -24,3 +24,5 @@
 - R-014. Prepare editable invoice, receipt and confirmation text summaries using one verified phone number. Keep sending under staff control. Offer copying and separate PDF sharing.
 
 [Setup](../README.md)
+- R-015. Edit reservation dates in place, or only departure after check-in. Preview the revised price and balance. Preserve the space, customer, payment history and reservation number. Reject conflicts, stale edits and reductions below net payments.
+
