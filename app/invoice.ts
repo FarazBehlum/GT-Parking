@@ -21,7 +21,7 @@ export type CustomerDocument = {
   phone: string;
   summary: string;
 };
-const phone = "(954) 524-8244";
+const phone = "(864) 524-8244";
 const ink = "#102e4b",
   muted = "#4a6277",
   teal = "#00766f",
