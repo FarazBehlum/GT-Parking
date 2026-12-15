@@ -6,6 +6,8 @@ import {
   Users,
   CalendarDays,
   CalendarSearch,
+  ClipboardList,
+  ChevronRight,
   Wallet,
   Receipt,
   Settings,
@@ -42,6 +44,7 @@ const pages = [
   "Expenses",
   "Settings",
   "Availability",
+  "Front desk",
 ];
 const icons = [
   Map,
@@ -52,7 +55,135 @@ const icons = [
   Receipt,
   Settings,
   CalendarSearch,
+  ClipboardList,
 ];
+
+function FrontDesk({
+  d,
+  show,
+  book,
+  filter,
+}: {
+  d: Data;
+  show: (r: Rental) => void;
+  book: () => void;
+  filter: (r: Rental) => boolean;
+}) {
+  const [queue, setQueue] = useState(0);
+  const { live, active, customer, vehicle, balance } = ledger(d);
+  const now = new Date(),
+    today = day(now);
+  const queues = [
+    {
+      name: "Arrivals",
+      empty: "No outstanding arrivals through today.",
+      items: live.filter(
+        (r) => r.state === "reserved" && day(r.arrival) <= today,
+      ),
+    },
+    {
+      name: "Departures",
+      empty: "No more departures scheduled today.",
+      items: active.filter(
+        (r) =>
+          r.departure &&
+          day(r.departure) === today &&
+          Date.parse(r.departure) > now.getTime(),
+      ),
+    },
+    {
+      name: "Overdue",
+      empty: "No trucks past their departure time.",
+      items: active.filter(
+        (r) => r.departure && Date.parse(r.departure) <= now.getTime(),
+      ),
+    },
+  ];
+  const eventTime = (r: Rental) => (queue === 0 ? r.arrival : r.departure);
+  const current = queues[queue];
+  const items = current.items
+    .filter(filter)
+    .sort((a, b) => Date.parse(eventTime(a)) - Date.parse(eventTime(b)));
+  return (
+    <section className="desk">
+      <div className="deskTop">
+        <strong>
+          {now.toLocaleDateString("en-US", {
+            timeZone: "America/New_York",
+            weekday: "long",
+            month: "short",
+            day: "numeric",
+          })}{" "}
+          · ET
+        </strong>
+        <button className="primary" onClick={book}>
+          <CalendarSearch size={17} />
+          Find a space
+        </button>
+      </div>
+      <div className="deskQueues" role="group" aria-label="Front desk lists">
+        {queues.map(({ name, items }, i) => (
+          <button
+            key={name}
+            aria-pressed={queue === i}
+            onClick={() => setQueue(i)}
+          >
+            {name}
+            <b>{items.filter(filter).length}</b>
+          </button>
+        ))}
+      </div>
+      <div role="status">
+        {!items.length && (
+          <p>{current.items.length ? "No matching stays." : current.empty}</p>
+        )}
+      </div>
+      {items.map((r) => {
+        const truck = vehicle(r.vehicle);
+        const late =
+          queue === 2 || (queue === 0 && Date.parse(r.arrival) < now.getTime());
+        const due = balance(r);
+        return (
+          <button className="deskRow" key={r.id} onClick={() => show(r)}>
+            <strong>{r.space ? "#" + r.space : "Unassigned"}</strong>
+            <span>
+              {customer(r.customer).name}
+              <small>
+                {[
+                  truck?.plate,
+                  truck?.unit && "Unit " + truck.unit,
+                  truck?.trailer && "Trailer " + truck.trailer,
+                ]
+                  .filter(Boolean)
+                  .join(" · ") || "Vehicle pending"}
+              </small>
+            </span>
+            <span className={late ? "deskLate" : ""}>
+              {queue === 0
+                ? late
+                  ? "Late arrival"
+                  : "Expected arrival"
+                : late
+                  ? "Overdue"
+                  : "Due out"}
+              <small>{time(eventTime(r))}</small>
+            </span>
+            <span>
+              {r.price == null
+                ? "Price pending"
+                : due < 0
+                  ? money(-due) + " credit"
+                  : due
+                    ? money(due) + " due"
+                    : "Paid"}
+            </span>
+            <ChevronRight aria-hidden size={17} />
+          </button>
+        );
+      })}
+    </section>
+  );
+}
 const names: Record<string, string> = {
   price: "Set agreed price",
   reserve: "Reserve space",
@@ -427,7 +558,7 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
         )}
       </header>
       <nav>
-        {[0, 7, 1, 2, 3, 4, 5, 6].map((i) => {
+        {[0, 7, 8, 1, 2, 3, 4, 5, 6].map((i) => {
           const name = pages[i];
           const Icon = icons[i];
           return (
@@ -466,7 +597,17 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
             </div>
           )}
         </div>
-        {q ? (
+        {page === 8 ? (
+          <FrontDesk
+            d={d}
+            show={show}
+            book={() => {
+              Q("");
+              P(7);
+            }}
+            filter={(r) => !q || matches(r.customer) || r.space === Number(q)}
+          />
+        ) : q ? (
           <section>
             {d.spaces
               .filter((x) => x.id === Number(q))
