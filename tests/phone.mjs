@@ -1,4 +1,5 @@
 import { chromium } from "playwright";
+import { formatInTimeZone } from "date-fns-tz";
 import assert from "node:assert/strict";
 const browser = await chromium.launch({
   channel: process.env.BROWSER || "msedge",
@@ -28,6 +29,46 @@ try {
     );
     assert.equal(await p.locator(".filters button").count(), 6);
     assert(await p.evaluate(() => document.body.scrollWidth <= 390));
+    await click("Space 7 Reserved");
+    const dialog = p.getByRole("dialog");
+    assert.equal(
+      await dialog
+        .getByRole("button", { name: /Walk-in check-in|Reserve space/ })
+        .count(),
+      0,
+    );
+    assert(await dialog.getByText(/Arrival .*Expected out/).isVisible());
+    await click("Close");
+    assert.equal(await p.locator(".availability").count(), 0);
+    await click("Availability");
+    const dateAt = (hours) =>
+      formatInTimeZone(
+        new Date(Date.now() + hours * 3600000),
+        "America/New_York",
+        "yyyy-MM-dd'T'HH:mm",
+      );
+    const search = async (a, b) => {
+      await p.locator(".availability [name=arrival]").fill(a);
+      await p.locator(".availability [name=departure]").fill(b);
+      await click("Find spaces");
+    };
+    await search(dateAt(3), dateAt(2));
+    await p.getByText("Departure must be after arrival.").waitFor();
+    await search(dateAt(0.5), dateAt(5));
+    await p.locator(".dateResults").waitFor();
+    assert.equal(await p.locator('[aria-label="Reserve space 7"]').count(), 0);
+    assert.equal(await p.locator('[aria-label="Reserve space 10"]').count(), 0);
+    const arrival = dateAt(80),
+      departure = dateAt(88);
+    await search(arrival, departure);
+    await click("Reserve space 7");
+    assert.equal(await dialog.locator("[name=arrival]").inputValue(), arrival);
+    assert.equal(
+      await dialog.locator("[name=departure]").inputValue(),
+      departure,
+    );
+    await click("Close");
+    await click("Parking map");
     await click("Expand map");
     await p.locator(".expanded").waitFor();
     await p.keyboard.press("Escape");
