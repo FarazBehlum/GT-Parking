@@ -15,6 +15,12 @@ async function withOfficeRows(database: Promise<PGlite>) {
   const db = await database;
   await db.exec(
     readFileSync(
+      process.cwd() + "/supabase/migrations/20261215071844_stay_pricing.sql",
+      "utf8",
+    ),
+  );
+  await db.exec(
+    readFileSync(
       process.cwd() + "/supabase/migrations/20261214223631_office_rows.sql",
       "utf8",
     ),
