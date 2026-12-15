@@ -7,6 +7,7 @@ for (const f of [
   "supabase/migrations/202612140001_lot.sql",
   "supabase/migrations/20261215071844_stay_pricing.sql",
   "supabase/migrations/20261215144951_date_only_stays.sql",
+  "supabase/migrations/20261215151234_edit_stay_dates.sql",
   "demo/seed.sql",
 ])
   await db.exec(readFileSync(f, "utf8"));
@@ -182,5 +183,54 @@ await call("reserve", {
   arrivalDate: today,
   departureDate: today,
 });
+const edit = (row, arrivalDate, departureDate) =>
+  call("reschedule", {
+    rental: row.id,
+    previousArrival: row.arrival,
+    previousDeparture: row.departure,
+    previousSpace: row.space,
+    previousState: row.state,
+    arrivalDate,
+    departureDate,
+  });
+await assert.rejects(
+  edit(stay, "2035-11-04", "2035-11-06"),
+  /already assigned/,
+);
+assert.deepEqual(await saved(stay.id), stay);
+await call("payment", { rental: stay.id, method: "Cash", amount: 15 });
+await edit(stay, "2035-11-01", "2035-11-04");
+const moved = await saved(stay.id);
+assert.equal(moved.price, 90);
+assert.equal(moved.customer, stay.customer);
+assert.equal(moved.space, stay.space);
+assert.equal(moved.departure_date, "2035-11-04");
+assert.equal(
+  (await read()).payments.find((p) => p.rental === stay.id).amount,
+  15,
+);
+await assert.rejects(edit(stay, "2035-11-02", "2035-11-04"), /stay changed/);
+await edit(moved, "2035-11-02", "2035-11-02");
+assert.equal((await saved(stay.id)).price, 30);
+await edit(await saved(monthly.rental), "2035-10-01", "2035-11-01");
+assert.equal((await saved(monthly.rental)).price, 475.25);
+await assert.rejects(edit(await saved(walk.rental), today, today), /status/);
+const parked = await call("walk", {
+  space: 123,
+  name: "Edit demo",
+  terms: "advance",
+  departureDate: "2035-01-01",
+  ratePlan: "monthly",
+  price: 300,
+});
+const activeStay = await saved(parked.rental);
+await assert.rejects(edit(activeStay, today, today), /already recorded/);
+await edit(activeStay, undefined, today);
+assert.equal((await saved(parked.rental)).checked_in, activeStay.checked_in);
+await call("payment", { rental: cc.rental, method: "Square", amount: 62 });
+await assert.rejects(
+  edit(await saved(cc.rental), "2035-11-01", "2035-11-02"),
+  /below payments/,
+);
 console.log("Database checks passed");
 await db.close();
