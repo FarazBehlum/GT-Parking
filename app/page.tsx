@@ -161,6 +161,160 @@ function StayPrice({
   );
 }
 
+function EditDates({
+  stay,
+  d,
+  busy,
+  error,
+  save,
+  back,
+}: {
+  stay: Rental;
+  d: Data;
+  busy: boolean;
+  error: string;
+  save: (e: FormEvent<HTMLFormElement>) => void;
+  back: () => void;
+}) {
+  const [original] = useState(stay);
+  const reserved = original.state === "reserved";
+  const initialDate = day(original.checked_in || original.arrival);
+  const [arrival, setArrival] = useState(initialDate);
+  const [departure, setDeparture] = useState(outDate(original));
+  const today = day(new Date());
+  const { customer, paid, fits } = ledger(d);
+  const start = reserved
+    ? arrival
+    : day(original.rate_start || original.checked_in);
+  const days = calendarDays(start, departure);
+  const total = original.daily_rate
+    ? days * original.daily_rate
+    : original.price;
+  const received = paid(stay);
+  const changed = arrival !== initialDate || departure !== outDate(original);
+  const stale =
+    original.state !== stay.state ||
+    original.space !== stay.space ||
+    original.arrival !== stay.arrival ||
+    original.departure !== stay.departure ||
+    original.price !== stay.price;
+  let warning = "";
+  if (stale)
+    warning = "This stay changed. Go back and review it before editing.";
+  else if (!arrival || !departure) warning = "Choose the new dates.";
+  else if (reserved && arrival < today)
+    warning = "Choose today or a later arrival.";
+  else if (departure < today || departure < arrival)
+    warning = "Departure must be today or later and cannot precede arrival.";
+  else if (!days) warning = "Departure is before the start of the quoted stay.";
+  else if (
+    changed &&
+    !fits(
+      stay.space,
+      reserved
+        ? Math.max(Date.now(), Date.parse(stamp(arrival + "T00:00")))
+        : Date.now(),
+      endOfStay(departure),
+      stay.id,
+      !reserved,
+    )
+  )
+    warning =
+      "This space is unavailable for those dates. Choose different dates or move the stay first.";
+  else if (total != null && total < received)
+    warning =
+      "The new total is below payments received. Review payments before shortening this stay.";
+  return (
+    <form onSubmit={save}>
+      <p>
+        <strong>
+          Space {original.space} · {customer(original.customer).name}
+        </strong>
+        <br />
+        {calendarDate(initialDate)} – {calendarDate(outDate(original))}
+      </p>
+      <input type="hidden" name="previousArrival" value={original.arrival} />
+      <input
+        type="hidden"
+        name="previousDeparture"
+        value={original.departure || ""}
+      />
+      <input type="hidden" name="previousSpace" value={original.space} />
+      <input type="hidden" name="previousState" value={original.state} />
+      {reserved ? (
+        <label>
+          Arrival date
+          <input
+            type="date"
+            name="arrival"
+            required
+            min={today}
+            value={arrival}
+            onChange={(e) => setArrival(e.target.value)}
+          />
+        </label>
+      ) : (
+        <p>
+          Checked in {calendarDate(initialDate)}. Only departure can change.
+        </p>
+      )}
+      <label>
+        Departure date
+        <input
+          type="date"
+          name="departure"
+          min={arrival > today ? arrival : today}
+          required
+          value={departure}
+          onChange={(e) => setDeparture(e.target.value)}
+        />
+      </label>
+      <small>
+        The space is held through the departure date unless checked out earlier.
+      </small>
+      {days > 0 && (
+        <fieldset className="stayPrice">
+          <legend>Updated charges</legend>
+          <small>
+            {original.daily_rate
+              ? days +
+                (days === 1 ? " day" : " days") +
+                " × " +
+                money(original.daily_rate)
+              : original.price == null
+                ? "Price pending"
+                : "Agreed rate unchanged"}
+          </small>
+          {total != null && (
+            <>
+              <output>
+                Current total <span>{money(original.price)}</span>
+              </output>
+              <output>
+                New total <strong>{money(total)}</strong>
+              </output>
+              <output>
+                Paid <span>{money(received)}</span>
+              </output>
+              <output aria-live="polite">
+                {total >= received ? "Balance due" : "Excess payment"}{" "}
+                <strong>{money(Math.abs(total - received))}</strong>
+              </output>
+            </>
+          )}
+        </fieldset>
+      )}
+      {(warning || error) && <p role="alert">{warning || error}</p>}
+      <button disabled={busy || !changed || !!warning} className="primary">
+        {busy ? "Saving…" : "Save dates"}
+      </button>
+      <button type="button" disabled={busy} onClick={back}>
+        Back to stay
+      </button>
+    </form>
+  );
+}
+
 function RevisedDeparture({ stay }: { stay: Rental }) {
   const [value, setValue] = useState("");
   const days =
@@ -358,7 +512,7 @@ const names: Record<string, string> = {
   checkin: "Check in",
   checkout: "Check out",
   cancel: "Cancel reservation",
-  extend: "Extend stay",
+  reschedule: "Edit dates",
   move: "Move vehicle",
   block: "Block space",
   unblock: "Reopen space",
@@ -557,14 +711,14 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
           "checkin",
           "checkout",
           "cancel",
-          "extend",
+          "reschedule",
           "price",
           "payment",
         ].includes(op)
       )
         p.rental = id;
       if (["refund", "correction"].includes(op)) p.original = original;
-      if (["walk", "reserve", "move", "extend", "checkin"].includes(op)) {
+      if (["walk", "reserve", "move", "reschedule", "checkin"].includes(op)) {
         const now = Date.now(),
           immediate =
             op === "walk" || op === "checkin" || r?.state === "active";
@@ -595,7 +749,7 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
       } else open("");
     } catch (e) {
       E((e as Error).message);
-      if (booking) await reload();
+      if (booking || op === "reschedule") await reload();
     } finally {
       B(false);
     }
@@ -1241,14 +1395,24 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
                 )}
                 {live.includes(r) && (
                   <>
-                    {btn("extend")}
+                    {btn("reschedule")}
                     {btn("move")}
                   </>
                 )}
                 {paymentsList(d.payments.filter((a) => a.rental === id))}
               </>
             )}
-            {names[op] && (
+            {op === "reschedule" && r && (
+              <EditDates
+                stay={r}
+                d={d}
+                busy={busy}
+                error={err}
+                save={save}
+                back={() => open("stay")}
+              />
+            )}
+            {names[op] && op !== "reschedule" && (
               <form onSubmit={save}>
                 <p>* Required · Eastern time</p>
                 {booking && (
@@ -1313,9 +1477,7 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
                     {field("vehicleNotes", "Vehicle notes")}
                   </>
                 )}
-                {r && (op === "extend" || (op === "move" && late(r))) && (
-                  <RevisedDeparture stay={r} />
-                )}
+                {r && op === "move" && late(r) && <RevisedDeparture stay={r} />}
                 {(booking || op === "price") && (
                   <StayPrice
                     op={op}
