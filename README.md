@@ -8,7 +8,18 @@ GT Truck Parking is an internal web app for the team managing 130 truck parking 
 
 Select the agreed rate when booking. Each started 24-hour period costs $30 for cash or Zelle and $31 for credit card. Exactly 24 hours is one day. A stay of 24 hours and one minute is two. Monthly deals use one custom amount with no automatic renewal. For a walk-in with no expected departure, choose **Set price later** and price the stay before checkout.
 
-Open the saved stay to print a reservation or booking confirmation. Daily confirmations show both rates and the selected total. After recording a payment, print the itemized receipt from the same stay. Recording a payment does not change the quoted rate. Credit card bookings default to manual Square entry. Use the browser print dialog to print or save a PDF.
+Recording a payment keeps the quoted rate. Credit card bookings default to manual Square entry.
+
+## Invoices and receipts
+
+1. Open **Customers**, select a customer and choose **Invoices & receipts**. You can also open this panel from a saved stay.
+2. Check the parking stay, then preview the invoice, receipt or confirmation. Unpriced stays have a confirmation only. Receipts require a transaction. Cancelled stays are excluded.
+3. Verify the recipient. **Create email draft** downloads an unsent email file with the PDF attached. Open it in a compatible mail client and review before sending. If it opens read-only, use **Download PDF** and attach the file manually. Editing this recipient leaves the customer record unchanged.
+4. **Share PDF** opens the device share sheet where supported. Otherwise it downloads the file. **Print** opens a printable copy.
+
+Each document uses a stable reference based on the stay number. Regenerating it shows the current balance and issue date. Keep a copy of any issued PDF for your records. Files contain customer information and must stay out of the repository.
+
+**Pending tax review.** Documents show the agreed total without a tax breakdown. Confirm how Florida sales tax and county surtax apply to the quoted rates before issuing live invoices.
 
 ## Front desk
 
