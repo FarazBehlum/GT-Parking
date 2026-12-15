@@ -6,6 +6,7 @@ import {
   Users,
   CalendarDays,
   CalendarSearch,
+  CalendarRange,
   ClipboardList,
   ChevronRight,
   Wallet,
@@ -39,6 +40,9 @@ import {
   BookingWindow,
 } from "./model";
 import { Availability } from "./availability";
+import { ChangeLog } from "./history";
+import { ReservationFields, ProfileFields } from "./editors";
+import { ReservationCalendar } from "./calendar";
 import { Lot } from "./lot";
 import { Documents } from "./documents";
 
@@ -367,6 +371,7 @@ const pages = [
   "Settings",
   "Availability",
   "Front desk",
+  "Calendar",
 ];
 const icons = [
   Map,
@@ -378,6 +383,7 @@ const icons = [
   Settings,
   CalendarSearch,
   ClipboardList,
+  CalendarRange,
 ];
 
 function FrontDesk({
@@ -516,6 +522,9 @@ const names: Record<string, string> = {
   checkout: "Check out",
   cancel: "Cancel reservation",
   reschedule: "Edit dates",
+  details: "Edit reservation",
+  editProfile: "Edit profile",
+  editVehicle: "Edit vehicle",
   move: "Move vehicle",
   block: "Block space",
   unblock: "Reopen space",
@@ -715,6 +724,7 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
           "checkout",
           "cancel",
           "reschedule",
+          "details",
           "price",
           "payment",
         ].includes(op)
@@ -745,6 +755,11 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
       }
       const result = await call(op, p);
       await reload();
+      if (op === "details") C(Number(p.customer));
+      if (op === "editProfile" || op === "editVehicle") {
+        person(cid);
+        return;
+      }
       if (result.rental) {
         I(result.rental);
         S(Number(p.space || space));
@@ -752,7 +767,11 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
       } else open("");
     } catch (e) {
       E((e as Error).message);
-      if (booking || op === "reschedule") await reload();
+      if (
+        booking ||
+        ["reschedule", "details", "editProfile", "editVehicle"].includes(op)
+      )
+        await reload();
     } finally {
       B(false);
     }
@@ -892,7 +911,7 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
         )}
       </header>
       <nav>
-        {[0, 7, 8, 1, 2, 3, 4, 5, 6].map((i) => {
+        {[0, 7, 9, 8, 1, 2, 3, 4, 5, 6].map((i) => {
           const name = pages[i];
           const Icon = icons[i];
           return (
@@ -979,6 +998,9 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
             )}
             {page === 7 && (
               <Availability d={d} refresh={reload} reserve={choose} />
+            )}
+            {page === 9 && (
+              <ReservationCalendar d={d} show={show} choose={choose} />
             )}
             {page === 6 && (
               <section>
@@ -1270,6 +1292,7 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
                   {
                     space: "Space " + space,
                     stay: "Stay #" + id,
+                    history: "Change log",
                     documents: "Invoices & receipts",
                     person: c?.name,
                     adjust: "Receipt #" + original,
@@ -1329,6 +1352,7 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
                 <button className="primary" onClick={() => open("documents")}>
                   Invoices & receipts
                 </button>
+                {btn("editProfile")}
                 <h3>Contacts</h3>
                 {d.contacts
                   .filter((x) => x.customer === cid)
@@ -1344,12 +1368,23 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
                   .map((v) => (
                     <p key={v.id}>
                       {v.plate} {v.trailer} {v.unit} {v.notes}
+                      <button
+                        onClick={() => {
+                          V(v.id);
+                          open("editVehicle");
+                        }}
+                      >
+                        Edit vehicle
+                      </button>
                     </p>
                   ))}
                 {btn("vehicle")}
                 <h3>Rental history</h3>
                 {rows(d.rentals.filter((a) => a.customer === cid))}
               </>
+            )}
+            {op === "history" && r && (
+              <ChangeLog d={d} stay={r} back={() => open("stay")} />
             )}
             {op === "stay" && r && (
               <>
@@ -1399,6 +1434,7 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
                   </b>
                 </p>
                 {rateLine(r) && <p>{rateLine(r)}</p>}
+                <button onClick={() => open("history")}>Change log</button>
                 {r.state !== "cancelled" && (
                   <button onClick={() => open("documents")}>
                     Invoices & receipts
@@ -1416,6 +1452,7 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
                 {live.includes(r) && (
                   <>
                     {btn("reschedule")}
+                    {btn("details")}
                     {btn("move")}
                   </>
                 )}
@@ -1433,8 +1470,20 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
               />
             )}
             {names[op] && op !== "reschedule" && (
-              <form onSubmit={save}>
+              <form
+                onSubmit={save}
+                onChange={() => {
+                  if (err) E("");
+                }}
+              >
                 <p>* Required · Eastern time</p>
+                {op === "details" && r && <ReservationFields stay={r} d={d} />}
+                {(op === "editProfile" || op === "editVehicle") && (
+                  <ProfileFields
+                    person={c}
+                    vehicle={op === "editVehicle" ? vehicle(vid) : undefined}
+                  />
+                )}
                 {booking && (
                   <label>
                     Space {space} · Customer
@@ -1633,8 +1682,30 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
                 )}
                 {err && <p role="alert">{err}</p>}
                 <button disabled={busy} className="primary">
-                  {busy ? "Saving…" : names[op]}
+                  {busy
+                    ? "Saving…"
+                    : ["details", "editProfile", "editVehicle"].includes(op)
+                      ? "Save changes"
+                      : names[op]}
                 </button>
+                {op === "details" && (
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => open("stay")}
+                  >
+                    Back to stay
+                  </button>
+                )}
+                {(op === "editProfile" || op === "editVehicle") && (
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => person(cid)}
+                  >
+                    Back to customer
+                  </button>
+                )}
               </form>
             )}
           </article>

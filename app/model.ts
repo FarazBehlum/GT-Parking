@@ -28,6 +28,7 @@ export type Space = {
   blocked: string;
 };
 export type Rental = {
+  revision: string;
   id: number;
   customer: number;
   vehicle: number;
@@ -47,6 +48,7 @@ export type Rental = {
   notes: string;
 };
 export type Person = {
+  revision?: string;
   id: number;
   name: string;
   phone: string;
@@ -71,6 +73,7 @@ export type Data = {
   spaces: Space[];
   customers: Person[];
   vehicles: {
+    revision: string;
     id: number;
     customer: number;
     plate: string;

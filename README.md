@@ -16,11 +16,25 @@ Use the search box on **Parking map**, **Front desk** or **Stays**. Enter the co
 
 Select the matching stay to open it. Confirmation lookups include future, active, closed and cancelled stays even on Front desk. The number stays the same when dates or spaces change.
 
+## Calendar
+
+Open **Calendar** to see the next 3, 7 or 14 days across all 130 spaces. Choose the start date, find a space by number or filter the list. Daily free counts refer to the whole lot. A parked truck with no departure or an overdue departure keeps its space.
+
+Select a booking bar to open the stay. To book, select an open day, then a later open day in the same row or edit the departure date above the grid. Choose **Reserve** or, for today, **Walk-in**. The entire range must be available. On phones, swipe the grid horizontally. With a keyboard, use the arrow keys between cells and Enter to select.
+
 ## Changing a reservation
 
 Open **Stays**, choose a reservation and select **Edit dates**. Change arrival, departure or both. Review availability, charges, payments and the new balance, then choose **Save dates**. **Back to stay** discards the draft. Reopen **Invoices & receipts** to prepare a revised confirmation.
 
 For a parked truck, change only the departure date. Closed and cancelled stays keep their history. Daily stays use the original daily rate. Monthly and fixed quotes keep the agreed total. If the revised price falls below net payments, review the payments before shortening the stay.
+
+Choose **Edit reservation** to select the correct customer and vehicle, update notes or payment terms, or change the rate. Every employee with access can change the agreed rate with a reason. Check the new balance. Reassigning a stay also reassigns its existing payment history. Use **Customers → Edit profile** or **Edit vehicle** for corrections that should appear on all linked stays.
+
+## Change log
+
+Open a stay, including a closed or cancelled one, and choose **Change log**. The newest changes appear first. Each entry includes the employee, Eastern timestamp, action and recorded changes. Rate changes include a reason. Payments, refunds and corrections show the amount, method and receipt reference. The log is for staff only.
+
+Historical entries use the records available before detailed logging. These may use the employee's current name and the next saved snapshot or current stay to show the result. The app cannot reconstruct activity that was never recorded.
 
 ## Invoices and receipts
 
@@ -101,13 +115,15 @@ The app uses Next.js, React and TypeScript. Supabase provides PostgreSQL and emp
 
 ## Local demo
 
+Run `node tests/calendar.mjs` against the fictional demo to exercise range selection, editing, profile corrections and reservation history. It cancels the test booking at the end.
+
 Use Node 24, npm and a fresh checkout. Run `npm ci` then `npm test`. Copy .env.example to .env.local and set NEXT_PUBLIC_DEMO=true with both Supabase values empty. Run `npm run dev -- -H 127.0.0.1 -p 3001` and open http://127.0.0.1:3001. Run `node tests/phone.mjs` with Edge installed on a fresh demo. Run `node tests/concurrency.mjs` to race two browser sessions for one space and check both display the same reservation within the refresh window. These tests use one fictional operator and an embedded database. Repeat with separate staff accounts against staging before rollout.
 
 The demo bypasses sign-in only in development and uses an in-memory PGlite database seeded with fictional records. Restart to reset it. Keep it on loopback. Never enter live records in this mode.
 
 ## Supabase setup
 
-1. Create an isolated Supabase project. Disable public signups. Apply [the initial migration](supabase/migrations/202612140001_lot.sql), [the office rows migration](supabase/migrations/20261214223631_office_rows.sql), [stay pricing](supabase/migrations/20261215071844_stay_pricing.sql), [date-only stays](supabase/migrations/20261215144951_date_only_stays.sql) and [date editing](supabase/migrations/20261215151234_edit_stay_dates.sql) in order. Skip migrations already applied. Never run demo SQL there.
+1. Create an isolated Supabase project. Disable public signups. Apply [the initial migration](supabase/migrations/202612140001_lot.sql), [the office rows migration](supabase/migrations/20261214223631_office_rows.sql), [stay pricing](supabase/migrations/20261215071844_stay_pricing.sql), [date-only stays](supabase/migrations/20261215144951_date_only_stays.sql), [date editing](supabase/migrations/20261215151234_edit_stay_dates.sql) and [reservation details and history](supabase/migrations/20261215154153_reservation_details.sql) in order. Skip migrations already applied. Never run demo SQL there.
 2. Create an employee in Supabase Auth. Substitute that user's UUID and name in the bootstrap statement below and run in the SQL editor.
 3. Set NEXT_PUBLIC_DEMO=false, NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY in .env.local or the deployment environment. Keep service keys out of the app. Run `npm run build` and `npm start`.
 4. Sign in as the administrator. Invite other users via Supabase Auth and grant access by UUID in Settings. Verify staff cannot edit the layout, correct receipts or change employee roles. Test two concurrent booking attempts in staging before going live.

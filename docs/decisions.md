@@ -65,3 +65,11 @@ Use Eastern calendar dates. Bill the difference with a one-day minimum and hold 
 ## D-011 · Confirmation numbers
 
 Use the existing confirmation document reference from [D-008](#d-008--customer-documents). Format the unique stay ID with the CNF prefix and at least six digits. Previously issued numbers remain valid without a database backfill. Treat the number as a lookup reference only. Employee access controls still apply. Invoice and receipt references retain their own prefixes.
+
+## D-012 · Calendar and reservation corrections
+
+The owner selected the calendar and fuller editing for this release. The calendar uses the [D-009 date rules](#d-009--date-only-stays) and keeps Availability as a separate search. Any approved employee can change an agreed rate with a reason. Changing an assignment selects an existing customer and a vehicle belonging to that customer. Correct shared contact and vehicle records separately. Confirm reassignment of a stay with payments. Keep refund and correction permissions unchanged.
+
+## D-013 · Reservation history
+
+Record the employee name, time, previous values and new values with the write. Include payment adjustments by their original stay and shared profile corrections only for stays linked when the correction was made. Keep the log internal. For older records, use the next before-image or the current row when no after-image exists and identify those entries as historical. A document download or message draft does not establish that a customer was contacted.

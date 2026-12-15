@@ -1065,6 +1065,289 @@ article.documentPanel {
 .stayPrice input {
   min-height: 44px;
 }
+.stayLog ol {
+  list-style: none;
+  padding: 0;
+  margin-top: 16px;
+  overflow-wrap: anywhere;
+}
+.stayLog li {
+  border-top: 1px solid #d6e1e7;
+  padding: 16px 0;
+}
+.stayLog h3 {
+  font-size: 16px;
+  margin: 0;
+  color: #10574f;
+}
+.stayLog p {
+  margin: 6px 0;
+  font-size: 14px;
+}
+.stayLog time,
+.stayLog dd span {
+  color: #506478;
+}
+.stayLog dl {
+  background: #f3f7f9;
+  padding: 8px 12px;
+  margin: 10px 0;
+  font-size: 14px;
+  border-radius: 6px;
+}
+.stayLog dl div {
+  display: grid;
+  grid-template-columns: 30% 1fr;
+  gap: 10px;
+  padding: 5px 0;
+}
+.stayLog dt {
+  font-weight: 600;
+}
+.stayLog dd {
+  margin: 0;
+  white-space: pre-wrap;
+}
+article form textarea {
+  display: block;
+  width: 100%;
+  padding: 10px;
+  min-height: 70px;
+  resize: vertical;
+  font: inherit;
+  font-weight: 400;
+  color: inherit;
+  border: 1px solid #cad5de;
+  border-radius: 7px;
+  margin: 4px 0;
+}
+.planner {
+  padding: 0;
+  overflow: hidden;
+}
+.plannerTools,
+.calPick,
+.calNav,
+.calHint {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.plannerTools,
+.calPick,
+.calHint {
+  padding: 12px 16px;
+}
+.calHint,
+.calPick {
+  background: #f3f7f9;
+  color: #425969;
+  border-top: 1px solid #e0e7eb;
+  font-size: 14px;
+}
+.calHint strong {
+  color: #163e4a;
+}
+.planner button,
+.planner select,
+.planner input:not([type="checkbox"]),
+.planner label {
+  width: auto;
+  min-height: 44px;
+  margin: 0;
+}
+.planner .plannerTools input[type="search"] {
+  width: 104px;
+}
+.calPick label {
+  font-size: 13px;
+}
+.calPick .primary {
+  margin-left: auto;
+}
+.calPick [role="alert"] {
+  width: 100%;
+}
+.calScroll {
+  overflow: auto;
+  max-height: clamp(310px, 64vh, 950px);
+  scroll-padding: 66px 0 0 80px;
+  overscroll-behavior: contain;
+}
+.calScroll table {
+  table-layout: fixed;
+  width: 100%;
+  border-spacing: 0;
+  border-collapse: separate;
+  font-variant-numeric: tabular-nums;
+}
+.calScroll th,
+.calScroll td {
+  border: 0;
+  border-right: 1px solid #e1e8ec;
+  border-bottom: 1px solid #e1e8ec;
+  padding: 2px;
+  vertical-align: middle;
+  text-align: center;
+}
+.calScroll th {
+  background: #f6f9fb;
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  color: #354f64;
+  font-size: 14px;
+}
+.calScroll thead th {
+  top: 0;
+  left: auto;
+  z-index: 2;
+  height: 60px;
+  border-top: 1px solid #d6e1e7;
+}
+.calScroll thead th:first-child {
+  left: 0;
+  z-index: 3;
+}
+.calScroll th small {
+  color: inherit;
+  display: block;
+  margin-top: 3px;
+  font-weight: 400;
+}
+.calScroll .calToday {
+  background: #153c4b;
+  color: white;
+}
+.calScroll button:not(.bay) {
+  display: block;
+  width: 100%;
+  height: 46px;
+  border: 0;
+  padding: 4px 8px;
+  border-radius: 5px;
+}
+.calScroll button:focus-visible {
+  outline-offset: -3px;
+}
+.calOpen {
+  font-size: 18px;
+  font-weight: 400;
+  color: #6a8491;
+}
+.calOpen[aria-pressed="true"] {
+  background: #153c4b;
+  color: white;
+  font-size: 13px;
+}
+.calScroll .calStay {
+  text-align: left;
+  font-size: 13px;
+  box-shadow: inset 3px 0 currentColor;
+}
+.calStay b,
+.calStay small {
+  display: block;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.calStay small {
+  margin-top: 2px;
+  color: inherit;
+  font-weight: 500;
+  font-size: 12px;
+}
+.calStay.Reserved {
+  background: #e4edff;
+  color: #204e96;
+}
+.calStay.Parked {
+  background: #dcf3ec;
+  color: #07594b;
+}
+.calStay.Overdue {
+  background: #ffe9dc;
+  color: #983612;
+}
+.calStay:hover {
+  filter: brightness(0.94);
+}
+.calScroll .calBlock {
+  background: repeating-linear-gradient(
+    -45deg,
+    #f4f5f6,
+    #f4f5f6 7px,
+    #ebeff2 7px,
+    #ebeff2 9px
+  );
+  height: 50px;
+  text-align: left;
+  padding-left: 14px;
+  font-size: 14px;
+  color: #455565;
+}
+@media (max-width: 760px) {
+  .plannerTools,
+  .calPick,
+  .calHint {
+    padding: 10px;
+  }
+  .plannerTools .grow {
+    display: none;
+  }
+  .plannerTools {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .plannerTools .calNav {
+    grid-column: span 3;
+    flex-wrap: nowrap;
+    gap: 2px;
+  }
+  .plannerTools .calNav button {
+    padding: 5px;
+    flex: 1;
+  }
+  .plannerTools select,
+  .planner .plannerTools input:not([type="checkbox"]) {
+    grid-column: span 2;
+    width: 100%;
+    min-width: 0;
+    padding: 5px 2px;
+    font-size: 14px;
+  }
+  .planner .plannerTools input[type="date"]:not([type="checkbox"]) {
+    grid-column: span 3;
+  }
+  @media (max-width: 369px) {
+    .plannerTools .calNav,
+    .planner .plannerTools input[type="date"]:not([type="checkbox"]) {
+      grid-column: span 6;
+    }
+    .plannerTools select:last-child {
+      grid-column: span 6;
+    }
+    .plannerTools select,
+    .planner .plannerTools input[type="search"]:not([type="checkbox"]) {
+      grid-column: span 3;
+    }
+  }
+  .calPick b {
+    width: 100%;
+  }
+  .calPick label {
+    width: calc(50% - 4px);
+  }
+  .calPick input:not([type="checkbox"]) {
+    width: 100%;
+    padding: 6px;
+  }
+  .calPick .primary {
+    margin-left: 0;
+  }
+}
 .deskTop {
   display: flex;
   align-items: center;

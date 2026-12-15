@@ -1,0 +1,214 @@
+import { useEffect, useState } from "react";
+import { formatInTimeZone } from "date-fns-tz";
+import {
+  call,
+  calendarDate,
+  confirmationNumber,
+  day,
+  money,
+  zone,
+  type Data,
+  type Rental,
+} from "./model";
+
+type Snapshot = Record<string, string | number | boolean | null>;
+type Entry = {
+  id: number;
+  action: string;
+  at: string;
+  actor: string;
+  before?: Snapshot;
+  after?: Snapshot;
+  payment?: { id: number; original: number; method: string; amount: number };
+  reason?: string;
+  legacy: boolean;
+};
+const actions: Record<string, string> = {
+  reserve: "Reservation created",
+  walk: "Walk-in checked in",
+  move: "Space changed",
+  checkin: "Checked in",
+  checkout: "Checked out",
+  cancel: "Reservation cancelled",
+  extend: "Stay extended",
+  reschedule: "Dates edited",
+  details: "Reservation edited",
+  price: "Price set",
+  payment: "Payment recorded",
+  correction: "Payment corrected",
+  refund: "Refund recorded",
+  editProfile: "Customer profile corrected",
+  editVehicle: "Vehicle profile corrected",
+};
+const fields: Record<string, string> = {
+  state: "Status",
+  space: "Space",
+  customer: "Customer",
+  vehicle: "Vehicle",
+  arrival: "Arrival",
+  departure: "Departure",
+  checked_in: "Check-in",
+  checked_out: "Checkout",
+  rate_plan: "Rate plan",
+  daily_rate: "Daily rate",
+  billed_days: "Billable days",
+  price: "Agreed total",
+  terms: "Payment terms",
+  notes: "Notes",
+  name: "Name",
+  phone: "Phone",
+  email: "Email",
+  company: "Company",
+  plate: "Truck plate",
+  trailer: "Trailer plate",
+  unit: "Unit",
+};
+const timestamp = (s: string) =>
+  formatInTimeZone(s, zone, "MMM d, yyyy · h:mm:ss a zzz");
+function display(row: Snapshot | undefined, key: string, d: Data) {
+  if (key === "departure" && row?.departure_date)
+    return calendarDate(String(row.departure_date));
+  const value = row?.[key];
+  if (value == null || value === "") return "";
+  const text = String(value);
+  switch (key) {
+    case "customer":
+      return (
+        (d.customers.find((c) => c.id === value)?.name || "Customer") +
+        " (#" +
+        value +
+        ")"
+      );
+    case "vehicle": {
+      const v = d.vehicles.find((v) => v.id === value);
+      return (
+        (v?.plate || v?.unit || v?.trailer || "Vehicle") + " (#" + value + ")"
+      );
+    }
+    case "space":
+      return "#" + value;
+    case "price":
+    case "daily_rate":
+      return money(Number(value));
+    case "arrival":
+      return calendarDate(day(text));
+    case "departure":
+    case "checked_in":
+    case "checked_out":
+      return timestamp(text);
+    case "company":
+      return value ? "Yes" : "No";
+    case "terms":
+      return value === "advance" ? "Advance" : "At departure";
+    case "rate_plan":
+      return value === "standard"
+        ? "Cash or Zelle"
+        : value === "credit"
+          ? "Credit card"
+          : text;
+    default:
+      return text;
+  }
+}
+function Differences({ entry, d }: { entry: Entry; d: Data }) {
+  const { before, after, payment } = entry;
+  if (payment)
+    return (
+      <p>
+        {payment.method} · <strong>{money(payment.amount)}</strong> · Receipt #
+        {payment.id}
+        {payment.original ? " against #" + payment.original : ""}
+      </p>
+    );
+  const rows = Object.entries(fields).flatMap(([key, label]) => {
+    const prev = display(before, key, d),
+      next = display(after, key, d);
+    if (prev === next) return [];
+    return [
+      <div key={key}>
+        <dt>{label}</dt>
+        <dd>
+          {before && (
+            <>
+              <span>{prev || "Not set"}</span> →{" "}
+            </>
+          )}
+          {next || "Not set"}
+        </dd>
+      </div>,
+    ];
+  });
+  return rows.length ? <dl>{rows}</dl> : <p>No field differences recorded.</p>;
+}
+export function ChangeLog({
+  d,
+  stay,
+  back,
+}: {
+  d: Data;
+  stay: Rental;
+  back: () => void;
+}) {
+  const [entries, setEntries] = useState<Entry[]>();
+  const [error, fail] = useState("");
+  const [refresh, retry] = useState(0);
+  useEffect(() => {
+    let live = true;
+    fail("");
+    call("history", { rental: stay.id })
+      .then((data) => {
+        if (live) setEntries(data);
+      })
+      .catch(() => {
+        if (live) fail("Could not load the change log. Try refreshing.");
+      });
+    return () => {
+      live = false;
+    };
+  }, [stay.id, refresh, d]);
+  return (
+    <div className="stayLog">
+      <strong>
+        {confirmationNumber(stay.id)} · Space {stay.space}
+      </strong>
+      <div>
+        <button onClick={back}>Back to stay</button>
+        <button onClick={() => retry((n) => n + 1)}>Refresh history</button>
+      </div>
+      {error ? (
+        <p role="alert">{error}</p>
+      ) : !entries ? (
+        <p role="status">Loading history…</p>
+      ) : !entries.length ? (
+        <p>No changes recorded.</p>
+      ) : (
+        <>
+          <small>
+            {entries.some((e) => e.legacy) &&
+              "Historical entries use available records and current employee names. "}
+            Customer and vehicle IDs use current profile labels.
+          </small>
+          <ol>
+            {entries.map((e) => (
+              <li key={e.id}>
+                <h3>{actions[e.action] || e.action}</h3>
+                <p>
+                  <strong>{e.actor}</strong>
+                  <br />
+                  <time dateTime={e.at}>{timestamp(e.at)}</time>
+                  {e.legacy ? " · Historical" : ""}
+                </p>
+                <Differences entry={e} d={d} />
+                {e.reason && (
+                  <p>
+                    <b>Reason</b> · {e.reason}
+                  </p>
+                )}
+              </li>
+            ))}
+          </ol>
+        </>
+      )}
+    </div>
+  );
+}

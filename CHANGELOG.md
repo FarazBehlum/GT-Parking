@@ -2,6 +2,8 @@
 
 ## 2026-12-15
 
+- Added a reservation calendar, editable stay details, separate customer and vehicle corrections and a per-stay change log. The reservation details migration is required for hosted use.
+
 - Recorded the [development proposals](docs/roadmap.md) separately from approved requirements. Added local Next.js build types to TypeScript checks and excluded Supabase CLI temporary files from Git.
 
 - Moved the reservation confirmation number into a labeled row on every invoice page.

@@ -9,6 +9,7 @@ for (const f of [
   "supabase/migrations/20261215144951_date_only_stays.sql",
   "supabase/migrations/20261215151234_edit_stay_dates.sql",
   "demo/seed.sql",
+  "supabase/migrations/20261215154153_reservation_details.sql",
 ])
   await db.exec(readFileSync(f, "utf8"));
 const call = async (op, p = {}) =>
@@ -20,6 +21,23 @@ assert.deepEqual(
   Array.from({ length: 130 }, (_, i) => i + 1),
 );
 const originalLot = await read();
+const older = originalLot.rentals.find((r) => r.state === "reserved");
+const earlier = await call("history", { rental: older.id });
+assert.equal(earlier.at(-1).legacy, true);
+assert.equal(earlier.at(-1).after.space, older.space);
+await call("details", {
+  revision: older.revision,
+  rental: older.id,
+  customer: older.customer,
+  vehicle: older.vehicle,
+  ratePlan: "keep",
+  terms: older.terms,
+  notes: "Added after upgrade",
+});
+const afterUpgrade = await call("history", { rental: older.id });
+assert.equal(afterUpgrade.at(-1).after.notes, older.notes);
+assert.equal(afterUpgrade[0].after.notes, "Added after upgrade");
+originalLot.rentals = (await read()).rentals;
 const officeSql = readFileSync(
   "supabase/migrations/20261214223631_office_rows.sql",
   "utf8",
@@ -232,5 +250,142 @@ await assert.rejects(
   edit(await saved(cc.rental), "2035-11-01", "2035-11-02"),
   /below payments/,
 );
+// Staff can correct a stay without overwriting either shared profile.
+await db.exec("set demo.actor='00000000-0000-0000-0000-000000000002'");
+const before = await saved(dated.rental);
+const records = await read();
+const car = records.vehicles.find((v) => v.customer !== before.customer);
+const owner = records.customers.find((c) => c.id === car.customer);
+const change = {
+  rental: before.id,
+  revision: before.revision,
+  customer: owner.id,
+  vehicle: car.id,
+  terms: "departure",
+  notes: "Updated",
+  ratePlan: "credit",
+  price: 31,
+};
+await assert.rejects(call("details", change), /Confirm the payment/);
+change.confirmPayments = "on";
+await assert.rejects(call("details", change), /reason/);
+change.reason = "Card selected";
+await assert.rejects(
+  call("details", { ...change, customer: before.customer }),
+  /vehicle belonging/,
+);
+await assert.rejects(
+  call("details", { ...change, price: 32 }),
+  /Review the new price/,
+);
+await assert.rejects(
+  call("details", { ...change, ratePlan: "fixed", price: 10 }),
+  /below payments/,
+);
+await call("details", change);
+const revisedStay = await saved(before.id);
+assert.equal(revisedStay.price, 31);
+assert.equal(revisedStay.customer, owner.id);
+assert.equal(revisedStay.vehicle, car.id);
+assert.equal(revisedStay.notes, "Updated");
+assert.equal(revisedStay.terms, "departure");
+assert.equal(revisedStay.arrival, before.arrival);
+assert.equal(revisedStay.departure, before.departure);
+assert.deepEqual((await read()).payments, records.payments);
+assert.deepEqual((await read()).customers, records.customers);
+assert.deepEqual((await read()).vehicles, records.vehicles);
+await assert.rejects(call("details", change), /Stay changed/);
+assert.equal(
+  (
+    await db.query(
+      "select details->'input'->>'reason' as reason from events where action='details' and details->>'rental'=$1",
+      [String(before.id)],
+    )
+  ).rows[0].reason,
+  change.reason,
+);
+await call("details", {
+  ...change,
+  revision: revisedStay.revision,
+  price: 475.25,
+  ratePlan: "monthly",
+  reason: "Monthly deal",
+});
+const deal = await saved(before.id);
+await call("details", {
+  ...change,
+  revision: deal.revision,
+  ratePlan: "keep",
+  notes: "Notes only",
+});
+assert.equal((await saved(before.id)).price, 475.25);
+await call("editProfile", {
+  customer: owner.id,
+  revision: owner.revision,
+  name: "Updated profile",
+  phone: "555-0100",
+});
+await call("editVehicle", {
+  customer: owner.id,
+  vehicle: car.id,
+  revision: car.revision,
+  plate: "demo100",
+});
+assert.equal(
+  (await read()).customers.find((c) => c.id === owner.id).name,
+  "Updated profile",
+);
+assert.equal(
+  (await read()).vehicles.find((v) => v.id === car.id).plate,
+  "DEMO100",
+);
+await assert.rejects(
+  call("editVehicle", {
+    customer: owner.id,
+    vehicle: car.id,
+    revision: car.revision,
+    plate: "old",
+  }),
+  /Vehicle changed/,
+);
+await assert.rejects(
+  call("details", { ...change, rental: walk.rental }),
+  /status/,
+);
+const history = async (rental) => call("history", { rental });
+const trail = await history(before.id);
+assert.deepEqual(
+  trail.map((e) => e.action),
+  [
+    "editVehicle",
+    "editProfile",
+    "details",
+    "details",
+    "details",
+    "reschedule",
+    "reschedule",
+    "payment",
+    "reserve",
+  ],
+);
+assert.equal(trail[4].actor, "Sam Demo");
+assert.equal(trail[4].reason, change.reason);
+assert.equal(trail[4].before.price, 30);
+assert.equal(trail[4].after.price, 31);
+assert.equal(trail[0].before.plate, car.plate);
+assert.equal(trail[0].after.plate, "DEMO100");
+assert.equal(trail.at(-1).actor, "Alex Demo");
+assert.equal(trail[7].payment.amount, 15);
+assert(trail.every((e) => Number.isFinite(Date.parse(e.at))));
+assert(!(await history(same.rental)).some((e) => e.action === "details"));
+const financial = await history(a.rental);
+assert(
+  financial.some(
+    (e) =>
+      e.action === "correction" && e.reason === "typo" && e.payment.amount < 0,
+  ),
+);
+await db.exec("update employees set role='disabled' where id=auth.uid()");
+await assert.rejects(history(before.id), /Employee access required/);
 console.log("Database checks passed");
 await db.close();
