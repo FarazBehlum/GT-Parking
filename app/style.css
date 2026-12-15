@@ -942,6 +942,17 @@ article {
   margin: 0;
   font-size: 20px;
 }
+.availabilityMode {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 14px;
+}
+.availabilityMode button[aria-pressed="true"] {
+  background: #163e4a;
+  color: white;
+  border-color: #163e4a;
+}
 .availability form {
   display: flex;
   align-items: end;
