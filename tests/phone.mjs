@@ -126,6 +126,41 @@ try {
       await dialog.locator("[name=departure]").inputValue(),
       departure,
     );
+    await ratePlan.selectOption("standard");
+    await dialog.locator("input[name=name]").fill("Date change demo");
+    await click("Reserve space");
+    await click("Edit dates");
+    const saveDates = dialog.getByRole("button", { name: "Save dates" });
+    assert(await saveDates.isDisabled());
+    assert.equal(await dialog.locator("[name=arrival]").inputValue(), arrival);
+    await dialog.locator("[name=arrival]").fill(dateAt(120));
+    assert(await saveDates.isDisabled());
+    await dialog.locator("[name=departure]").fill(dateAt(168));
+    await dialog.getByText("2 days × $30.00").waitFor();
+    assert(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth));
+    await saveDates.click();
+    await dialog.getByText(/Agreed \$60.00/).waitFor({ timeout: 5000 });
+    await click("Edit dates");
+    assert.equal(
+      await dialog.locator("[name=arrival]").inputValue(),
+      dateAt(120),
+    );
+    assert.equal(
+      await dialog.locator("[name=departure]").inputValue(),
+      dateAt(168),
+    );
+    await click("Back to stay");
+    await click("Cancel reservation");
+    await dialog.locator("[name=reason]").fill("End date edit test");
+    await click("Cancel reservation");
+    await dialog
+      .getByText(/cancelled/)
+      .first()
+      .waitFor({ timeout: 5000 });
+    assert.equal(
+      await dialog.getByRole("button", { name: "Edit dates" }).count(),
+      0,
+    );
     await click("Close");
     await click("Parking map");
     await click("Expand map");
