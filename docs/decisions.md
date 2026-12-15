@@ -83,3 +83,7 @@ A contact is not automatically an authorized driver. Every company check-in requ
 ## D-015 · Bottom edge of the lot
 
 The operator confirmed a wall between 112 and 113–116 and a second entrance left of 105. The diagram labels the existing entrance beside 113–116 as Entrance 1. The lane path and wall length are approximate. Space numbers and the [office rows](#d-004--office-parking) stay unchanged.
+
+## D-016 · Entrance 1 gate
+
+The gate sits above 113 and 117 on the map. Show it across the Entrance 1 lane from the wall toward the office, supplementing D-015. Its width is approximate.

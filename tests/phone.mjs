@@ -249,11 +249,16 @@ try {
         document.querySelector(selector).getBoundingClientRect();
       const gate = rect(".plan svg g:last-child rect"),
         box = rect(".viewport"),
+        barrier = rect(".plan g[aria-label^='Gate'] rect"),
         wall = rect(".plan g[aria-label^='Wall'] path");
       return (
         gate.left >= box.left &&
         gate.bottom <= box.bottom &&
         gate.right < rect(".bay[aria-label^='Space 105 ']").left &&
+        barrier.bottom < rect(".bay[aria-label^='Space 113 ']").top &&
+        barrier.bottom < rect(".bay[aria-label^='Space 117 ']").top &&
+        barrier.left <= rect(".bay[aria-label^='Space 113 ']").left &&
+        barrier.right >= rect(".bay[aria-label^='Space 117 ']").left &&
         wall.left > rect(".bay[aria-label^='Space 112 ']").right &&
         wall.right < rect(".bay[aria-label^='Space 113 ']").left
       );
