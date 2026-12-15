@@ -967,6 +967,43 @@ article.documentPanel {
   min-height: 44px;
   margin: 4px 0;
 }
+.deliveryOptions {
+  display: flex;
+  gap: 8px;
+}
+.deliveryOptions button[aria-pressed="true"] {
+  background: #163e4a;
+  color: white;
+  border-color: #163e4a;
+}
+.textDraft textarea {
+  width: 100%;
+  display: block;
+  resize: vertical;
+  font-family: inherit;
+  font-size: 16px;
+  line-height: 1.35;
+  font-weight: 400;
+  color: inherit;
+  padding: 10px;
+  border: 1px solid #cad5de;
+  border-radius: 7px;
+  margin-top: 4px;
+}
+.textDraft a.primary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  border-radius: 7px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.textDraft a[aria-disabled="true"] {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
 .docTools small {
   display: block;
   color: #42576b;
