@@ -70,10 +70,35 @@ try {
     }
     await click("Scheduled arrival");
     const search = async (a, b) => {
-      await p.locator(".availability [name=arrival]").fill(a);
+      const [date, clock = ""] = a.split("T");
+      await p.locator(".availability [name=arrival]").fill(date);
+      await p.locator(".availability [name=arrivalTime]").fill(clock);
       await p.locator(".availability [name=departure]").fill(b);
       await click("Find spaces");
     };
+    await search(dateAt(-48), dateAt(5));
+    await p.getByText("Choose today or a future arrival date.").waitFor();
+    await search(dateAt(48).slice(0, 10), dateAt(72));
+    await p.getByText("Enter an arrival time for a future date.").waitFor();
+    const today = dateAt(0).slice(0, 10);
+    for (const start of [today, today + "T00:00", dateAt(0)]) {
+      const out = dateAt(5);
+      await search(start, out);
+      await p
+        .getByRole("button", { name: "Check in space 2", exact: true })
+        .waitFor();
+      assert.equal(await until.inputValue(), out);
+      assert.equal(
+        await p.locator('[aria-label="Check in space 7"]').count(),
+        0,
+      );
+      await click("Scheduled arrival");
+    }
+    await search(today, dateAt(-1));
+    await p
+      .getByText("Choose a departure later than now (Eastern time).")
+      .waitFor();
+    await click("Scheduled arrival");
     await search(dateAt(3), dateAt(2));
     await p.getByText("Departure must be after arrival.").waitFor();
     await search(dateAt(0.5), dateAt(5));
@@ -190,6 +215,58 @@ try {
     await p.getByRole("dialog").waitFor();
     await p.keyboard.press("Escape");
     await p.getByRole("dialog").waitFor({ state: "hidden" });
+    const desk = await browser.newPage({
+      viewport: { width: 390, height: 844 },
+      timezoneId: "Asia/Tokyo",
+    });
+    await desk.clock.setFixedTime(new Date("2026-12-15T17:00:00Z"));
+    await desk.route("**/api/demo", async (route) => {
+      const response = await route.fetch();
+      const json = await response.json();
+      const sample = json.data.rentals.find((r) => r.state === "active");
+      json.data.rentals = [
+        { ...sample, id: 1, space: 1, departure: "2026-12-15T17:00:00Z" },
+        { ...sample, id: 2, space: 2, departure: "2026-12-16T04:59:00Z" },
+        { ...sample, id: 3, space: 3, departure: null },
+        { ...sample, id: 4, space: 4, departure: "2026-12-16T05:00:00Z" },
+        {
+          ...sample,
+          id: 5,
+          space: 5,
+          state: "reserved",
+          checked_in: null,
+          arrival: "2026-12-14T17:00:00Z",
+        },
+        {
+          ...sample,
+          id: 6,
+          space: 6,
+          state: "reserved",
+          checked_in: null,
+          arrival: "2026-12-15T18:00:00Z",
+        },
+        { ...sample, id: 7, space: 7, state: "closed" },
+      ];
+      await route.fulfill({ response, json });
+    });
+    await desk.goto("http://127.0.0.1:3001");
+    await desk.getByRole("button", { name: "Front desk" }).click();
+    const ids = () => desk.locator(".deskRow strong").allTextContents();
+    assert.deepEqual(await ids(), ["#5", "#6"]);
+    assert.match(await desk.locator(".deskLate").innerText(), /^Late arrival/);
+    assert(await desk.evaluate(() => document.body.scrollWidth <= 390));
+    await desk.getByRole("button", { name: /^Departures/ }).click();
+    assert.deepEqual(await ids(), ["#2"]);
+    await desk.getByRole("button", { name: /^Overdue/ }).click();
+    assert.deepEqual(await ids(), ["#1"]);
+    await desk.locator(".deskRow").press("Enter");
+    await desk.getByRole("dialog").waitFor();
+    await desk.keyboard.press("Escape");
+    await desk
+      .getByRole("button", { name: "Find a space", exact: true })
+      .click();
+    await desk.locator(".availability").waitFor();
+    await desk.close();
     console.log("Mobile and desktop checks passed");
   } catch (e) {
     console.log((await p.locator("body").innerText()).slice(-450));
