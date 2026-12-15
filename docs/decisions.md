@@ -42,6 +42,8 @@ Staff choose a rate before taking payment. A partial payment leaves that total u
 
 ## D-008 · Customer documents
 
+Text drafts use the customer phone number and a summary of the selected document. Staff can edit both without changing the customer record. The messaging app handles sending. File sharing is separate and requires a recipient selection in the destination app.
+
 Invoices present parking and due dates without clock times. This display choice leaves D-007 elapsed-time billing, payment history, receipts and booking confirmations unchanged.
 
 Use the approved GT Parking logo and office contact details. Generate documents locally from one stay, with separate invoice, receipt and confirmation references. Include the issue date, terms, vehicle, service dates, quantity, rate, charges, transactions and outstanding amount. Staff choose the recipient and send from their own mail or sharing app. The app does not store sent copies or delivery status.
