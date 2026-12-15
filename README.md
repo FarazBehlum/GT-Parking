@@ -10,6 +10,12 @@ Select the agreed rate when booking. Daily rates are $30 for cash or Zelle and $
 
 Recording a payment keeps the quoted rate. Credit card bookings default to manual Square entry.
 
+## Changing a reservation
+
+Open **Stays**, choose a reservation and select **Edit dates**. Change arrival, departure or both. Review availability, charges, payments and the new balance, then choose **Save dates**. **Back to stay** discards the draft. Reopen **Invoices & receipts** to prepare a revised confirmation.
+
+For a parked truck, change only the departure date. Closed and cancelled stays keep their history. Daily stays use the original daily rate. Monthly and fixed quotes keep the agreed total. If the revised price falls below net payments, review the payments before shortening the stay.
+
 ## Invoices and receipts
 
 1. Open **Customers**, select a customer and choose **Invoices & receipts**. You can also open this panel from a saved stay.
@@ -89,7 +95,7 @@ The demo bypasses sign-in only in development and uses an in-memory PGlite datab
 
 ## Supabase setup
 
-1. Create an isolated Supabase project. Disable public signups. Apply [the initial migration](supabase/migrations/202612140001_lot.sql), [the office rows migration](supabase/migrations/20261214223631_office_rows.sql), [stay pricing](supabase/migrations/20261215071844_stay_pricing.sql) and [date-only stays](supabase/migrations/20261215144951_date_only_stays.sql) in order. Skip migrations already applied. Never run demo SQL there.
+1. Create an isolated Supabase project. Disable public signups. Apply [the initial migration](supabase/migrations/202612140001_lot.sql), [the office rows migration](supabase/migrations/20261214223631_office_rows.sql), [stay pricing](supabase/migrations/20261215071844_stay_pricing.sql), [date-only stays](supabase/migrations/20261215144951_date_only_stays.sql) and [date editing](supabase/migrations/20261215151234_edit_stay_dates.sql) in order. Skip migrations already applied. Never run demo SQL there.
 2. Create an employee in Supabase Auth. Substitute that user's UUID and name in the bootstrap statement below and run in the SQL editor.
 3. Set NEXT_PUBLIC_DEMO=false, NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY in .env.local or the deployment environment. Keep service keys out of the app. Run `npm run build` and `npm start`.
 4. Sign in as the administrator. Invite other users via Supabase Auth and grant access by UUID in Settings. Verify staff cannot edit the layout, correct receipts or change employee roles. Test two concurrent booking attempts in staging before going live.
