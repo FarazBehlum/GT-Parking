@@ -23,7 +23,9 @@ try {
     assert.equal(await p.locator(".bay").count(), 130);
     assert(await p.getByText("Office", { exact: true }).isVisible());
     assert(await p.getByText("Workshop", { exact: true }).isVisible());
-    assert(await p.getByText("Reserved parking area", { exact: true }).isVisible());
+    assert(
+      await p.getByText("Reserved parking area", { exact: true }).isVisible(),
+    );
     assert.equal(await p.locator(".filters button").count(), 6);
     assert(await p.evaluate(() => document.body.scrollWidth <= 390));
     await click("Expand map");
@@ -53,7 +55,23 @@ try {
       );
     }
     await p.locator(".filters button").first().click();
+    const status = p.getByLabel("Filter by parking status");
+    assert.equal(await status.inputValue(), "0");
+    for (let i = 0; i < 6; i++) {
+      await status.selectOption(String(i));
+      const expected = Number(
+        (await status.locator("option:checked").innerText()).match(
+          /\((\d+)\)/,
+        )[1],
+      );
+      assert.equal(await p.locator(".bay").count(), expected);
+      assert.equal(await p.locator(".bay.s" + i).count(), expected);
+    }
+    await click("List");
+    assert.equal(await p.locator(".spaces button:not(.s5)").count(), 0);
+    await click("Map");
     await click("Clear status filter");
+    assert.equal(await p.locator(".bay").count(), 130);
     await click("List");
     assert(
       await p
