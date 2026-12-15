@@ -25,6 +25,10 @@ import {
   ledger,
   money,
   stamp,
+  calendarDate,
+  calendarDays,
+  outDate,
+  endOfStay,
   time,
   day,
   labels,
@@ -38,10 +42,6 @@ import { Documents } from "./documents";
 
 const dailyRates = { standard: 30, credit: 31 };
 
-function billableDays(start: number, end: number) {
-  return Math.max(1, Math.ceil((end - start) / 86400000));
-}
-
 function StayPrice({
   op,
   requested,
@@ -54,31 +54,29 @@ function StayPrice({
   const [plan, setPlan] = useState("standard");
   const [arrival, setArrival] = useState(requested?.arrival || "");
   const [departure, setDeparture] = useState(requested?.departure || "");
-  const now = Date.now();
+  const today = day(new Date());
   const start =
-    op === "reserve"
-      ? arrival
-        ? Date.parse(stamp(arrival))
-        : NaN
-      : stay
-        ? Date.parse(stay.checked_in)
-        : now;
-  const end = stay
-    ? stay.departure
-      ? Date.parse(stay.departure)
-      : now
-    : departure
-      ? Date.parse(stamp(departure))
-      : NaN;
+    op === "reserve" ? arrival : stay ? day(stay.checked_in) : today;
+  const end = stay ? outDate(stay) || today : departure;
   const rate = plan === "credit" ? dailyRates.credit : dailyRates.standard;
-  const days = end > start ? billableDays(start, end) : 0;
+  const days =
+    stay?.departure && !stay.departure_date
+      ? Math.max(
+          1,
+          Math.ceil(
+            (Date.parse(stay.departure) - Date.parse(stay.checked_in)) /
+              86400000,
+          ),
+        )
+      : calendarDays(start, end);
   return (
     <>
       {op === "reserve" && (
         <label>
-          Arrival *
+          Arrival date *
           <input
-            type="datetime-local"
+            type="date"
+            min={day(new Date())}
             required
             name="arrival"
             value={arrival}
@@ -88,9 +86,10 @@ function StayPrice({
       )}
       {!stay && (
         <label>
-          Expected departure {op === "reserve" ? "*" : ""}
+          Departure date {op === "reserve" ? "*" : ""}
           <input
-            type="datetime-local"
+            type="date"
+            min={day(new Date())}
             name="departure"
             required={
               op === "reserve" || plan === "standard" || plan === "credit"
@@ -152,8 +151,8 @@ function StayPrice({
               </small>
             )}
             <small>
-              {stay && !stay.departure ? "Through now. " : ""}Each started
-              24-hour period counts as one day.
+              {stay && !stay.departure ? "Through today. " : ""}Same-day and
+              overnight stays each count as one day.
             </small>
           </>
         )}
@@ -168,15 +167,16 @@ function RevisedDeparture({ stay }: { stay: Rental }) {
     value && stay.rate_start && stay.daily_rate
       ? Math.max(
           stay.billed_days || 1,
-          billableDays(Date.parse(stay.rate_start), Date.parse(stamp(value))),
+          calendarDays(day(stay.rate_start), value),
         )
       : 0;
   return (
     <>
       <label>
-        Expected departure *
+        Departure date *
         <input
-          type="datetime-local"
+          type="date"
+          min={day(new Date())}
           name="departure"
           required
           value={value}
@@ -253,7 +253,7 @@ function FrontDesk({
       items: active.filter(
         (r) =>
           r.departure &&
-          day(r.departure) === today &&
+          outDate(r) === today &&
           Date.parse(r.departure) > now.getTime(),
       ),
     },
@@ -306,8 +306,7 @@ function FrontDesk({
       </div>
       {items.map((r) => {
         const truck = vehicle(r.vehicle);
-        const late =
-          queue === 2 || (queue === 0 && Date.parse(r.arrival) < now.getTime());
+        const late = queue === 2 || (queue === 0 && day(r.arrival) < today);
         const due = balance(r);
         return (
           <button className="deskRow" key={r.id} onClick={() => show(r)}>
@@ -332,7 +331,9 @@ function FrontDesk({
                 : late
                   ? "Overdue"
                   : "Due out"}
-              <small>{time(eventTime(r))}</small>
+              <small>
+                {calendarDate(queue === 0 ? day(r.arrival) : outDate(r))}
+              </small>
             </span>
             <span>
               {r.price == null
@@ -528,9 +529,9 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
         p: Input = {};
       for (const [k, v] of data.entries())
         if (typeof v === "string" && v.trim())
-          p[k] = ["arrival", "departure"].includes(k) ? stamp(v) : v.trim();
+          p[k === "arrival" || k === "departure" ? k + "Date" : k] = v.trim();
       if (p.ratePlan && !p.price)
-        throw Error("Check the arrival and departure times.");
+        throw Error("Check the arrival and departure dates.");
       const file = data.get("receipt");
       if (file instanceof File && file.size) {
         if (
@@ -568,14 +569,20 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
           immediate =
             op === "walk" || op === "checkin" || r?.state === "active";
         const start = immediate
-            ? now
-            : Date.parse(String(p.arrival || r?.arrival)),
-          end =
-            p.departure || r?.departure
-              ? Date.parse(String(p.departure || r?.departure))
-              : Infinity;
-        if (!(end > start) || (!immediate && start < now))
-          throw Error("Choose a future departure after arrival.");
+          ? now
+          : p.arrivalDate
+            ? Math.max(now, Date.parse(stamp(p.arrivalDate + "T00:00")))
+            : Date.parse(r!.arrival);
+        const end = p.departureDate
+          ? endOfStay(String(p.departureDate))
+          : r?.departure
+            ? Date.parse(r.departure)
+            : Infinity;
+        if (
+          !(end > start) ||
+          (p.arrivalDate && String(p.arrivalDate) < day(new Date()))
+        )
+          throw Error("Check the arrival and departure dates.");
         if (!fits(Number(p.space || space), start, end, id, immediate))
           throw Error("This space is already assigned for that time.");
       }
@@ -616,8 +623,8 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
             {customer(a.customer).name}
             <small>
               {a.state} · {vehicle(a.vehicle)?.plate} <br /> Arrival{" "}
-              {time(a.checked_in || a.arrival)}
-              <br /> Expected out {time(a.departure)}
+              {calendarDate(day(a.checked_in || a.arrival))}
+              <br /> Expected out {calendarDate(outDate(a))}
             </small>
           </span>
           <span className="grow" />
@@ -946,7 +953,7 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
                           .filter(
                             (a) =>
                               a.departure &&
-                              range(day(a.departure)) &&
+                              range(outDate(a)) &&
                               late(a) === overdue,
                           )
                           .sort(
@@ -978,7 +985,7 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
                                   <span>
                                     {customer(a.customer).name}
                                     <small>
-                                      {time(a.departure)}{" "}
+                                      {calendarDate(outDate(a))}{" "}
                                       {vehicle(a.vehicle)?.plate}
                                     </small>
                                   </span>
@@ -1192,14 +1199,14 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
                   {vehicle(r.vehicle)?.unit} {r.notes}
                 </p>
                 <p>
-                  Arrival {time(r.checked_in || r.arrival)}
+                  Arrival {calendarDate(day(r.checked_in || r.arrival))}
                   <br />
-                  Expected out {time(r.departure)}{" "}
+                  Expected out {calendarDate(outDate(r))}{" "}
                   {r.state === "active" && late(r) && "· Late"}
                   {r.checked_out && (
                     <>
                       <br />
-                      Left {time(r.checked_out)}
+                      Left {calendarDate(day(r.checked_out))}
                     </>
                   )}
                 </p>
