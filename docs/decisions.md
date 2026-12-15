@@ -42,6 +42,8 @@ Staff choose a rate before taking payment. A partial payment leaves that total u
 
 ## D-008 · Customer documents
 
+The owner confirmed (864) 524-8244 as the GT Parking office number. It replaces the callback number on the original sample.
+
 Text drafts use the customer phone number and a summary of the selected document. Staff can edit both without changing the customer record. The messaging app handles sending. File sharing is separate and requires a recipient selection in the destination app.
 
 Invoices present parking and due dates without clock times. This display choice leaves D-007 elapsed-time billing, payment history, receipts and booking confirmations unchanged.
