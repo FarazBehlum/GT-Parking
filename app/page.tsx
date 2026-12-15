@@ -173,7 +173,15 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
     I(0);
     C(0);
     V(0);
-    open(page === 6 ? "layout" : dates ? "reserve" : "space");
+    open(
+      page === 6
+        ? "layout"
+        : !dates
+          ? "space"
+          : dates.arrival === null
+            ? "walk"
+            : "reserve",
+    );
   }
   function show(r: Rental) {
     I(r.id);
@@ -974,7 +982,7 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
                     "Arrival",
                     true,
                     "datetime-local",
-                    requested?.arrival,
+                    requested?.arrival ?? undefined,
                   )}
                 {(booking ||
                   op === "extend" ||
@@ -984,7 +992,7 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
                     "Expected departure",
                     op !== "walk",
                     "datetime-local",
-                    op === "reserve" ? requested?.departure : undefined,
+                    booking ? requested?.departure : undefined,
                   )}
                 {(booking || op === "price") &&
                   field("price", "Agreed price ($)", op !== "walk", "number")}
