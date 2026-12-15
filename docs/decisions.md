@@ -59,3 +59,7 @@ Use Eastern calendar dates. Bill the difference with a one-day minimum and hold 
 ## D-010 · Editing a stay
 
 **Edit dates** replaces **Extend stay** in the interface. It uses [D-009 calendar billing](#d-009--date-only-stays) and allows shorter stays as well as extensions. Recalculate daily charges from the revised arrival or the original rate start for parked trucks. Keep monthly and fixed totals. Preserve actual check-in, payments and stay ID. Reject a conflicting or stale edit and keep the original stay intact. Record the previous values in the existing employee event history. Staff must send any revised confirmation separately.
+
+## D-011 · Confirmation numbers
+
+Use the existing confirmation document reference from [D-008](#d-008--customer-documents). Format the unique stay ID with the CNF prefix and at least six digits. Previously issued numbers remain valid without a database backfill. Treat the number as a lookup reference only. Employee access controls still apply. Invoice and receipt references retain their own prefixes.
