@@ -91,6 +91,7 @@ export const day = (d: string | Date) =>
   formatInTimeZone(d, zone, "yyyy-MM-dd");
 export const time = (d: string) =>
   d ? formatInTimeZone(d, zone, "MMM d, yyyy · h:mm a") : "Open-ended";
+export type BookingWindow = { arrival: string; departure: string };
 export const stamp = (s: string) => fromZonedTime(s, zone).toISOString();
 export const money = (n: number) =>
   n.toLocaleString("en-US", { style: "currency", currency: "USD" });
@@ -139,7 +140,7 @@ export function ledger(d: Data) {
       (r) =>
         r.id !== current &&
         r.space === id &&
-        ((now && r.state === "active") ||
+        ((r.state === "active" && (now || late(r))) ||
           (Date.parse(r.arrival) < end &&
             (!r.departure || Date.parse(r.departure) > start))),
     );
