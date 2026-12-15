@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { Download, Mail, Printer, Share2 } from "lucide-react";
-import { ledger, time, type Data, type Rental } from "./model";
+import { ledger, calendarDate, day, type Data, type Rental } from "./model";
 import type { CustomerDocument, Kind } from "./invoice";
 import { download, emailDraft, printDocument } from "./delivery";
 
@@ -115,7 +115,7 @@ export function Documents({
                 {stays.map((stay) => (
                   <option value={stay.id} key={stay.id}>
                     #{stay.id} · Space {stay.space} ·{" "}
-                    {time(stay.checked_in || stay.arrival)}
+                    {calendarDate(day(stay.checked_in || stay.arrival))}
                   </option>
                 ))}
               </select>
