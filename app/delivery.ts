@@ -1,5 +1,14 @@
 import type { CustomerDocument } from "./invoice";
 
+// Accept a single US number or an international number with its country code.
+export function smsNumber(value: string) {
+  const number = value.trim().replace(/[ ().-]/g, "");
+  if (/^1?[2-9]\d{2}[2-9]\d{6}$/.test(number)) return "+1" + number.slice(-10);
+  if (number.startsWith("+1"))
+    return /^\+1[2-9]\d{2}[2-9]\d{6}$/.test(number) ? number : "";
+  return /^\+[2-9]\d{6,14}$/.test(number) ? number : "";
+}
+
 export function download(file: File) {
   const href = URL.createObjectURL(file);
   const link = document.createElement("a");
