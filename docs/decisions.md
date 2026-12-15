@@ -55,3 +55,7 @@ Use the approved GT Parking logo and office contact details. Generate documents 
 This replaces the time-entry rules in [D-005](#d-005--same-day-availability), the daily calculation in [D-007](#d-007--daily-and-monthly-pricing) and the document time display in [D-008](#d-008--customer-documents) for new date-based bookings.
 
 Use Eastern calendar dates. Bill the difference with a one-day minimum and hold the space until the midnight following the departure date unless staff check out the truck sooner. Monday to Tuesday costs one day and holds both dates. Actual check-in and checkout remain timestamped. Under D-006, an arrival becomes late the next day and a parked truck becomes overdue after its departure date. Existing timed stays retain their original deadlines and prices. A date-based extension preserves at least the quoted number of days.
+
+## D-010 · Editing a stay
+
+**Edit dates** replaces **Extend stay** in the interface. It uses [D-009 calendar billing](#d-009--date-only-stays) and allows shorter stays as well as extensions. Recalculate daily charges from the revised arrival or the original rate start for parked trucks. Keep monthly and fixed totals. Preserve actual check-in, payments and stay ID. Reject a conflicting or stale edit and keep the original stay intact. Record the previous values in the existing employee event history. Staff must send any revised confirmation separately.
