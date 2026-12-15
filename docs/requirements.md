@@ -51,4 +51,6 @@
 - R-032. Issue one invoice per month under the same confirmation. Keep payments and adjustments on their invoice. Use the original monthly anniversary with a short-month fallback.
 - R-033. Hold a specific space through a fixed-term lease for a single amount. Skip arrival, visit and no-show workflows. Allow any approved employee to end a lease early with a reason and a logged release.
 
+- R-034. Show a required person name and optional company name on reservations and customer documents. Allow searches by either name. Keep driver authorization separate from the booking contact.
+
 [Setup](../README.md)

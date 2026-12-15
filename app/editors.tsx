@@ -12,6 +12,50 @@ import {
   type Person,
 } from "./model";
 
+export function ReservationNames({
+  person,
+  stay,
+  initialName,
+}: {
+  person: Person;
+  stay?: Rental;
+  initialName?: string;
+}) {
+  const same = stay?.customer === person.id;
+  return person.company ? (
+    <>
+      <label>
+        Name *
+        <input
+          name="bookingName"
+          required
+          pattern=".*\S.*"
+          defaultValue={same ? stay?.booking_name || "" : initialName || ""}
+        />
+      </label>
+      <label>
+        Company name
+        <input readOnly value={person.name} />
+      </label>
+      <small>The booking contact is separate from the authorized driver.</small>
+    </>
+  ) : (
+    <>
+      <label>
+        Name
+        <input readOnly value={person.name} />
+      </label>
+      <label>
+        Company name (optional)
+        <input
+          name="companyName"
+          defaultValue={same ? stay?.company_name || "" : ""}
+        />
+      </label>
+    </>
+  );
+}
+
 export function ReservationFields({ d, stay }: { d: Data; stay: Rental }) {
   const [original] = useState(stay);
   const [customer, setCustomer] = useState(original.customer);
@@ -64,6 +108,11 @@ export function ReservationFields({ d, stay }: { d: Data; stay: Rental }) {
           ))}
         </select>
       </label>
+      <ReservationNames
+        key={customer}
+        person={ledger(d).customer(customer)}
+        stay={original}
+      />
       <label>
         Vehicle
         <select

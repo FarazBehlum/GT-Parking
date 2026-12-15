@@ -13,6 +13,7 @@ for (const f of [
   "supabase/migrations/20261215160133_customer_accounts.sql",
   "supabase/migrations/20261215210352_front_desk.sql",
   "supabase/migrations/20261215211908_monthly_parking.sql",
+  "supabase/migrations/20261215214028_reservation_names.sql",
 ])
   await db.exec(readFileSync(f, "utf8"));
 const call = async (op, p = {}) =>
@@ -260,6 +261,7 @@ const records = await read();
 const car = records.vehicles.find((v) => v.customer !== before.customer);
 const owner = records.customers.find((c) => c.id === car.customer);
 const change = {
+  bookingName: "Updated Contact",
   rental: before.id,
   revision: before.revision,
   customer: owner.id,
@@ -401,6 +403,7 @@ const driver = (await call("contact", { customer: fleet, name: "Demo Driver" }))
 const auth = { customer: fleet, contact: driver };
 await assert.rejects(call("authorize", auth), /Confirm/);
 const group = {
+  bookingName: "Fleet Contact",
   customer: fleet,
   arrivalDate: "2038-12-12",
   departureDate: "2038-12-14",
@@ -420,7 +423,13 @@ assert.equal(
   (await read()).rentals.filter((x) => x.customer === fleet).length,
   0,
 );
+await assert.rejects(
+  call("groupReserve", { ...group, bookingName: "  " }),
+  /person/,
+);
 const { rentals: ids } = await call("groupReserve", group);
+assert.equal((await saved(ids[0])).booking_name, "Fleet Contact");
+assert.equal((await saved(ids[1])).booking_name, "Fleet Contact");
 assert.equal(new Set(ids).size, 2);
 const fleetData = await read();
 assert.equal(

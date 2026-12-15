@@ -44,6 +44,7 @@ try {
     );
   await fits();
   await button("Group reservation").click();
+  await input("bookingName").fill("Booking Contact");
   const grid = dialog.locator(".groupGrid");
   await grid.locator("button").first().waitFor();
   const available = await grid.locator("button").allTextContents();
@@ -54,6 +55,7 @@ try {
   const stays = dialog.locator(".row");
   assert.equal(new Set(await stays.allTextContents()).size, 2);
   await stays.first().click();
+  await dialog.getByText("Reservation name · Booking Contact").waitFor();
   await button("Check in", dialog).click();
   await dialog.locator("fieldset select").selectOption({ index: 1 });
   await submit();

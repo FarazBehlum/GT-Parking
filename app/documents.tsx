@@ -10,6 +10,7 @@ import {
 import {
   billingPeriods,
   invoiceNumber,
+  bookingNames,
   ledger,
   calendarDate,
   confirmationNumber,
@@ -252,7 +253,7 @@ export function Documents({
         <button onClick={back}>
           ‹ Back to {initial ? "stay" : "customer"}
         </button>
-        <h3>{person.name}</h3>
+        <h3>{r ? bookingNames(person, r).label : person.name}</h3>
         {r ? (
           <>
             <label>

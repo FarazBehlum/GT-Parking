@@ -4,6 +4,7 @@ import {
   type Rental,
   anniversary,
   billingPeriods,
+  bookingNames,
   calendarDate,
   contractStart,
   confirmationNumber,
@@ -105,7 +106,7 @@ export function Contracts({
         <button key={r.id} className="contractRow" onClick={() => show(r)}>
           <span>
             <strong>
-              #{r.space} · {customer(r.customer).name}
+              #{r.space} · {bookingNames(customer(r.customer), r).label}
             </strong>
             <small>
               {confirmationNumber(r.id)} ·{" "}

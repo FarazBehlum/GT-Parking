@@ -1,6 +1,7 @@
 import { PDFDocument, StandardFonts, rgb, type PDFPage } from "pdf-lib";
 import { logo } from "./brand";
 import {
+  bookingNames,
   calendarDate,
   confirmationNumber,
   day,
@@ -251,10 +252,27 @@ export async function createDocument(
   }
   start();
   text("BILL TO", 40, 191, 9, true, teal);
-  text(person.name, 40, 212, 14, true, ink, false, 268);
-  text(person.phone || "", 40, 227, 10, false, muted);
-  text(person.email || "", 40, 240, 10, false, muted, false, 269);
-  text(person.billing_address || "", 40, 253, 9, false, muted, false, 269);
+  const { name, company } = bookingNames(person, r);
+  const both = !!(name && company);
+  text(name || company, 40, both ? 207 : 212, 14, true, ink, false, 268);
+  if (both) text(company, 40, 221, 11, true, teal, false, 268);
+  const contactLines = [
+    person.phone,
+    person.email,
+    person.billing_address,
+  ].filter(Boolean);
+  contactLines.forEach((line, i) =>
+    text(
+      line!,
+      40,
+      (both ? 233 : 227) + i * (both ? 11.5 : 13),
+      line === person.billing_address ? 9 : 10,
+      false,
+      muted,
+      false,
+      268,
+    ),
+  );
   text("PARKING DETAILS", 328, 191, 9, true, teal);
   text(
     (r.space ? "Space " + r.space : "Unassigned") +

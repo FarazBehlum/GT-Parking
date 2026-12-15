@@ -1,6 +1,7 @@
 import { useState, useRef, type KeyboardEvent } from "react";
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import {
+  bookingNames,
   calendarDate,
   day,
   stamp,
@@ -339,7 +340,7 @@ export function ReservationCalendar({
                                 ? "Overdue"
                                 : "Parked";
                           const details =
-                            customer(r.customer).name +
+                            bookingNames(customer(r.customer), r).label +
                             " · " +
                             confirmationNumber(r.id) +
                             " · " +
@@ -356,7 +357,9 @@ export function ReservationCalendar({
                               aria-label={details}
                               onClick={() => show(r)}
                             >
-                              <b>{customer(r.customer).name}</b>
+                              <b>
+                                {bookingNames(customer(r.customer), r).label}
+                              </b>
                               <small>
                                 {state}
                                 {!r.departure ? " · Open-ended" : ""}

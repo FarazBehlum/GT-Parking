@@ -36,9 +36,23 @@ try {
   assert.equal(await input("departure").inputValue(), "2037-02-04");
   assert.equal(await input("price").inputValue(), "60");
   await input("name").fill("Calendar demo");
+  await input("companyName").fill("Demo Freight LLC");
   await input("plate").fill("CALTEST");
   await click("Reserve space");
   const ref = await dialog.locator(".confirmationNumber").innerText();
+  await dialog.getByText("Company · Demo Freight LLC").waitFor();
+  await click("Invoices & receipts");
+  await dialog.locator(".docPreview img").waitFor();
+  assert.match(
+    await dialog.locator(".docTools h3").innerText(),
+    /Calendar demo · Demo Freight LLC/,
+  );
+  await click("Close");
+  await p
+    .locator(".calStay")
+    .filter({ hasText: "Demo Freight LLC" })
+    .first()
+    .click();
   await click("Close");
   const bar = p
     .locator(".calStay")
@@ -53,6 +67,8 @@ try {
   assert(await p.evaluate(() => document.body.scrollWidth <= 390));
   await bar.click();
   await click("Edit reservation");
+  assert.equal(await input("companyName").inputValue(), "Demo Freight LLC");
+  await input("companyName").fill("");
   await input("notes").fill("Gate desk test");
   await input("terms").selectOption("advance");
   await input("ratePlan").selectOption("credit");
@@ -69,6 +85,7 @@ try {
   const text = await latest.innerText();
   for (const part of [
     "Alex Demo",
+    "Demo Freight LLC",
     "Card requested",
     "Gate desk test",
     "$60.00",

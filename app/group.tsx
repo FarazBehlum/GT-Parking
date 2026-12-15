@@ -1,3 +1,4 @@
+import { ReservationNames } from "./editors";
 import { DuplicateWarning } from "./desk";
 import { useState } from "react";
 import {
@@ -95,6 +96,7 @@ export function GroupBooking({
             try {
               const result = await call("groupReserve", {
                 customer: company.id,
+                bookingName: String(data.get("bookingName")).trim(),
                 arrivalDate: arrival,
                 departureDate: departure,
                 ratePlan: plan,
@@ -125,6 +127,7 @@ export function GroupBooking({
           }}
         >
           <fieldset disabled={busy} className="groupFields">
+            <ReservationNames person={company} />
             <div className="historyFilters">
               <label>
                 Arrival

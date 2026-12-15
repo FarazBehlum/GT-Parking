@@ -83,6 +83,8 @@ const fields: Record<string, string> = {
   terms: "Payment terms",
   notes: "Notes",
   name: "Name",
+  booking_name: "Reservation name",
+  company_name: "Company name",
   phone: "Phone",
   email: "Email",
   company: "Company",

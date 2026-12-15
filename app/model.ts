@@ -29,6 +29,8 @@ export type Space = {
 };
 export type Month = { start: string; end: string; due: string; amount: number };
 export type Rental = {
+  booking_name?: string;
+  company_name?: string;
   lease_type?: "term";
   monthly_start?: string;
   months?: Month[];
@@ -261,4 +263,14 @@ export function invoiceNumber(id: number, index: number) {
     String(id).padStart(6, "0") +
     (index ? "-" + String(index + 1).padStart(2, "0") : "")
   );
+}
+
+export function bookingNames(person: Person, r: Rental) {
+  const name = r.booking_name || (person.company ? "" : person.name);
+  const company = person.company ? person.name : r.company_name || "";
+  return {
+    name,
+    company,
+    label: [name, company].filter(Boolean).join(" · ") || person.name,
+  };
 }

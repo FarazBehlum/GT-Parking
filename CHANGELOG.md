@@ -2,6 +2,8 @@
 
 ## 2026-12-15
 
+- Separated the reservation contact and optional company name on stays and customer documents. Apply the [reservation names migration](supabase/migrations/20261215214028_reservation_names.sql) before hosted use.
+
 - Added monthly renewals, anniversary deadlines, per-month invoices and fixed-term leases with logged early release. Apply the [monthly parking migration](supabase/migrations/20261215211908_monthly_parking.sql) before hosted use.
 
 - Added manual no-shows with retained payments, waiting requests, duplicate warnings, shift notes and recent staff activity. Apply the [front desk migration](supabase/migrations/20261215210352_front_desk.sql) before hosted use.

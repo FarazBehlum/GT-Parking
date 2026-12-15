@@ -14,6 +14,12 @@ Open **Monthly & leases** to search agreements, see balances, review upcoming re
 
 Existing one-off monthly prices are preserved. Check the first month’s dates before renewal. Confirmed periods cannot be repriced in the original stay editor. Use the renewal form for future changes.
 
+## Reservation names
+
+Enter the person’s **Name** and, if applicable, **Company name**. An individual can include a company on one stay without creating a fleet account. Choose **Create a fleet account** only when the company needs shared billing and driver authorization. For an existing fleet, enter the booking contact and use the company already on file. A group reservation uses one contact for all spaces.
+
+Invoices, receipts and confirmations show the person and company on separate lines. Search for either name to find stays. Use **Edit reservation** to change a booking contact or optional company and **Edit profile** for shared name corrections. Older fleet records keep their company name until staff add a contact.
+
 ## Company accounts
 
 Open **Customers** and select **Companies** or **Add customer** and check **Company**. The profile combines balances across vehicles, lists unpriced stays separately and lets staff filter by vehicle or stay status. Add a billing address for customer documents. **Invoices & receipts** keeps charges separate for each stay.
@@ -148,7 +154,7 @@ The demo bypasses sign-in only in development and uses an in-memory PGlite datab
 
 ## Supabase setup
 
-1. Create an isolated Supabase project. Disable public signups. Apply [the initial migration](supabase/migrations/202612140001_lot.sql), [the office rows migration](supabase/migrations/20261214223631_office_rows.sql), [stay pricing](supabase/migrations/20261215071844_stay_pricing.sql), [date-only stays](supabase/migrations/20261215144951_date_only_stays.sql), [date editing](supabase/migrations/20261215151234_edit_stay_dates.sql), [reservation details and history](supabase/migrations/20261215154153_reservation_details.sql), [company accounts](supabase/migrations/20261215160133_customer_accounts.sql), [front desk](supabase/migrations/20261215210352_front_desk.sql) and [monthly parking and leases](supabase/migrations/20261215211908_monthly_parking.sql) in order. Skip migrations already applied. Never run demo SQL there.
+1. Create an isolated Supabase project. Disable public signups. Apply [the initial migration](supabase/migrations/202612140001_lot.sql), [the office rows migration](supabase/migrations/20261214223631_office_rows.sql), [stay pricing](supabase/migrations/20261215071844_stay_pricing.sql), [date-only stays](supabase/migrations/20261215144951_date_only_stays.sql), [date editing](supabase/migrations/20261215151234_edit_stay_dates.sql), [reservation details and history](supabase/migrations/20261215154153_reservation_details.sql), [company accounts](supabase/migrations/20261215160133_customer_accounts.sql), [front desk](supabase/migrations/20261215210352_front_desk.sql), [monthly parking and leases](supabase/migrations/20261215211908_monthly_parking.sql) and [reservation names](supabase/migrations/20261215214028_reservation_names.sql) in order. Skip migrations already applied. Never run demo SQL there.
 2. Create an employee in Supabase Auth. Substitute that user's UUID and name in the bootstrap statement below and run in the SQL editor.
 3. Set NEXT_PUBLIC_DEMO=false, NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY in .env.local or the deployment environment. Keep service keys out of the app. Run `npm run build` and `npm start`.
 4. Sign in as the administrator. Invite other users via Supabase Auth and grant access by UUID in Settings. Verify staff cannot edit the layout, correct receipts or change employee roles. Test two concurrent booking attempts in staging before going live.

@@ -119,3 +119,7 @@ Extend [D-007](#d-007--daily-and-monthly-pricing) and [D-014](#d-014--company-ac
 ## D-024 · Fixed-term leases
 
 One space stays exclusive to its lessee through the inclusive end date for one agreed amount. Visit tracking is omitted, so leased spaces count as held inventory and do not imply a truck is physically present. Any approved employee may end the lease early with a reason. Retain payment history and the agreed total. Early release does not calculate an automatic refund or credit. Confirm any separate settlement policy before rollout.
+
+## D-025 · Reservation names
+
+An individual’s optional company name belongs to the stay. A fleet booking uses the shared company profile plus the name of the person making the reservation. This extends D-014 without granting the contact permission to check in a truck. No personal names are inferred for earlier fleet bookings.

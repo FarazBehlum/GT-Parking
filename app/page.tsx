@@ -49,6 +49,7 @@ import {
   confirmationLookup,
   anniversary,
   invoiceNumber,
+  bookingNames,
   calendarDays,
   outDate,
   endOfStay,
@@ -61,7 +62,7 @@ import {
 } from "./model";
 import { Availability } from "./availability";
 import { ChangeLog } from "./history";
-import { ReservationFields, ProfileFields } from "./editors";
+import { ReservationNames, ReservationFields, ProfileFields } from "./editors";
 import { ReservationCalendar } from "./calendar";
 import { Lot } from "./lot";
 import { Documents } from "./documents";
@@ -591,7 +592,7 @@ function FrontDesk({
               <button className="deskRow" key={r.id} onClick={() => show(r)}>
                 <strong>{r.space ? "#" + r.space : "Unassigned"}</strong>
                 <span>
-                  {customer(r.customer).name}
+                  {bookingNames(customer(r.customer), r).label}
                   <small>{confirmationNumber(r.id)}</small>
                   <small>
                     {[
@@ -833,6 +834,16 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
       for (const [k, v] of data.entries())
         if (typeof v === "string" && v.trim())
           p[k === "arrival" || k === "departure" ? k + "Date" : k] = v.trim();
+      if (booking && !cid && newCompany) {
+        if (!p.name || !p.companyName)
+          throw Error("Enter the person’s name and the fleet account name.");
+        p.bookingName = p.name;
+        p.name = p.companyName;
+      }
+      if (op === "details" && data.has("companyName"))
+        p.companyName = String(data.get("companyName") || "").trim();
+      if (data.has("bookingName") && !p.bookingName)
+        throw Error("Enter the person’s name.");
       if (op === "editProfile" && !data.has("company")) p.company = "off";
       if (op === "editProfile")
         p.billingAddress = String(data.get("billingAddress") || "").trim();
@@ -982,6 +993,11 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
           .flatMap((v) => [v.name, v.phone]),
       ].join(" "),
     ).includes(normalize(q));
+  const matchStay = (a: Rental) =>
+    matches(a.customer) ||
+    normalize(bookingNames(customer(a.customer), a).label).includes(
+      normalize(q),
+    );
   const confirmationResults = confirmationLookup(q, d.rentals);
   const rows = (list: Rental[]) =>
     list.length ? (
@@ -989,7 +1005,7 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
         <button key={a.id} className="row" onClick={() => show(a)}>
           <b>#{a.space}</b>
           <span>
-            {customer(a.customer).name}
+            {bookingNames(customer(a.customer), a).label}
             <small>
               {confirmationNumber(a.id)} ·{" "}
               {a.no_show
@@ -1167,7 +1183,7 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
           <Contracts
             d={d}
             show={show}
-            match={(r) => !q || matches(r.customer) || r.space === Number(q)}
+            match={(r) => !q || matchStay(r) || r.space === Number(q)}
             book={(plan) => {
               setContractPlan(plan);
               P(7);
@@ -1190,7 +1206,7 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
               Q("");
               P(7);
             }}
-            filter={(r) => !q || matches(r.customer) || r.space === Number(q)}
+            filter={(r) => !q || matchStay(r) || r.space === Number(q)}
           />
         ) : page === 2 ? (
           <Directory
@@ -1222,9 +1238,7 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
                 </button>
               ))}
             {rows(
-              d.rentals.filter(
-                (a) => matches(a.customer) || a.space === Number(q),
-              ),
+              d.rentals.filter((a) => matchStay(a) || a.space === Number(q)),
             )}
           </section>
         ) : (
@@ -1453,7 +1467,10 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
                                 >
                                   <b>#{a.space}</b>
                                   <span>
-                                    {customer(a.customer).name}
+                                    {
+                                      bookingNames(customer(a.customer), a)
+                                        .label
+                                    }
                                     <small>
                                       {calendarDate(outDate(a))}{" "}
                                       {vehicle(a.vehicle)?.plate}
@@ -1697,6 +1714,10 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
                     {customer(r.customer).name}
                   </button>{" "}
                   {customer(r.customer).phone}
+                  {r.booking_name && (
+                    <small>Reservation name · {r.booking_name}</small>
+                  )}
+                  {r.company_name && <small>Company · {r.company_name}</small>}
                   {r.driver && (
                     <small>
                       Driver at check-in{" "}
@@ -1850,6 +1871,13 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
                     </select>
                   </label>
                 )}
+                {booking && cid > 0 && (
+                  <ReservationNames
+                    key={cid}
+                    person={c}
+                    initialName={waiting?.name}
+                  />
+                )}
                 {((booking && !cid) ||
                   op === "customer" ||
                   op === "contact") && (
@@ -1861,6 +1889,12 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
                       "text",
                       booking ? waiting?.name : undefined,
                     )}
+                    {booking &&
+                      field(
+                        "companyName",
+                        newCompany ? "Company name" : "Company name (optional)",
+                        newCompany,
+                      )}
                     {field(
                       "phone",
                       "Phone",
@@ -1877,8 +1911,14 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
                             name="company"
                             onChange={(e) => setNewCompany(e.target.checked)}
                           />{" "}
-                          Company
+                          {booking ? "Create a fleet account" : "Company"}
                         </label>
+                        {booking && (
+                          <small>
+                            Fleet accounts require an authorized driver at
+                            check-in.
+                          </small>
+                        )}
                         {field("billingAddress", "Billing address")}
                         {field("memo", "Customer notes")}
                       </>
