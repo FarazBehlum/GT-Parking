@@ -12,6 +12,20 @@ try {
     isMobile: true,
   });
   p.on("pageerror", (e) => console.log(e.message.slice(0, 180)));
+  // Keep the collision fixture inside the search window on long-running demos.
+  await p.route("**/api/demo", async (route) => {
+    if (route.request().postDataJSON().op !== "read") return route.continue();
+    const response = await route.fetch();
+    const json = await response.json();
+    const booking = json.data.rentals.find(
+      (r) => r.space === 7 && r.state === "reserved",
+    );
+    if (booking && Date.parse(booking.departure) < Date.now() + 3600000) {
+      booking.arrival = new Date(Date.now() + 3600000).toISOString();
+      booking.departure = new Date(Date.now() + 9 * 3600000).toISOString();
+    }
+    await route.fulfill({ response, json });
+  });
   await p.goto("http://127.0.0.1:3001", { timeout: 90000 });
   const click = (name) =>
     p
@@ -208,15 +222,48 @@ try {
     assert.equal(await dialog.locator("[name=method]").inputValue(), "Square");
     await click("Record payment");
     await p.getByText("Balance $0.00").waitFor({ timeout: 5000 });
-    const popup = p.waitForEvent("popup");
-    await click("Print payment receipt");
-    const receipt = await popup;
-    const printed = await receipt.locator("body").innerText();
-    assert.match(printed, /Credit card/);
-    assert.match(printed, /Square/);
-    assert.match(printed, /\$31\.00/);
-    assert.doesNotMatch(printed, /Internal only/);
-    await receipt.close();
+    await click("Invoices & receipts");
+    await dialog
+      .getByLabel("Document", { exact: true })
+      .selectOption("Receipt");
+    await dialog.locator(".docPreview img").first().waitFor();
+    await dialog.getByLabel("Send to").fill("demo@example.com");
+    const draft = p.waitForEvent("download");
+    await click("Create email draft");
+    const email = await (
+      await import("node:fs/promises")
+    ).readFile(await (await draft).path(), "utf8");
+    assert.match(email, /To: demo@example.com/);
+    assert.match(email, /X-Unsent: 1/);
+    assert.match(email, /application\/pdf/);
+    const download = p.waitForEvent("download");
+    await click("Download PDF");
+    const bytes = await (
+      await import("node:fs/promises")
+    ).readFile(await (await download).path());
+    const attachment = email
+      .split("Content-Transfer-Encoding: base64\r\n\r\n")
+      .at(-1)
+      .split("\r\n--")[0];
+    assert.deepEqual(Buffer.from(attachment, "base64"), bytes);
+    const { PDFDocument } = await import("pdf-lib");
+    const pdf = await PDFDocument.load(bytes);
+    assert.match(pdf.getTitle(), /Receipt RCT-/);
+    assert.equal(pdf.getPageCount(), 1);
+    await p.evaluate(() => {
+      Object.defineProperty(navigator, "canShare", { value: () => true });
+      Object.defineProperty(navigator, "share", {
+        value: async ({ files }) => {
+          window.sharedName = files[0].name;
+        },
+      });
+    });
+    await click("Share PDF");
+    assert.match(
+      await p.evaluate(() => window.sharedName),
+      /^GT-Parking-RCT-.*\.pdf$/,
+    );
+    await click("‹ Back to stay");
     await click("Check out");
     await click("Check out");
     await p.getByText(/Space 113 · closed/).waitFor({ timeout: 5000 });
@@ -284,16 +331,20 @@ try {
     assert.deepEqual(await ids(), ["#5", "#6"]);
     assert.match(await desk.locator(".deskLate").innerText(), /^Late arrival/);
     await desk.locator(".deskRow").last().click();
-    const confirmation = desk.waitForEvent("popup");
+    await desk.getByRole("button", { name: "Invoices & receipts" }).click();
     await desk
-      .getByRole("button", { name: "Print reservation confirmation" })
-      .click();
-    const copy = await confirmation;
-    const contents = await copy.locator("body").innerText();
-    assert.match(contents, /No payment recorded/);
-    assert.match(contents, /Credit card \$31\.00/);
-    assert.match(contents, /\$60\.00/);
-    await copy.close();
+      .getByLabel("Document", { exact: true })
+      .selectOption("Confirmation");
+    await desk.locator(".docPreview img").first().waitFor();
+    assert.match(
+      await desk.locator(".docTools [role=status]").innerText(),
+      /\$60\.00/,
+    );
+    assert.equal(
+      await desk.locator(".docTools option[value=Receipt]").count(),
+      0,
+    );
+    await desk.getByRole("button", { name: "‹ Back to stay" }).click();
     await desk.keyboard.press("Escape");
     assert(await desk.evaluate(() => document.body.scrollWidth <= 390));
     await desk.getByRole("button", { name: /^Departures/ }).click();
