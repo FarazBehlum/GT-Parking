@@ -89,9 +89,9 @@ The workshop is where mechanical work takes place. The dashed **Reserved parking
 
 Use **Status** or select a category in **Lot overview** to show only matching spaces on the map and list. Choose **All spaces** to restore all 130 markers. The overview counts always describe the entire lot.
 
-Use **Jump to area** to go directly to a numbered row, the entrance or the office. **Expand map** gives the lot more screen space. Press Escape or use the same control to return.
+Use **Jump to area** to go directly to a numbered row, either entrance or the office. **Expand map** gives the lot more screen space. Press Escape or use the same control to return.
 
-The map follows the lot’s approximate layout, with the entrance beside spaces 113–116 and the office in the lower right. Two rows face the office, with 117–123 nearest the building and 124–130 below, each numbered left to right. Select a space to see who is parked there or start a booking. Use **Fit** for the whole lot or **List** for larger touch targets. Administrators can reposition markers without changing space numbers or rental history.
+The map follows the lot’s approximate layout, with Entrance 1 beside spaces 113–116 and Entrance 2 left of space 105. A wall separates space 112 from spaces 113–116. The office is in the lower right. Two rows face the office, with 117–123 nearest the building and 124–130 below, each numbered left to right. Select a space to see who is parked there or start a booking. Use **Fit** for the whole lot or **List** for larger touch targets. Administrators can reposition markers without changing space numbers or rental history.
 
 | Map status | What it means |
 | --- | --- |

@@ -16,7 +16,7 @@ const zones = [
   [63, 88, "Center right"],
   [89, 104, "Upper right"],
   [105, 112, "Bottom row"],
-  [113, 116, "Entrance"],
+  [113, 116, "Entrance 1"],
   [117, 130, "Office"],
 ] as const;
 
@@ -74,6 +74,15 @@ export function Lot({
   function jump(value: string) {
     if (!value) {
       fit();
+      return;
+    }
+    if (value === "second") {
+      setArea(value);
+      focusAt(
+        Math.min(1.25, (viewport.current!.clientWidth - 24) / (340 * wide)),
+        275 / 1520,
+        1350 / 1480,
+      );
       return;
     }
     const zone = zones[Number(value)];
@@ -167,6 +176,7 @@ export function Lot({
                   {label} · {first}–{last}
                 </option>
               ))}
+              <option value="second">Entrance 2 · Left of 105</option>
             </select>
           )}
           <button onClick={() => L(!list)}>
@@ -232,7 +242,7 @@ export function Lot({
               width="100%"
               height="100%"
               role="img"
-              aria-label="Lot diagram. The reserved parking area is between the mechanical workshop and the office. The office is in the lower right, beside the entrance near spaces 113 to 116. Spaces 117 to 123 form the first row in front of the office, with 124 to 130 below."
+              aria-label="Lot diagram. The reserved parking area is between the mechanical workshop and the office. The office is in the lower right, beside Entrance 1 near spaces 113 to 116. A wall separates space 112 from spaces 113 to 116. Entrance 2 is left of space 105. Spaces 117 to 123 form the first row in front of the office, with 124 to 130 below."
             >
               <defs>
                 <pattern
@@ -253,14 +263,14 @@ export function Lot({
                 fill="#e6ebed"
               />
               <path
-                d="M1070 1470V1120Q1070 1030 970 1030H390Q287 1030 315 890L466 177Q490 68 586 68H836Q903 68 920 179L996 924Q1008 1030 922 1030"
+                d="M235 1470V1120Q235 1030 390 1030 M1070 1470V1120Q1070 1030 970 1030H390Q287 1030 315 890L466 177Q490 68 586 68H836Q903 68 920 179L996 924Q1008 1030 922 1030"
                 fill="none"
                 stroke="#f9fbfc"
                 strokeWidth="82"
               />
 
               <path
-                d="M1070 1470V1120Q1070 1030 970 1030H390Q287 1030 315 890L466 177Q490 68 586 68H836Q903 68 920 179L996 924Q1008 1030 922 1030"
+                d="M235 1470V1120Q235 1030 390 1030 M1070 1470V1120Q1070 1030 970 1030H390Q287 1030 315 890L466 177Q490 68 586 68H836Q903 68 920 179L996 924Q1008 1030 922 1030"
                 fill="none"
                 stroke="#a6b7bf"
                 strokeWidth="3"
@@ -313,23 +323,45 @@ export function Lot({
                   ↔
                 </text>
               </g>
-              <rect
-                x="1016"
-                y="1397"
-                width="240"
-                height="61"
-                rx="7"
-                fill="#163e4a"
-              />
-              <text
-                transform={`translate(1136 1440) scale(${1 / wide} 1)`}
-                textAnchor="middle"
-                fill="#fff"
-                fontWeight="bold"
-                fontSize="33"
-              >
-                ↑ Entrance
-              </text>
+              <g aria-label="Wall between 112 and 113–116">
+                <path d="M870 1459V1216" stroke="#354b58" strokeWidth="20" />
+                <path
+                  d="M870 1459V1216"
+                  stroke="#9cafb8"
+                  strokeWidth="9"
+                  strokeDasharray="27 5"
+                />
+                <text
+                  transform={"translate(870 1197) scale(" + 1 / wide + " 1)"}
+                  fill="#304956"
+                  fontSize="30"
+                  fontWeight="bold"
+                  textAnchor="middle"
+                >
+                  Wall
+                </text>
+              </g>
+              {[1136, 235].map((x, i) => (
+                <g key={x} transform={"translate(" + x + " 1428)"}>
+                  <rect
+                    x="-126"
+                    y="-31"
+                    width="252"
+                    height="61"
+                    rx="7"
+                    fill="#163e4a"
+                  />
+                  <text
+                    transform={"translate(0 11) scale(" + 1 / wide + " 1)"}
+                    textAnchor="middle"
+                    fill="#fff"
+                    fontWeight="bold"
+                    fontSize="32"
+                  >
+                    ↑ Entrance {i + 1}
+                  </text>
+                </g>
+              ))}
             </svg>
             {shown.map((s) => {
               const i = status(s);
@@ -398,9 +430,14 @@ export function Lot({
         )}
         {editing && <p>Select a space to adjust its position.</p>}
         {!list && (
-          <button onClick={() => jump("5")}>
-            <Navigation size={16} /> Find entrance
-          </button>
+          <>
+            <button onClick={() => jump("5")}>
+              <Navigation size={16} /> Find entrance 1
+            </button>
+            <button onClick={() => jump("second")}>
+              <Navigation size={16} /> Find entrance 2
+            </button>
+          </>
         )}
       </aside>
     </div>

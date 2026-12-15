@@ -243,7 +243,22 @@ try {
     );
     await click("Zoom in");
     await click("Zoom in");
-    await click("Find entrance");
+    await click("Find entrance 2");
+    await p.waitForFunction(() => {
+      const rect = (selector) =>
+        document.querySelector(selector).getBoundingClientRect();
+      const gate = rect(".plan svg g:last-child rect"),
+        box = rect(".viewport"),
+        wall = rect(".plan g[aria-label^='Wall'] path");
+      return (
+        gate.left >= box.left &&
+        gate.bottom <= box.bottom &&
+        gate.right < rect(".bay[aria-label^='Space 105 ']").left &&
+        wall.left > rect(".bay[aria-label^='Space 112 ']").right &&
+        wall.right < rect(".bay[aria-label^='Space 113 ']").left
+      );
+    });
+    await click("Find entrance 1");
     await p.waitForTimeout(300);
     assert(
       await p

@@ -79,3 +79,7 @@ Record the employee name, time, previous values and new values with the write. I
 A company is one billing profile. Each space keeps its own confirmation under D-011, invoice, payments and history. A group shares dates, terms and a per-space rate at creation. Staff can later edit each live reservation independently under D-012.
 
 A contact is not automatically an authorized driver. Every company check-in requires current authorization. Approved employees confirm additions and revocations with the company. Revoking a driver preserves previous check-ins and records the change on linked stays under D-013.
+
+## D-015 · Bottom edge of the lot
+
+The operator confirmed a wall between 112 and 113–116 and a second entrance left of 105. The diagram labels the existing entrance beside 113–116 as Entrance 1. The lane path and wall length are approximate. Space numbers and the [office rows](#d-004--office-parking) stay unchanged.
