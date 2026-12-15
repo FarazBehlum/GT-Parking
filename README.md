@@ -48,7 +48,7 @@ Historical entries use the records available before detailed logging. These may 
 
 Every invoice page lists the reservation **Confirmation number** directly below the **Invoice number**. Use the CNF code to look up the stay.
 
-GT Parking’s office number is **(864) 524-8244**. Customer documents and message drafts use this number for callbacks.
+GT Parking’s office number is **(864) 524-8244**. The office email is **gt.businessgroupfl@gmail.com**. Customer documents and message drafts include both contact options.
 
 1. Open **Customers**, select a customer and choose **Invoices & receipts**. You can also open this panel from a saved stay.
 2. Check the parking stay, then preview the invoice, receipt or confirmation. Unpriced stays have a confirmation only. Receipts require a transaction. Cancelled stays are excluded.

@@ -303,6 +303,7 @@ try {
     const body = decodeURIComponent(draftUri.split("body=")[1]);
     assert.match(body, /Receipt RCT-/);
     assert.match(body, /Paid \$31.00/);
+    assert(body.includes("gt.businessgroupfl@gmail.com"));
     assert.doesNotMatch(body, /Internal only/);
     await phone.fill("9545550123,9545550124");
     assert.equal(await sms.getAttribute("href"), null);
@@ -322,6 +323,14 @@ try {
     ).readFile(await (await draft).path(), "utf8");
     assert.match(email, /To: demo@example.com/);
     assert.match(email, /X-Unsent: 1/);
+    const plain = email
+      .split("Content-Transfer-Encoding: base64")[1]
+      .split("--")[0];
+    assert(
+      Buffer.from(plain, "base64")
+        .toString()
+        .includes("gt.businessgroupfl@gmail.com"),
+    );
     assert.match(email, /application\/pdf/);
     const download = p.waitForEvent("download");
     await click("Download PDF");

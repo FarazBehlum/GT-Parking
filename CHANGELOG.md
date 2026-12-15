@@ -2,6 +2,8 @@
 
 ## 2026-12-15
 
+- Added GT Parking’s office email to invoices, receipts, confirmations and email and text drafts.
+
 - Added the gate at Entrance 2, left of 105.
 
 - Marked the gate above spaces 113 and 117 on the Entrance 1 lane.

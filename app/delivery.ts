@@ -43,7 +43,7 @@ export async function emailDraft(to: string, doc: CustomerDocument) {
       " from GT Parking.",
     doc.summary,
     "",
-    "Please call " + doc.phone + " with any questions.",
+    "Questions? Call " + doc.phone + " or email " + doc.officeEmail + ".",
     "",
     "Thank you for choosing GT Parking.",
   ].join("\r\n");

@@ -19,8 +19,10 @@ export type CustomerDocument = {
   title: string;
   number: string;
   phone: string;
+  officeEmail: string;
   summary: string;
 };
+const officeEmail = "gt.businessgroupfl@gmail.com";
 const phone = "(864) 524-8244";
 const ink = "#102e4b",
   muted = "#4a6277",
@@ -195,16 +197,17 @@ export async function createDocument(
     } else {
       text(number, 572, 81, 12, true, teal, true);
     }
-    text("GT Parking  /  Truck & Trailer Parking", 40, 118, 11, true);
+    text("GT Parking  /  Truck & Trailer Parking", 40, 113, 11, true);
     text(
       "3120D NW 16th Terrace, Pompano Beach, FL 33064",
       40,
-      134,
+      128,
       9,
       false,
       muted,
     );
-    text(phone + "   ·   gttruckparking.com", 40, 149, 9, false, muted);
+    text(phone + "   ·   gttruckparking.com", 40, 142, 9, false, muted);
+    text(officeEmail, 40, 156, 9, false, muted);
     text("Issued", 352, 118, 10, false, muted);
     text(issued, 572, 118, 10, true, ink, true);
     text("Terms", 352, 134, 10, false, muted);
@@ -447,5 +450,5 @@ export async function createDocument(
     "GT-Parking-" + number + ".pdf",
     { type: "application/pdf" },
   );
-  return { file, pages, title, number, phone, summary };
+  return { file, pages, title, number, phone, officeEmail, summary };
 }

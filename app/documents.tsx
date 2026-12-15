@@ -45,7 +45,7 @@ function TextDraft({
         ? "Total " + money(stay.price) + " | Paid " + money(paid)
         : "",
       doc.summary,
-      "Questions? " + doc.phone,
+      "Questions? " + doc.phone + " or " + doc.officeEmail,
     ]
       .filter(Boolean)
       .join("\n"),

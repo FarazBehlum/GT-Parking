@@ -91,3 +91,7 @@ The gate sits above 113 and 117 on the map. Show it across the Entrance 1 lane f
 ## D-017 · Entrance 2 gate
 
 The operator confirmed a second gate at Entrance 2. Its position just inside the lane left of 105 is approximate. This supplements D-015 and D-016.
+
+## D-018 · Office email
+
+Use gt.businessgroupfl@gmail.com alongside the office phone from D-008 on customer documents and in message drafts. Staff continue to choose the sending account in their mail app.

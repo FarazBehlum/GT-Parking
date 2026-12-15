@@ -36,4 +36,6 @@
 
 - R-023. Draw the wall separating 112 from 113–116 and show Entrance 2 left of 105. Keep Entrance 1 beside 113–116 and mark the gate above 113 and 117. Show the second gate across the Entrance 2 lane. Provide map shortcuts for both entrances.
 
+- R-024. Include the office email and phone on invoices, receipts, confirmations and customer email and text drafts. Keep customer recipient fields separate.
+
 [Setup](../README.md)
