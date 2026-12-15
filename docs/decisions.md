@@ -33,3 +33,9 @@ On December 15 we extended this rule to the scheduled form. Treat a blank time o
 ## D-006 · Front desk
 
 Use the lot's Eastern calendar day. Keep unclaimed reservations visible across midnight as late arrivals until staff act. At the expected departure time, move a parked truck from Departures to Overdue without releasing its space. An open-ended stay has no deadline. Keep it in Stays until staff agree on a departure or check it out.
+
+## D-007 · Daily and monthly pricing
+
+Bill each started 24-hour period using elapsed time. Keep the original rate and quoted start for extensions. Earlier stays keep their agreed totals without inferred rates. Monthly prices cover a single negotiated charge. Pending walk-ins without departure use elapsed time through pricing.
+
+Staff choose a rate before taking payment. A partial payment leaves that total unchanged. Confirm how staff should handle a customer switching payment methods after the quote or splitting a payment across methods.
