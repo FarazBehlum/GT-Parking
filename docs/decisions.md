@@ -87,3 +87,7 @@ The operator confirmed a wall between 112 and 113–116 and a second entrance le
 ## D-016 · Entrance 1 gate
 
 The gate sits above 113 and 117 on the map. Show it across the Entrance 1 lane from the wall toward the office, supplementing D-015. Its width is approximate.
+
+## D-017 · Entrance 2 gate
+
+The operator confirmed a second gate at Entrance 2. Its position just inside the lane left of 105 is approximate. This supplements D-015 and D-016.

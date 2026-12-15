@@ -34,6 +34,6 @@
 - R-021. Require an authorized company driver for each check-in, including walk-ins. Any approved employee may add or revoke authorization after confirming with the company.
 - R-022. Reserve multiple available spaces together for one company. Issue a separate confirmation per space and save none if any space conflicts.
 
-- R-023. Draw the wall separating 112 from 113–116 and show Entrance 2 left of 105. Keep Entrance 1 beside 113–116 and mark the gate above 113 and 117. Provide map shortcuts for both entrances.
+- R-023. Draw the wall separating 112 from 113–116 and show Entrance 2 left of 105. Keep Entrance 1 beside 113–116 and mark the gate above 113 and 117. Show the second gate across the Entrance 2 lane. Provide map shortcuts for both entrances.
 
 [Setup](../README.md)

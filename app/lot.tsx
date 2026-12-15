@@ -242,7 +242,7 @@ export function Lot({
               width="100%"
               height="100%"
               role="img"
-              aria-label="Lot diagram. The reserved parking area is between the mechanical workshop and the office. The office is in the lower right, beside Entrance 1 near spaces 113 to 116. A gate crosses the Entrance 1 lane above spaces 113 and 117. A wall separates space 112 from spaces 113 to 116. Entrance 2 is left of space 105. Spaces 117 to 123 form the first row in front of the office, with 124 to 130 below."
+              aria-label="Lot diagram. The reserved parking area is between the mechanical workshop and the office. The office is in the lower right, beside Entrance 1 near spaces 113 to 116. A gate crosses the Entrance 1 lane above spaces 113 and 117. A wall separates space 112 from spaces 113 to 116. Entrance 2 has a gate left of space 105. Spaces 117 to 123 form the first row in front of the office, with 124 to 130 below."
             >
               <defs>
                 <pattern
@@ -341,36 +341,59 @@ export function Lot({
                   Wall
                 </text>
               </g>
-              <g aria-label="Gate above spaces 113 and 117">
-                <rect
-                  x="870"
-                  y="1207"
-                  width="290"
-                  height="18"
-                  rx="3"
-                  fill="#354b58"
-                />
-                <path
-                  d="M880 1216H1150"
-                  stroke="#fff"
-                  strokeWidth="10"
-                  strokeDasharray="17 10"
-                />
-                <path
-                  d="M870 1201V1231 M1160 1201V1231"
-                  stroke="#354b58"
-                  strokeWidth="19"
-                />
-                <text
-                  transform={"translate(1040 1192) scale(" + 1 / wide + " 1)"}
-                  fill="#304956"
-                  fontSize="30"
-                  fontWeight="bold"
-                  textAnchor="middle"
+              {[
+                {
+                  label: "Gate above spaces 113 and 117",
+                  x: 870,
+                  y: 1216,
+                  width: 290,
+                  caption: 170,
+                },
+                {
+                  label: "Gate at Entrance 2",
+                  x: 151,
+                  y: 1344,
+                  width: 168,
+                  caption: 84,
+                },
+              ].map(({ label, x, y, width, caption }) => (
+                <g
+                  key={label}
+                  aria-label={label}
+                  transform={"translate(" + x + " " + y + ")"}
                 >
-                  Gate
-                </text>
-              </g>
+                  <rect
+                    x="0"
+                    y="-9"
+                    width={width}
+                    height="18"
+                    rx="3"
+                    fill="#354b58"
+                  />
+                  <path
+                    d={"M10 0H" + (width - 10)}
+                    stroke="#fff"
+                    strokeWidth="10"
+                    strokeDasharray="17 10"
+                  />
+                  <path
+                    d={"M0 -15V15 M" + width + " -15V15"}
+                    stroke="#354b58"
+                    strokeWidth="19"
+                  />
+                  <text
+                    transform={
+                      "translate(" + caption + " -24) scale(" + 1 / wide + " 1)"
+                    }
+                    fill="#304956"
+                    fontSize="30"
+                    fontWeight="bold"
+                    textAnchor="middle"
+                  >
+                    Gate
+                  </text>
+                </g>
+              ))}
               {[1136, 235].map((x, i) => (
                 <g key={x} transform={"translate(" + x + " 1428)"}>
                   <rect

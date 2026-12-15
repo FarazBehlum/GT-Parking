@@ -249,9 +249,13 @@ try {
         document.querySelector(selector).getBoundingClientRect();
       const gate = rect(".plan svg g:last-child rect"),
         box = rect(".viewport"),
+        secondGate = rect(".plan g[aria-label='Gate at Entrance 2'] rect"),
         barrier = rect(".plan g[aria-label^='Gate'] rect"),
         wall = rect(".plan g[aria-label^='Wall'] path");
       return (
+        secondGate.bottom < gate.top &&
+        secondGate.left >= gate.left &&
+        secondGate.right <= gate.right &&
         gate.left >= box.left &&
         gate.bottom <= box.bottom &&
         gate.right < rect(".bay[aria-label^='Space 105 ']").left &&

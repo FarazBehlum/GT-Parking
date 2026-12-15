@@ -2,6 +2,8 @@
 
 ## 2026-12-15
 
+- Added the gate at Entrance 2, left of 105.
+
 - Marked the gate above spaces 113 and 117 on the Entrance 1 lane.
 
 - Drew the wall between 112 and 113–116, added Entrance 2 left of 105 and added shortcuts for both entrances.
