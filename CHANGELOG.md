@@ -2,6 +2,8 @@
 
 ## 2026-12-15
 
+- Added manual no-shows with retained payments, waiting requests, duplicate warnings, shift notes and recent staff activity. Apply the [front desk migration](supabase/migrations/20261215210352_front_desk.sql) before hosted use.
+
 - Expanded the desktop lot diagram into the side margins and enlarged map labels.
 
 - Straightened the Entrance 2 lane, tightened map spacing and restored status symbols on spaces 105–112.

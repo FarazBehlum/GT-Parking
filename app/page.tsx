@@ -1,4 +1,6 @@
 "use client";
+import { DeskTools, DuplicateWarning } from "./desk";
+import type { DeskItem } from "./model";
 import {
   Directory,
   AccountSummary,
@@ -395,6 +397,9 @@ const icons = [
 ];
 
 function FrontDesk({
+  q,
+  reload,
+  request,
   d,
   show,
   book,
@@ -403,6 +408,9 @@ function FrontDesk({
   d: Data;
   show: (r: Rental) => void;
   book: () => void;
+  q: string;
+  reload: () => Promise<void>;
+  request: (item: DeskItem) => void;
   filter: (r: Rental) => boolean;
 }) {
   const [queue, setQueue] = useState(0);
@@ -436,7 +444,7 @@ function FrontDesk({
     },
   ];
   const eventTime = (r: Rental) => (queue === 0 ? r.arrival : r.departure);
-  const current = queues[queue];
+  const current = queues[queue] || queues[0];
   const items = current.items
     .filter(filter)
     .sort((a, b) => Date.parse(eventTime(a)) - Date.parse(eventTime(b)));
@@ -468,57 +476,91 @@ function FrontDesk({
             <b>{items.filter(filter).length}</b>
           </button>
         ))}
-      </div>
-      <div role="status">
-        {!items.length && (
-          <p>{current.items.length ? "No matching stays." : current.empty}</p>
-        )}
-      </div>
-      {items.map((r) => {
-        const truck = vehicle(r.vehicle);
-        const late = queue === 2 || (queue === 0 && day(r.arrival) < today);
-        const due = balance(r);
-        return (
-          <button className="deskRow" key={r.id} onClick={() => show(r)}>
-            <strong>{r.space ? "#" + r.space : "Unassigned"}</strong>
-            <span>
-              {customer(r.customer).name}
-              <small>{confirmationNumber(r.id)}</small>
-              <small>
-                {[
-                  truck?.plate,
-                  truck?.unit && "Unit " + truck.unit,
-                  truck?.trailer && "Trailer " + truck.trailer,
-                ]
-                  .filter(Boolean)
-                  .join(" · ") || "Vehicle pending"}
-              </small>
-            </span>
-            <span className={late ? "deskLate" : ""}>
-              {queue === 0
-                ? late
-                  ? "Late arrival"
-                  : "Expected arrival"
-                : late
-                  ? "Overdue"
-                  : "Due out"}
-              <small>
-                {calendarDate(queue === 0 ? day(r.arrival) : outDate(r))}
-              </small>
-            </span>
-            <span>
-              {r.price == null
-                ? "Price pending"
-                : due < 0
-                  ? money(-due) + " credit"
-                  : due
-                    ? money(due) + " due"
-                    : "Paid"}
-            </span>
-            <ChevronRight aria-hidden size={17} />
+        {["Waiting list", "Shift notes", "Activity"].map((name, i) => (
+          <button
+            key={name}
+            aria-pressed={queue === i + 3}
+            onClick={() => setQueue(i + 3)}
+          >
+            {name}
+            {i < 2 && (
+              <b>
+                {
+                  d.desk.filter(
+                    (x) => x.kind === (i === 0 ? "wait" : "handover"),
+                  ).length
+                }
+              </b>
+            )}
           </button>
-        );
-      })}
+        ))}
+      </div>
+      {queue >= 3 ? (
+        <DeskTools
+          key={queue}
+          q={q}
+          d={d}
+          reload={reload}
+          show={show}
+          tab={queue}
+          book={request}
+        />
+      ) : (
+        <>
+          <div role="status">
+            {!items.length && (
+              <p>
+                {current.items.length ? "No matching stays." : current.empty}
+              </p>
+            )}
+          </div>
+          {items.map((r) => {
+            const truck = vehicle(r.vehicle);
+            const late = queue === 2 || (queue === 0 && day(r.arrival) < today);
+            const due = balance(r);
+            return (
+              <button className="deskRow" key={r.id} onClick={() => show(r)}>
+                <strong>{r.space ? "#" + r.space : "Unassigned"}</strong>
+                <span>
+                  {customer(r.customer).name}
+                  <small>{confirmationNumber(r.id)}</small>
+                  <small>
+                    {[
+                      truck?.plate,
+                      truck?.unit && "Unit " + truck.unit,
+                      truck?.trailer && "Trailer " + truck.trailer,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ") || "Vehicle pending"}
+                  </small>
+                </span>
+                <span className={late ? "deskLate" : ""}>
+                  {queue === 0
+                    ? late
+                      ? "Late arrival"
+                      : "Expected arrival"
+                    : late
+                      ? "Overdue"
+                      : "Due out"}
+                  <small>
+                    {calendarDate(queue === 0 ? day(r.arrival) : outDate(r))}
+                  </small>
+                </span>
+                <span>
+                  {r.price == null
+                    ? "Price pending"
+                    : due < 0
+                      ? money(-due) + " credit"
+                      : due
+                        ? money(due) + " due"
+                        : "Paid"}
+                </span>
+                <ChevronRight aria-hidden size={17} />
+              </button>
+            );
+          })}
+        </>
+      )}
     </section>
   );
 }
@@ -529,6 +571,7 @@ const names: Record<string, string> = {
   checkin: "Check in",
   checkout: "Check out",
   cancel: "Cancel reservation",
+  noShow: "Mark no-show",
   reschedule: "Edit dates",
   details: "Edit reservation",
   editProfile: "Edit profile",
@@ -618,6 +661,9 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
   const [contactId, setContactId] = useState(0),
     [newCompany, setNewCompany] = useState(false),
     [bookFor, setBookFor] = useState(0);
+  const [noShowRevision, setNoShowRevision] = useState("");
+  const [waiting, setWaiting] = useState<DeskItem>(),
+    [input, setInput] = useState<Record<string, string>>({});
   const [requested, setRequested] = useState<BookingWindow>();
   const [page, P] = useState(0),
     [op, O] = useState(""),
@@ -641,6 +687,8 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
     c = customer(cid);
   const staff = (id: string) => d.employees.find((e) => e.id === id)?.name;
   function open(action: string) {
+    if (action === "noShow") setNoShowRevision(r?.revision || "");
+    setInput({});
     setNewCompany(false);
     E("");
     O(action);
@@ -751,6 +799,7 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
           "move",
           "checkin",
           "checkout",
+          "noShow",
           "cancel",
           "reschedule",
           "details",
@@ -782,10 +831,20 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
         if (!fits(Number(p.space || space), start, end, id, immediate))
           throw Error("This space is already assigned for that time.");
       }
+      if (booking && waiting && page === 7) {
+        if (!d.desk.some((item) => item.id === waiting.id))
+          throw Error(
+            "This request was handled. Close this form and unlink the request.",
+          );
+        p.waitId = waiting.id;
+      }
       const result = await call(op, p);
       await reload();
       if (op === "details") C(Number(p.customer));
-      if (booking) setBookFor(0);
+      if (booking) {
+        setBookFor(0);
+        setWaiting(undefined);
+      }
       if (
         [
           "editProfile",
@@ -809,7 +868,13 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
       E((e as Error).message);
       if (
         booking ||
-        ["reschedule", "details", "editProfile", "editVehicle"].includes(op)
+        [
+          "noShow",
+          "reschedule",
+          "details",
+          "editProfile",
+          "editVehicle",
+        ].includes(op)
       )
         await reload();
     } finally {
@@ -840,7 +905,7 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
           <span>
             {customer(a.customer).name}
             <small>
-              {confirmationNumber(a.id)} · {a.state} ·{" "}
+              {confirmationNumber(a.id)} · {a.no_show ? "no-show" : a.state} ·{" "}
               {vehicle(a.vehicle)?.plate} <br /> Arrival{" "}
               {calendarDate(day(a.checked_in || a.arrival))}
               <br /> Expected out {calendarDate(outDate(a))}
@@ -964,6 +1029,7 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
                 aria-current={i === page ? "page" : undefined}
                 className={i === page ? "chosen" : ""}
                 onClick={() => {
+                  setWaiting(undefined);
                   setBookFor(0);
                   P(i);
                   Q("");
@@ -1003,6 +1069,14 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
           </section>
         ) : page === 8 ? (
           <FrontDesk
+            q={q}
+            reload={reload}
+            request={(item) => {
+              setWaiting(item);
+              setBookFor(0);
+              Q("");
+              P(7);
+            }}
             d={d}
             show={show}
             book={() => {
@@ -1067,7 +1141,34 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
                     </button>
                   </section>
                 )}
-                <Availability d={d} refresh={reload} reserve={choose} />
+                {waiting && (
+                  <section>
+                    Waiting request #{waiting.id} · <b>{waiting.name}</b> ·{" "}
+                    {waiting.phone} {waiting.plate} ·{" "}
+                    {calendarDate(waiting.arrival)} –{" "}
+                    {calendarDate(waiting.departure)}{" "}
+                    <button onClick={() => setWaiting(undefined)}>
+                      Unlink request
+                    </button>
+                  </section>
+                )}
+                <Availability
+                  key={waiting?.id || 0}
+                  initial={
+                    waiting && waiting.departure >= day(new Date())
+                      ? {
+                          arrival:
+                            waiting.arrival < day(new Date())
+                              ? day(new Date())
+                              : waiting.arrival,
+                          departure: waiting.departure,
+                        }
+                      : undefined
+                  }
+                  d={d}
+                  refresh={reload}
+                  reserve={choose}
+                />
               </>
             )}
             {page === 9 && (
@@ -1412,6 +1513,7 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
                   <button
                     className="primary"
                     onClick={() => {
+                      setWaiting(undefined);
                       setBookFor(cid);
                       P(7);
                       Q("");
@@ -1471,7 +1573,7 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
                   </strong>
                 </p>
                 <b>
-                  Space {r.space} · {r.state}
+                  Space {r.space} · {r.no_show ? "No-show" : r.state}
                 </b>
                 <p>
                   <button onClick={() => person(r.customer)}>
@@ -1526,7 +1628,9 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
                   <br />
                   <b>
                     {r.state === "cancelled"
-                      ? "Review retained payments"
+                      ? paid(r)
+                        ? "Review retained payments"
+                        : "No balance due"
                       : r.price == null
                         ? "Price pending"
                         : "Balance " + money(balance(r))}
@@ -1546,6 +1650,7 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
                   <>
                     {btn("checkin")}
                     {btn("cancel")}
+                    {day(r.arrival) <= day(new Date()) && btn("noShow")}
                   </>
                 )}
                 {live.includes(r) && (
@@ -1571,7 +1676,13 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
             {names[op] && op !== "reschedule" && (
               <form
                 onSubmit={save}
-                onChange={() => {
+                onChange={(e) => {
+                  if (booking || op === "customer" || op === "vehicle")
+                    setInput(
+                      Object.fromEntries(
+                        new FormData(e.currentTarget),
+                      ) as Record<string, string>,
+                    );
                   if (err) E("");
                 }}
               >
@@ -1607,8 +1718,20 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
                   op === "customer" ||
                   op === "contact") && (
                   <>
-                    {field("name", "Name", true)}
-                    {field("phone", "Phone")}
+                    {field(
+                      "name",
+                      "Name",
+                      true,
+                      "text",
+                      booking ? waiting?.name : undefined,
+                    )}
+                    {field(
+                      "phone",
+                      "Phone",
+                      false,
+                      "tel",
+                      booking ? waiting?.phone : undefined,
+                    )}
                     {field("email", "Email", false, "email")}
                     {op !== "contact" && (
                       <>
@@ -1670,7 +1793,13 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
                     {op === "vehicle" && (
                       <small>Enter at least one vehicle identifier.</small>
                     )}
-                    {field("plate", "Truck plate")}
+                    {field(
+                      "plate",
+                      "Truck plate",
+                      false,
+                      "text",
+                      booking ? waiting?.plate : undefined,
+                    )}
                     {field("trailer", "Trailer plate")}
                     {field("unit", "Unit")}
                     {field("vehicleNotes", "Vehicle notes")}
@@ -1717,8 +1846,9 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
                     {money(balance(r))} stays on the record.
                   </p>
                 )}
-                {["block", "cancel", "refund", "correction"].includes(op) &&
-                  field("reason", "Reason", true)}
+                {["block", "cancel", "noShow", "refund", "correction"].includes(
+                  op,
+                ) && field("reason", "Reason", true)}
                 {["expense", "payment", "refund", "correction"].includes(op) &&
                   field(
                     "amount",
@@ -1809,6 +1939,71 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
                       </label>
                     ))}
                   </>
+                )}
+                {op === "noShow" && r && (
+                  <>
+                    <input
+                      type="hidden"
+                      name="revision"
+                      value={noShowRevision}
+                    />
+                    <p>
+                      Release space {r.space} for {customer(r.customer).name} ·{" "}
+                      {confirmationNumber(r.id)}. The reservation history stays
+                      on file.{" "}
+                      {paid(r) > 0 && (
+                        <strong>
+                          {money(paid(r))} remains recorded. No automatic
+                          refund.
+                        </strong>
+                      )}
+                    </p>
+                  </>
+                )}
+                {booking && waiting && (
+                  <p>
+                    Saving this booking closes waiting request #{waiting.id} for{" "}
+                    {waiting.name}.
+                  </p>
+                )}
+                {(booking || op === "customer" || op === "vehicle") && (
+                  <DuplicateWarning
+                    d={d}
+                    phone={
+                      !cid
+                        ? (input.phone ??
+                          (booking ? waiting?.phone : undefined))
+                        : undefined
+                    }
+                    plate={
+                      !vid
+                        ? (input.plate ??
+                          (booking ? waiting?.plate : undefined))
+                        : undefined
+                    }
+                    account={booking ? cid : 0}
+                    vehicle={booking ? vid : 0}
+                    waitId={waiting?.id}
+                    arrival={
+                      booking
+                        ? (input.arrival ?? requested?.arrival ?? undefined)
+                        : undefined
+                    }
+                    departure={
+                      booking
+                        ? (input.departure ?? requested?.departure)
+                        : undefined
+                    }
+                    select={
+                      booking
+                        ? (account, truck) => {
+                            C(account);
+                            V(truck);
+                            setNewCompany(false);
+                          }
+                        : undefined
+                    }
+                  />
                 )}
                 {err && <p role="alert">{err}</p>}
                 <button disabled={busy} className="primary">

@@ -23,13 +23,26 @@ type Entry = {
   reason?: string;
   legacy: boolean;
 };
-const actions: Record<string, string> = {
+export const actions: Record<string, string> = {
   reserve: "Reservation created",
   walk: "Walk-in checked in",
   move: "Space changed",
   checkin: "Checked in",
   checkout: "Checked out",
   cancel: "Reservation cancelled",
+  noShow: "Marked no-show",
+  wait: "Waiting request added",
+  closeWait: "Waiting request removed",
+  handover: "Shift note added",
+  completeNote: "Shift note completed",
+  customer: "Customer added",
+  vehicle: "Vehicle added",
+  contact: "Contact added",
+  block: "Space blocked",
+  unblock: "Space reopened",
+  employee: "Employee access updated",
+  layout: "Map updated",
+  expense: "Expense recorded",
   extend: "Stay extended",
   reschedule: "Dates edited",
   details: "Reservation edited",
@@ -73,6 +86,7 @@ const timestamp = (s: string) =>
 function display(row: Snapshot | undefined, key: string, d: Data) {
   if (key === "departure" && row?.departure_date)
     return calendarDate(String(row.departure_date));
+  if (key === "state" && row?.no_show) return "No-show";
   const value = row?.[key];
   if (value == null || value === "") return "";
   const text = String(value);

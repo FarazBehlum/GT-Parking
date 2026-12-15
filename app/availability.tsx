@@ -12,18 +12,20 @@ import {
 
 export function Availability({
   d,
+  initial,
   refresh,
   reserve,
 }: {
   d: Data;
+  initial?: BookingWindow;
   refresh: () => Promise<void>;
   reserve: (space: number, dates: BookingWindow) => void;
 }) {
-  const [dates, setDates] = useState<BookingWindow>();
+  const [dates, setDates] = useState<BookingWindow | undefined>(initial);
   const [error, setError] = useState("");
   const [checking, setChecking] = useState(false);
   const [nowMode, setNowMode] = useState(false);
-  const [until, setUntil] = useState("");
+  const [until, setUntil] = useState(initial?.departure || "");
   function reset() {
     setDates(undefined);
     setError("");
@@ -108,6 +110,7 @@ export function Availability({
                 Arrival date
                 <input
                   name="arrival"
+                  defaultValue={initial?.arrival || ""}
                   type="date"
                   required
                   disabled={checking}

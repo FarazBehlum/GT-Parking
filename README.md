@@ -64,6 +64,13 @@ Invoices, confirmations and receipts show parking and payment due dates without 
 
 Open **Front desk** to work through the day in Eastern time. Search by confirmation number, space, name, phone or plate. Select a row to open the stay for check-in, payment, extension or checkout.
 
+- **Arrivals** lets staff mark a reservation as a no-show from its arrival date onward. Enter a reason and confirm the release. The space becomes available for the released dates. Recorded payments stay on file and no automatic refund occurs. Look up the original confirmation for payment details and the change log.
+- **Waiting list** holds requests in the order received. Enter a name, phone and requested dates, with an optional truck plate and notes. Choose **Check availability** to carry the request into booking. Review dates and customer matches first. A request holds no space and closes only on a successful booking or manual removal.
+- **Shift notes** keeps internal handover notes open until a teammate confirms completion. Keep sensitive details out of shared notes.
+- **Activity** shows the latest 75 employee actions with Eastern timestamps. Select a confirmation to open the stay.
+
+Duplicate warnings flag matching phones, truck plates, waiting requests and overlapping stays. Review matches before saving. The booking form can reuse an existing customer or vehicle. Multiple trucks from one company remain possible.
+
 - **Arrivals** shows reservations due today and flags earlier arrivals still awaiting check-in.
 - **Departures** shows parked trucks due out today.
 - **Overdue** shows trucks still parked after their departure date. They keep their spaces until checkout. Open-ended stays remain under **Stays**.
@@ -123,7 +130,7 @@ The app uses Next.js, React and TypeScript. Supabase provides PostgreSQL and emp
 
 ## Local demo
 
-Run `node tests/accounts.mjs` on a fresh fictional demo to check company setup, multi-space reservations and mobile check-in. Run `node tests/calendar.mjs` against the fictional demo to exercise range selection, editing, profile corrections and reservation history. It cancels the test booking at the end.
+Run `node tests/desk.mjs` on the fictional demo to exercise handover notes, duplicate warnings, booking from a waiting request, no-show history and activity. Run `node tests/accounts.mjs` on a fresh fictional demo to check company setup, multi-space reservations and mobile check-in. Run `node tests/calendar.mjs` against the fictional demo to exercise range selection, editing, profile corrections and reservation history. It cancels the test booking at the end.
 
 Use Node 24, npm and a fresh checkout. Run `npm ci` then `npm test`. Copy .env.example to .env.local and set NEXT_PUBLIC_DEMO=true with both Supabase values empty. Run `npm run dev -- -H 127.0.0.1 -p 3001` and open http://127.0.0.1:3001. Run `node tests/phone.mjs` with Edge installed on a fresh demo. Run `node tests/concurrency.mjs` to race two browser sessions for one space and check both display the same reservation within the refresh window. These tests use one fictional operator and an embedded database. Repeat with separate staff accounts against staging before rollout.
 
@@ -131,7 +138,7 @@ The demo bypasses sign-in only in development and uses an in-memory PGlite datab
 
 ## Supabase setup
 
-1. Create an isolated Supabase project. Disable public signups. Apply [the initial migration](supabase/migrations/202612140001_lot.sql), [the office rows migration](supabase/migrations/20261214223631_office_rows.sql), [stay pricing](supabase/migrations/20261215071844_stay_pricing.sql), [date-only stays](supabase/migrations/20261215144951_date_only_stays.sql), [date editing](supabase/migrations/20261215151234_edit_stay_dates.sql), [reservation details and history](supabase/migrations/20261215154153_reservation_details.sql) and [company accounts](supabase/migrations/20261215160133_customer_accounts.sql) in order. Skip migrations already applied. Never run demo SQL there.
+1. Create an isolated Supabase project. Disable public signups. Apply [the initial migration](supabase/migrations/202612140001_lot.sql), [the office rows migration](supabase/migrations/20261214223631_office_rows.sql), [stay pricing](supabase/migrations/20261215071844_stay_pricing.sql), [date-only stays](supabase/migrations/20261215144951_date_only_stays.sql), [date editing](supabase/migrations/20261215151234_edit_stay_dates.sql), [reservation details and history](supabase/migrations/20261215154153_reservation_details.sql), [company accounts](supabase/migrations/20261215160133_customer_accounts.sql) and [front desk](supabase/migrations/20261215210352_front_desk.sql) in order. Skip migrations already applied. Never run demo SQL there.
 2. Create an employee in Supabase Auth. Substitute that user's UUID and name in the bootstrap statement below and run in the SQL editor.
 3. Set NEXT_PUBLIC_DEMO=false, NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY in .env.local or the deployment environment. Keep service keys out of the app. Run `npm run build` and `npm start`.
 4. Sign in as the administrator. Invite other users via Supabase Auth and grant access by UUID in Settings. Verify staff cannot edit the layout, correct receipts or change employee roles. Test two concurrent booking attempts in staging before going live.

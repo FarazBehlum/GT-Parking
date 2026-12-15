@@ -28,6 +28,7 @@ export type Space = {
   blocked: string;
 };
 export type Rental = {
+  no_show?: boolean;
   driver?: number;
   group_id?: number;
   revision: string;
@@ -70,7 +71,29 @@ export type Payment = {
   kind: string;
   original: number;
 };
+export type DeskItem = {
+  id: number;
+  kind: "wait" | "handover";
+  employee: string;
+  created: string;
+  name: string;
+  phone: string;
+  plate: string;
+  arrival: string;
+  departure: string;
+  note: string;
+};
 export type Data = {
+  desk: DeskItem[];
+  activity: {
+    id: number;
+    action: string;
+    actor: string;
+    created: string;
+    rental: number | null;
+    space: string | null;
+    record: number | null;
+  }[];
   me: string;
   employees: { id: string; name: string; role: string }[];
   spaces: Space[];

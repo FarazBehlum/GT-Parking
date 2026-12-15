@@ -1,3 +1,4 @@
+import { DuplicateWarning } from "./desk";
 import { useState } from "react";
 import {
   call,
@@ -232,6 +233,12 @@ export function GroupBooking({
                 <option value="departure">On departure</option>
               </select>
             </label>
+            <DuplicateWarning
+              d={d}
+              account={company.id}
+              arrival={arrival}
+              departure={departure}
+            />
             <label>
               Notes for all stays
               <textarea name="notes" />

@@ -11,6 +11,7 @@ for (const f of [
   "demo/seed.sql",
   "supabase/migrations/20261215154153_reservation_details.sql",
   "supabase/migrations/20261215160133_customer_accounts.sql",
+  "supabase/migrations/20261215210352_front_desk.sql",
 ])
   await db.exec(readFileSync(f, "utf8"));
 const call = async (op, p = {}) =>
@@ -464,7 +465,84 @@ await call("checkin", {
   confirmed: "on",
   driverName: "Second Driver",
 });
+const request = {
+  name: "Standby Demo",
+  phone: "555-0101",
+  arrivalDate: today,
+  departureDate: today,
+};
+await assert.rejects(call("wait", { ...request, phone: "" }), /phone/);
+await assert.rejects(call("handover", { note: " " }), /shift note/);
+const noteId = (await call("handover", { note: "Check the board" })).record;
+const waitId = (await call("wait", request)).record;
+const board = await read();
+assert(board.desk.some((x) => x.id === noteId && x.note === "Check the board"));
+assert(board.desk.some((x) => x.id === waitId));
+assert.equal(board.activity[0].action, "wait");
+assert(!JSON.stringify(board.activity).includes("Check the board"));
+const [free, spare] = board.spaces.filter(
+  (s) =>
+    !s.blocked &&
+    !board.rentals.some(
+      (r) => r.space === s.id && ["active", "reserved"].includes(r.state),
+    ),
+);
+const pending = {
+  ...request,
+  terms: "advance",
+  price: 30,
+  ratePlan: "standard",
+  waitId,
+  space: free.id,
+};
+await assert.rejects(call("reserve", { ...pending, space: 10 }), /unavailable/);
+assert((await read()).desk.some((x) => x.id === waitId));
+const fromWait = await call("reserve", pending);
+assert(!(await read()).desk.some((x) => x.id === waitId));
+await assert.rejects(
+  call("reserve", { ...pending, space: spare.id }),
+  /already been handled/,
+);
+const future = await call("reserve", {
+  ...pending,
+  waitId: undefined,
+  space: spare.id,
+  arrivalDate: "2040-01-01",
+  departureDate: "2040-01-01",
+});
+const mark = async (rental, reason = "Did not arrive") =>
+  call("noShow", { rental, reason, revision: (await saved(rental)).revision });
+await assert.rejects(mark(future.rental), /arrival date/);
+await assert.rejects(mark(fromWait.rental, ""), /reason/);
+await assert.rejects(
+  call("noShow", {
+    rental: fromWait.rental,
+    reason: "Test",
+    revision: "stale",
+  }),
+  /changed/,
+);
+await call("payment", { rental: fromWait.rental, amount: 30, method: "Cash" });
+await mark(fromWait.rental);
+const missed = await saved(fromWait.rental);
+assert.equal(missed.no_show, true);
+assert.equal(missed.state, "cancelled");
+assert.equal(
+  (await read()).payments.find((x) => x.rental === missed.id).amount,
+  30,
+);
+assert.equal((await history(missed.id))[0].reason, "Did not arrive");
+await call("reserve", { ...pending, waitId: undefined });
+await call("completeNote", { item: noteId });
+await assert.rejects(call("completeNote", { item: noteId }), /already/);
+const removed = (await call("wait", request)).record;
+await call("closeWait", { item: removed });
+assert.equal((await read()).desk.length, 0);
 await db.exec("update employees set role='disabled' where id=auth.uid()");
 await assert.rejects(history(before.id), /Employee access required/);
+await assert.rejects(
+  call("handover", { note: "Forbidden" }),
+  /Employee access/,
+);
 console.log("Database checks passed");
 await db.close();

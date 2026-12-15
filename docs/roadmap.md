@@ -8,11 +8,12 @@ The [calendar](../README.md#calendar), [reservation editor](../README.md#changin
 
 [Company accounts](../README.md#company-accounts) support authorized drivers, group reservations, billing addresses and history across vehicles.
 
+[Front desk](../README.md#front-desk) includes manual no-shows, a waiting list, duplicate warnings, shift handover and recent activity.
+
 ## Other ideas for review
 
 | Area | Proposed changes |
 | --- | --- |
-| Front desk | Add no-show handling, a waiting list, duplicate warnings and a view of recent staff activity. |
 | Monthly parking | Track contracts, renewals, next payment dates, balances and invoices for negotiated rates. |
 | Payments | Show charges, deposits, payments, credits and adjustments in a stay folio. Reconcile cash, Zelle and Square at shift close. |
 | Lot inspections | Compare trucks on site with recorded occupancy and flag discrepancies for review. |

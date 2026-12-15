@@ -103,3 +103,11 @@ The straight approach from Entrance 2 replaces the curved approach in D-015. Red
 ## D-020 · Desktop map width
 
 Replace the narrow width cap from D-019 with a responsive desktop fit. Keep the straight lane and compact rows. Limit stretching on ultrawide screens, preserve label proportions and show the office status symbols beside space numbers when there is room.
+
+## D-021 · No-shows
+
+The operator chose manual release on or after the arrival date in Pompano Beach, even for prepaid reservations. Require a reason. Record the no-show as a distinct outcome on a cancelled stay so it cannot block inventory or accrue new charges. Retain all payment records and the confirmation. Refunds remain a separate action.
+
+## D-022 · Waiting list and handover
+
+Waiting requests do not hold inventory. The staff member selects an available space and verifies customer details. Closing the request and creating the stay share one transaction. Match warnings are advisory because companies can book multiple vehicles. Shift notes are shared among approved employees until marked done. The latest 75 actions provide a quick overview alongside the detailed per-stay history in D-013.

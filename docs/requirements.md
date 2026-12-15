@@ -42,4 +42,9 @@
 
 - R-026. Use the available desktop map width for larger markers and labels. Fit all 130 spaces without scrolling at 1920 × 945. Keep phone zoom and list access.
 
+- R-027. Allow manual no-shows from the Eastern arrival date onward. Require a reason, release inventory, retain payments and record the employee and time.
+- R-028. Queue waiting requests without allocating a space. Transfer details to Availability. Prevent two bookings from consuming one request.
+- R-029. Warn staff about duplicate phone numbers, truck plates and overlapping reservations. Offer reuse in the individual booking form.
+- R-030. Show staff a recent activity list and shared handover notes with author, time and explicit completion.
+
 [Setup](../README.md)
