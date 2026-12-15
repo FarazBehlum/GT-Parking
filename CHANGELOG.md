@@ -38,3 +38,5 @@
 - Traced the approximate seven groups in the supplied sketch, including the entrance and building gap.
 - Added a read-only CSV review and documented the [migration mapping](docs/import.md).
 - Created the [knowledge base](README.md) and [maintenance decision](docs/decisions.md).
+- Removed clock inputs for parking stays and availability. New bookings use date-based pricing and hold the space through the departure date. Customer documents display parking dates only.
+
