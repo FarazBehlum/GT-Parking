@@ -59,19 +59,16 @@ try {
       formatInTimeZone(
         new Date(Date.now() + hours * 3600000),
         "America/New_York",
-        "yyyy-MM-dd'T'HH:mm",
+        "yyyy-MM-dd",
       );
     await click("Today");
     await p.locator(".dateResults").waitFor();
     const until = p.locator(".availability [name=departure]");
-    const midnight = await until.inputValue();
-    assert.match(midnight, /T00:00$/);
+    const today = await until.inputValue();
+    assert.equal(today, dateAt(0));
     await click("Check in space 2");
     assert.equal(await dialog.locator("[name=arrival]").count(), 0);
-    assert.equal(
-      await dialog.locator("[name=departure]").inputValue(),
-      midnight,
-    );
+    assert.equal(await dialog.locator("[name=departure]").inputValue(), today);
     await click("Close");
     await until.fill(dateAt(5));
     await click("Find spaces");
@@ -84,48 +81,39 @@ try {
     }
     await click("Scheduled arrival");
     const search = async (a, b) => {
-      const [date, clock = ""] = a.split("T");
-      await p.locator(".availability [name=arrival]").fill(date);
-      await p.locator(".availability [name=arrivalTime]").fill(clock);
+      await p.locator(".availability [name=arrival]").fill(a);
       await p.locator(".availability [name=departure]").fill(b);
       await click("Find spaces");
     };
     await search(dateAt(-48), dateAt(5));
     await p.getByText("Choose today or a future arrival date.").waitFor();
-    await search(dateAt(48).slice(0, 10), dateAt(72));
-    await p.getByText("Enter an arrival time for a future date.").waitFor();
-    const today = dateAt(0).slice(0, 10);
-    for (const start of [today, today + "T00:00", dateAt(0)]) {
-      const out = dateAt(5);
-      await search(start, out);
+    assert.equal(
       await p
-        .getByRole("button", { name: "Check in space 2", exact: true })
-        .waitFor();
-      assert.equal(await until.inputValue(), out);
-      assert.equal(
-        await p.locator('[aria-label="Check in space 7"]').count(),
-        0,
-      );
-      await click("Scheduled arrival");
-    }
-    await search(today, dateAt(-1));
-    await p
-      .getByText("Choose a departure later than now (Eastern time).")
-      .waitFor();
-    await click("Scheduled arrival");
-    await search(dateAt(3), dateAt(2));
-    await p.getByText("Departure must be after arrival.").waitFor();
-    await search(dateAt(0.5), dateAt(5));
+        .locator(
+          ".availability input[type=time], .availability input[type=datetime-local]",
+        )
+        .count(),
+      0,
+    );
+    await search(dateAt(72), dateAt(48));
+    await p.getByText("Departure cannot be before arrival.").waitFor();
+    await search(today, dateAt(24));
     await p.locator(".dateResults").waitFor();
     assert.equal(await p.locator('[aria-label="Reserve space 7"]').count(), 0);
-    assert.equal(await p.locator('[aria-label="Reserve space 10"]').count(), 0);
-    const arrival = dateAt(80),
-      departure = dateAt(88);
+    await click("Reserve space 2");
+    assert.equal(await dialog.locator("[name=price]").inputValue(), "30");
+    assert.equal(
+      await dialog.locator('input[type="datetime-local"]').count(),
+      0,
+    );
+    await click("Close");
+    const arrival = dateAt(96),
+      departure = arrival;
     await search(arrival, departure);
     await click("Reserve space 7");
     const ratePlan = dialog.getByLabel("Rate plan");
     assert.equal(await dialog.locator("[name=price]").inputValue(), "30");
-    await dialog.locator("[name=departure]").fill(dateAt(105));
+    await dialog.locator("[name=departure]").fill(dateAt(144));
     await ratePlan.selectOption("credit");
     assert.equal(await dialog.locator("[name=price]").inputValue(), "62");
     await dialog.locator("[name=departure]").fill(departure);
@@ -293,7 +281,10 @@ try {
     await desk.route("**/api/demo", async (route) => {
       const response = await route.fetch();
       const json = await response.json();
-      const sample = json.data.rentals.find((r) => r.state === "active");
+      const sample = {
+        ...json.data.rentals.find((r) => r.state === "active"),
+        departure_date: null,
+      };
       json.data.payments = [];
       json.data.rentals = [
         { ...sample, id: 1, space: 1, departure: "2026-12-15T17:00:00Z" },
