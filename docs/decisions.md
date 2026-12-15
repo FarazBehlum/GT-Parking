@@ -39,3 +39,9 @@ Use the lot's Eastern calendar day. Keep unclaimed reservations visible across m
 Bill each started 24-hour period using elapsed time. Keep the original rate and quoted start for extensions. Earlier stays keep their agreed totals without inferred rates. Monthly prices cover a single negotiated charge. Pending walk-ins without departure use elapsed time through pricing.
 
 Staff choose a rate before taking payment. A partial payment leaves that total unchanged. Confirm how staff should handle a customer switching payment methods after the quote or splitting a payment across methods.
+
+## D-008 · Customer documents
+
+Use the approved GT Parking logo and office contact details. Generate documents locally from one stay, with separate invoice, receipt and confirmation references. Include the issue date, terms, vehicle, service dates, quantity, rate, charges, transactions and outstanding amount. Staff choose the recipient and send from their own mail or sharing app. The app does not store sent copies or delivery status.
+
+**Open question.** Confirm whether the quoted prices include tax or require an additional charge. Preserve D-007 totals until confirmed. The [Florida parking guidance](https://www.floridarevenue.com/taxes/tips/Documents/TIP_25A01-11.pdf), [county surtax table](https://floridarevenue.com/forms_library/current/dr15dss_26.pdf) and [sales tax invoicing guidance](https://floridarevenue.com/taxes/taxesfees/Pages/sales_tax.aspx) inform the review. The [federal invoice checklist](https://www.acquisition.gov/far/32.905) is a design reference for itemization.
