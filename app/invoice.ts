@@ -249,17 +249,24 @@ export async function createDocument(
   if (truck?.trailer)
     text("Trailer " + truck.trailer, 328, 244, 10, false, muted, false, 244);
   box(40, 262, 532, 57, pale);
-  text("ARRIVAL  /  ET", 54, 282, 9, true, muted);
-  text(time(r.checked_in || r.arrival), 54, 302, 11, true);
+  const dateOnly = kind === "Invoice";
+  const serviceDate = (value: string) =>
+    dateOnly && value ? date(new Date(value)) : time(value);
+  text(dateOnly ? "START DATE" : "ARRIVAL  /  ET", 54, 282, 9, true, muted);
+  text(serviceDate(r.checked_in || r.arrival), 54, 302, 11, true);
   text(
-    r.checked_out ? "CHECKOUT  /  ET" : "EXPECTED DEPARTURE  /  ET",
+    dateOnly
+      ? "END DATE"
+      : r.checked_out
+        ? "CHECKOUT  /  ET"
+        : "EXPECTED DEPARTURE  /  ET",
     328,
     282,
     9,
     true,
     muted,
   );
-  text(time(r.checked_out || r.departure), 328, 302, 11, true);
+  text(serviceDate(r.checked_out || r.departure), 328, 302, 11, true);
   box(40, 337, 532, 29, ink);
   text("SERVICE", 53, 356, 9, true, white);
   text("QTY", 350, 356, 9, true, white, true);
@@ -367,7 +374,7 @@ export async function createDocument(
     priced && due <= 0
       ? "No payment due."
       : deadline
-        ? "Payment due " + time(deadline) + " ET"
+        ? "Payment due " + serviceDate(deadline) + (dateOnly ? "" : " ET")
         : "Payment due at departure.",
     40,
     y + 21,
