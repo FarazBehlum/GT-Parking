@@ -42,3 +42,5 @@
 - Created the [knowledge base](README.md) and [maintenance decision](docs/decisions.md).
 - Removed clock inputs for parking stays and availability. New bookings use date-based pricing and hold the space through the departure date. Customer documents display parking dates only.
 
+- Added **Edit dates** for reservations and parked trucks, with availability checks and a preview of revised charges and balances.
+
