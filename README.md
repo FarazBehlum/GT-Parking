@@ -4,6 +4,12 @@ GT Truck Parking is an internal web app for the team managing 130 truck parking 
 
 **Current stage — local demo.** The demo uses fictional records. Shared employee access and the transfer of verified historical records still need testing in a hosted environment.
 
+## Rates and printing
+
+Select the agreed rate when booking. Each started 24-hour period costs $30 for cash or Zelle and $31 for credit card. Exactly 24 hours is one day. A stay of 24 hours and one minute is two. Monthly deals use one custom amount with no automatic renewal. For a walk-in with no expected departure, choose **Set price later** and price the stay before checkout.
+
+Open the saved stay to print a reservation or booking confirmation. Daily confirmations show both rates and the selected total. After recording a payment, print the itemized receipt from the same stay. Recording a payment does not change the quoted rate. Credit card bookings default to manual Square entry. Use the browser print dialog to print or save a PDF.
+
 ## Front desk
 
 Open **Front desk** to work through the day in Eastern time. Search by space, name, phone or plate. Select a row to open the stay for check-in, payment, extension or checkout.
@@ -69,7 +75,7 @@ The demo bypasses sign-in only in development and uses an in-memory PGlite datab
 
 ## Supabase setup
 
-1. Create an isolated Supabase project. Disable public signups. On a fresh database, apply [the initial migration](supabase/migrations/202612140001_lot.sql) followed by [the office rows migration](supabase/migrations/20261214223631_office_rows.sql). On an existing installation of the initial schema, apply only the office rows migration. Never run demo SQL there.
+1. Create an isolated Supabase project. Disable public signups. Apply [the initial migration](supabase/migrations/202612140001_lot.sql), [the office rows migration](supabase/migrations/20261214223631_office_rows.sql) and [stay pricing](supabase/migrations/20261215071844_stay_pricing.sql) in order. Skip migrations already applied. Never run demo SQL there.
 2. Create an employee in Supabase Auth. Substitute that user's UUID and name in the bootstrap statement below and run in the SQL editor.
 3. Set NEXT_PUBLIC_DEMO=false, NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY in .env.local or the deployment environment. Keep service keys out of the app. Run `npm run build` and `npm start`.
 4. Sign in as the administrator. Invite other users via Supabase Auth and grant access by UUID in Settings. Verify staff cannot edit the layout, correct receipts or change employee roles. Test two concurrent booking attempts in staging before going live.
