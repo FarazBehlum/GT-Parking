@@ -10,6 +10,12 @@ Select the agreed rate when booking. Daily rates are $30 for cash or Zelle and $
 
 Recording a payment keeps the quoted rate. Credit card bookings default to manual Square entry.
 
+## Finding a reservation
+
+Use the search box on **Parking map**, **Front desk** or **Stays**. Enter the confirmation number shown on the stay or customer document, such as `CNF-000123`. You can also enter `cnf 123` or all six digits (`000123`). Short numbers without a prefix still work for spaces.
+
+Select the matching stay to open it. Confirmation lookups include future, active, closed and cancelled stays even on Front desk. The number stays the same when dates or spaces change.
+
 ## Changing a reservation
 
 Open **Stays**, choose a reservation and select **Edit dates**. Change arrival, departure or both. Review availability, charges, payments and the new balance, then choose **Save dates**. **Back to stay** discards the draft. Reopen **Invoices & receipts** to prepare a revised confirmation.
@@ -30,7 +36,7 @@ Invoices, confirmations and receipts show parking and payment due dates without 
 
 ## Front desk
 
-Open **Front desk** to work through the day in Eastern time. Search by space, name, phone or plate. Select a row to open the stay for check-in, payment, extension or checkout.
+Open **Front desk** to work through the day in Eastern time. Search by confirmation number, space, name, phone or plate. Select a row to open the stay for check-in, payment, extension or checkout.
 
 - **Arrivals** shows reservations due today and flags earlier arrivals still awaiting check-in.
 - **Departures** shows parked trucks due out today.
@@ -74,7 +80,7 @@ A truck stays on the map until an employee checks it out, even after its departu
 
 ## Employee workflows
 
-- **Customers and vehicles.** Search by space, name, phone or plate. Reuse contacts and vehicles for returning customers and companies.
+- **Customers and vehicles.** Search by confirmation number, space, name, phone or plate. Reuse contacts and vehicles for returning customers and companies.
 - **Reservations and stays.** Book a numbered space, check in a walk-in without a fixed departure, extend a stay or move a vehicle while keeping its payment history.
 - **Payments and expenses.** Record cash, Zelle and manual Square receipts against a stay. Track partial payments, balances, expenses and receipts. Administrators can record refunds and corrections with a reason.
 - **Reporting.** Review occupancy, departures and receipts by payment method. Net cash is recorded receipts after adjustments less recorded expenses. Unpaid balances are shown separately.
