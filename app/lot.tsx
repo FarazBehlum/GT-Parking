@@ -130,70 +130,95 @@ export function Lot({
   const counts = labels.map(
     (_, i) => d.spaces.filter((s) => status(s) === i).length,
   );
+  const shown = d.spaces.filter((s) => filter < 0 || status(s) === filter);
+  function changeStatus(next: number) {
+    F(next);
+    if (next >= 0 && !list) fit();
+  }
   return (
     <div className={expanded ? "lot expanded" : "lot"}>
-      <div className="toolbar">
-        {!list && (
+      <div className="mapControls">
+        <label className="statusPick">
+          Status
           <select
-            aria-label="Jump to parking area"
-            className="areaPick"
-            value={area}
-            onChange={(e) => jump(e.target.value)}
+            aria-label="Filter by parking status"
+            value={filter}
+            onChange={(event) => changeStatus(Number(event.target.value))}
           >
-            <option value="">Jump to area</option>
-            {zones.map(([first, last, label], i) => (
-              <option key={first} value={i}>
-                {label} · {first}–{last}
+            <option value={-1}>All spaces ({d.spaces.length})</option>
+            {labels.map((label, i) => (
+              <option key={label} value={i}>
+                {label} ({counts[i]})
               </option>
             ))}
           </select>
-        )}
-        <button onClick={() => L(!list)}>
-          {list ? <MapIcon size={16} /> : <List size={16} />}
-          {list ? "Map" : "List"}
-        </button>
-        <span className="grow" />
-        {!list && (
-          <>
-            <button onClick={fit}>
-              <Maximize size={15} />
-              Fit
-            </button>
-            <button aria-label="Zoom out" onClick={() => magnify(zoom - 0.2)}>
-              <Minus />
-            </button>
-            <button
-              className="percentage"
-              aria-label="Reset zoom to 100%"
-              onClick={() => magnify(1)}
+        </label>
+        <div className="toolbar">
+          {!list && (
+            <select
+              aria-label="Jump to parking area"
+              className="areaPick"
+              value={area}
+              onChange={(e) => jump(e.target.value)}
             >
-              {Math.round(zoom * 100)}%
-            </button>
-            <button aria-label="Zoom in" onClick={() => magnify(zoom + 0.2)}>
-              <Plus />
-            </button>
-          </>
+              <option value="">Jump to area</option>
+              {zones.map(([first, last, label], i) => (
+                <option key={first} value={i}>
+                  {label} · {first}–{last}
+                </option>
+              ))}
+            </select>
+          )}
+          <button onClick={() => L(!list)}>
+            {list ? <MapIcon size={16} /> : <List size={16} />}
+            {list ? "Map" : "List"}
+          </button>
+          <span className="grow" />
+          {!list && (
+            <>
+              <button onClick={fit}>
+                <Maximize size={15} />
+                Fit
+              </button>
+              <button aria-label="Zoom out" onClick={() => magnify(zoom - 0.2)}>
+                <Minus />
+              </button>
+              <button
+                className="percentage"
+                aria-label="Reset zoom to 100%"
+                onClick={() => magnify(1)}
+              >
+                {Math.round(zoom * 100)}%
+              </button>
+              <button aria-label="Zoom in" onClick={() => magnify(zoom + 0.2)}>
+                <Plus />
+              </button>
+            </>
+          )}
+          <button
+            aria-label={expanded ? "Exit expanded map" : "Expand map"}
+            onClick={() => expand(!expanded)}
+          >
+            {expanded ? <Shrink /> : <Expand />}
+          </button>
+        </div>
+        {shown.length === 0 && (
+          <span role="status" className="emptyStatus">
+            No matching spaces. Choose another status or All spaces.
+          </span>
         )}
-        <button
-          aria-label={expanded ? "Exit expanded map" : "Expand map"}
-          onClick={() => expand(!expanded)}
-        >
-          {expanded ? <Shrink /> : <Expand />}
-        </button>
       </div>
       {list ? (
         <div className="viewport spaces">
-          {d.spaces
-            .filter((s) => filter < 0 || status(s) === filter)
-            .map((s) => (
-              <button
-                className={"s" + status(s)}
-                key={s.id}
-                onClick={() => select(s)}
-              >
-                #{s.id} {labels[status(s)]}
-              </button>
-            ))}
+          {shown.map((s) => (
+            <button
+              className={"s" + status(s)}
+              key={s.id}
+              onClick={() => select(s)}
+            >
+              #{s.id} {labels[status(s)]}
+            </button>
+          ))}
         </div>
       ) : (
         <div className="viewport" ref={viewport}>
@@ -261,7 +286,9 @@ export function Lot({
                   fontSize="32"
                 >
                   Reserved{" "}
-                  <tspan x="0" dy="40">parking area</tspan>
+                  <tspan x="0" dy="40">
+                    parking area
+                  </tspan>
                 </text>
                 <text
                   transform={`translate(1175 708) scale(${1 / wide} 1)`}
@@ -304,7 +331,7 @@ export function Lot({
                 ↑ Entrance
               </text>
             </svg>
-            {d.spaces.map((s) => {
+            {shown.map((s) => {
               const i = status(s);
               const officeRow = s.id >= 117;
               return (
@@ -316,7 +343,6 @@ export function Lot({
                     top: s.y * 100 + "%",
                     transform:
                       "translate(-50%,-50%) rotate(" + s.angle + "deg)",
-                    opacity: filter < 0 || filter === i ? 1 : 0.22,
                     width:
                       (officeRow ? 50 : s.id >= 105 && s.id <= 112 ? 56 : 114) *
                       scaleX,
@@ -356,7 +382,7 @@ export function Lot({
               key={l}
               aria-pressed={filter === i}
               className={"row " + (filter === i ? "chosen" : "")}
-              onClick={() => F(filter === i ? -1 : i)}
+              onClick={() => changeStatus(filter === i ? -1 : i)}
             >
               <i className={"dot s" + i}>{symbols[i]}</i>
               {l}
