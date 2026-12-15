@@ -34,6 +34,7 @@ export type Rental = {
   space: number;
   arrival: string;
   departure: string;
+  departure_date?: string;
   checked_in: string;
   checked_out: string;
   state: string;
@@ -97,6 +98,21 @@ export const time = (d: string) =>
   d ? formatInTimeZone(d, zone, "MMM d, yyyy · h:mm a") : "Open-ended";
 export type BookingWindow = { arrival: string | null; departure: string };
 export const stamp = (s: string) => fromZonedTime(s, zone).toISOString();
+export const calendarDate = (date: string) =>
+  date
+    ? formatInTimeZone(stamp(date + "T12:00"), zone, "MMM d, yyyy")
+    : "Open-ended";
+export const outDate = (r: Rental) =>
+  r.departure_date || (r.departure ? day(r.departure) : "");
+export function endOfStay(date: string) {
+  const next = new Date(date + "T00:00:00Z");
+  next.setUTCDate(next.getUTCDate() + 1);
+  return Date.parse(stamp(next.toISOString().slice(0, 10) + "T00:00"));
+}
+export const calendarDays = (start: string, end: string) =>
+  start && end && end >= start
+    ? Math.max(1, (Date.parse(end) - Date.parse(start)) / 86400000)
+    : 0;
 export const money = (n: number) =>
   n.toLocaleString("en-US", { style: "currency", currency: "USD" });
 export const sum = (rows: { amount: number }[]) =>
@@ -119,7 +135,7 @@ export function ledger(d: Data) {
     ["active", "reserved"].includes(r.state),
   );
   const active = live.filter((r) => r.state === "active");
-  const late = (r: Rental) => Date.parse(r.departure) < Date.now();
+  const late = (r: Rental) => Date.parse(r.departure) <= Date.now();
   function status(s: Space) {
     const r = active.find((r) => r.space === s.id);
     if (s.blocked) return 5;
