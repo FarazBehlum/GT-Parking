@@ -23,3 +23,7 @@ Older reservations may have no assigned space. Preserve that uncertainty. New re
 ## D-004 · Office parking
 
 The confirmed layout replaces the preliminary diagonal row beside the office. Both groups of seven are in front of the building. Preserve any manually adjusted coordinates or angles for staff review.
+
+## D-005 · Same-day availability
+
+Today starts at the current time so a completed stay earlier today cannot rule out a space. Use the next Eastern midnight as an editable default departure. For a later start today, staff use Scheduled arrival. Both searches check the entire interval.
