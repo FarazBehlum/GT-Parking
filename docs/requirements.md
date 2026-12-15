@@ -40,4 +40,6 @@
 
 - R-025. Keep the map compact with a straight lane from Entrance 2 and readable parking status symbols in the bottom row. Preserve the 130 space numbers and saved positions.
 
+- R-026. Use the available desktop map width for larger markers and labels. Fit all 130 spaces without scrolling at 1920 × 945. Keep phone zoom and list access.
+
 [Setup](../README.md)

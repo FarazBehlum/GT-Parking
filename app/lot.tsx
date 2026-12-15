@@ -42,12 +42,15 @@ export function Lot({
   const [expanded, expand] = useState(false);
   const [area, setArea] = useState("");
   const scaleX = wide * zoom;
+  const labelScale = Math.min(1.2, Math.sqrt(wide));
   function fit() {
     const v = viewport.current;
     if (!v) return;
     const w = v.clientWidth - 12,
       h = v.clientHeight - 12;
-    const factor = Math.min(1.13, Math.max(1, (w * 1480) / (h * 1520)));
+    // Fit the full lot vertically and use the available desktop width.
+    // Cap the stretch on ultrawide displays. Text retains its own proportions.
+    const factor = Math.min(2, Math.max(1, (w * 1480) / (h * 1520)));
     setWide(factor);
     Z(Math.min(w / (1520 * factor), h / 1480));
     setArea("");
@@ -296,11 +299,11 @@ export function Lot({
                 strokeWidth="3"
                 strokeDasharray="12 8"
               />
-              <g fill="#344c5b" fontSize="34">
+              <g fill="#344c5b" fontSize={34 * labelScale}>
                 <text
                   transform={`translate(1238 958) scale(${1 / wide} 1)`}
                   textAnchor="middle"
-                  fontSize="32"
+                  fontSize={32 * labelScale}
                 >
                   Reserved{" "}
                   <tspan x="0" dy="40">
@@ -341,7 +344,7 @@ export function Lot({
                 <text
                   transform={"translate(870 1197) scale(" + 1 / wide + " 1)"}
                   fill="#304956"
-                  fontSize="30"
+                  fontSize={30 * labelScale}
                   fontWeight="bold"
                   textAnchor="middle"
                 >
@@ -393,7 +396,7 @@ export function Lot({
                       "translate(" + caption + " -24) scale(" + 1 / wide + " 1)"
                     }
                     fill="#304956"
-                    fontSize="30"
+                    fontSize={30 * labelScale}
                     fontWeight="bold"
                     textAnchor="middle"
                   >
@@ -416,7 +419,7 @@ export function Lot({
                     textAnchor="middle"
                     fill="#fff"
                     fontWeight="bold"
-                    fontSize="32"
+                    fontSize={32 * labelScale}
                   >
                     ↑ Entrance {i + 1}
                   </text>
@@ -426,6 +429,7 @@ export function Lot({
             {shown.map((s) => {
               const i = status(s);
               const officeRow = s.id >= 117;
+              const stackOffice = officeRow && wide < 1.8;
               const bottomRow = s.id >= 105 && s.id <= 112;
               const centerLeft = s.id >= 39 && s.id <= 62;
               const centerRight = s.id >= 63 && s.id <= 88;
@@ -450,9 +454,12 @@ export function Lot({
                       "translate(-50%,-50%) rotate(" + s.angle + "deg)",
                     width: bayWidth * scaleX,
                     height: (officeRow ? 58 : bottomRow ? 130 : 28) * zoom,
-                    fontSize: Math.min(18, zoom * (officeRow ? 25 : 27)),
-                    flexDirection: officeRow || bottomRow ? "column" : "row",
-                    gap: officeRow ? 0 : undefined,
+                    fontSize: Math.min(
+                      18,
+                      zoom * (stackOffice ? 25 : Math.min(30, 27 * labelScale)),
+                    ),
+                    flexDirection: stackOffice || bottomRow ? "column" : "row",
+                    gap: stackOffice ? 0 : officeRow ? "0.15em" : undefined,
                   }}
                   aria-label={"Space " + s.id + " " + labels[i]}
                   title={labels[i]}

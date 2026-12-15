@@ -2,6 +2,8 @@
 
 ## 2026-12-15
 
+- Expanded the desktop lot diagram into the side margins and enlarged map labels.
+
 - Straightened the Entrance 2 lane, tightened map spacing and restored status symbols on spaces 105–112.
 
 - Added GT Parking’s office email to invoices, receipts, confirmations and email and text drafts.

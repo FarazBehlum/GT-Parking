@@ -381,6 +381,17 @@ try {
     await p.getByRole("dialog").waitFor();
     await p.keyboard.press("Escape");
     await p.getByRole("dialog").waitFor({ state: "hidden" });
+    await p.setViewportSize({ width: 1920, height: 945 });
+    await p.waitForFunction(() => {
+      const viewport = document.querySelector(".viewport");
+      const plan = document.querySelector(".plan");
+      return (
+        plan.clientWidth > viewport.clientWidth * 0.95 &&
+        viewport.scrollWidth <= viewport.clientWidth &&
+        viewport.scrollHeight <= viewport.clientHeight
+      );
+    });
+    assert.equal(await p.locator(".bay").count(), 130);
     const desk = await browser.newPage({
       viewport: { width: 390, height: 844 },
       timezoneId: "Asia/Tokyo",
