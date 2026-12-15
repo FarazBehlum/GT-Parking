@@ -17,4 +17,6 @@
 - R-010. Charge $30 per started 24 hours for cash or Zelle and $31 for credit card. Support negotiated monthly prices and deferred walk-in pricing.
 - R-011. Print a customer confirmation with the rate and agreed amount. Show recorded transactions and the remaining balance on receipts. Omit staff notes and distinguish unpaid bookings.
 
+- R-012. Let staff select a customer or stay and preview a branded invoice, receipt or confirmation. Support printing, PDF download, an unsent email with a PDF attachment and device sharing. Exclude internal notes and unrelated customers.
+
 [Setup](../README.md)
