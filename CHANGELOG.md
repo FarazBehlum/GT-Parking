@@ -2,6 +2,8 @@
 
 ## 2026-12-15
 
+- Corrected the GT Parking callback number to (864) 524-8244 on customer documents, email drafts and text messages.
+
 - Added editable text drafts to Invoices & receipts with customer phone prefill, single-recipient validation and a copy option.
 
 - Simplified invoices to show parking start, end and due dates without clock times.
