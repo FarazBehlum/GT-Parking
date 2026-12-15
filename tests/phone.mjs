@@ -109,6 +109,16 @@ try {
       departure = dateAt(88);
     await search(arrival, departure);
     await click("Reserve space 7");
+    const ratePlan = dialog.getByLabel("Rate plan");
+    assert.equal(await dialog.locator("[name=price]").inputValue(), "30");
+    await dialog.locator("[name=departure]").fill(dateAt(105));
+    await ratePlan.selectOption("credit");
+    assert.equal(await dialog.locator("[name=price]").inputValue(), "62");
+    await dialog.locator("[name=departure]").fill(departure);
+    await ratePlan.selectOption("monthly");
+    await dialog.getByLabel("Agreed monthly amount").fill("450.25");
+    assert.equal(await dialog.locator("[name=price]").inputValue(), "450.25");
+    assert.equal(await dialog.locator(".stayPrice output").count(), 0);
     assert.equal(await dialog.locator("[name=arrival]").inputValue(), arrival);
     assert.equal(
       await dialog.locator("[name=departure]").inputValue(),
@@ -187,13 +197,26 @@ try {
     await click("Space 113 Available");
     await click("Walk-in check-in");
     await p.locator("input[name=name]").fill("Phone demo");
+    await ratePlan.selectOption("pending");
+    await dialog.locator("[name=notes]").fill("Internal only");
     await click("Walk-in check-in");
     await click("Set agreed price");
-    await p.locator("[name=price]").fill("55");
+    await ratePlan.selectOption("credit");
     await click("Set agreed price");
     await click("Record payment");
+    assert.equal(await dialog.locator("[name=amount]").inputValue(), "31");
+    assert.equal(await dialog.locator("[name=method]").inputValue(), "Square");
     await click("Record payment");
     await p.getByText("Balance $0.00").waitFor({ timeout: 5000 });
+    const popup = p.waitForEvent("popup");
+    await click("Print payment receipt");
+    const receipt = await popup;
+    const printed = await receipt.locator("body").innerText();
+    assert.match(printed, /Credit card/);
+    assert.match(printed, /Square/);
+    assert.match(printed, /\$31\.00/);
+    assert.doesNotMatch(printed, /Internal only/);
+    await receipt.close();
     await click("Check out");
     await click("Check out");
     await p.getByText(/Space 113 · closed/).waitFor({ timeout: 5000 });
@@ -224,6 +247,7 @@ try {
       const response = await route.fetch();
       const json = await response.json();
       const sample = json.data.rentals.find((r) => r.state === "active");
+      json.data.payments = [];
       json.data.rentals = [
         { ...sample, id: 1, space: 1, departure: "2026-12-15T17:00:00Z" },
         { ...sample, id: 2, space: 2, departure: "2026-12-16T04:59:00Z" },
@@ -241,6 +265,11 @@ try {
           ...sample,
           id: 6,
           space: 6,
+          rate_plan: "standard",
+          daily_rate: 30,
+          billed_days: 2,
+          price: 60,
+          departure: "2026-12-16T18:01:00Z",
           state: "reserved",
           checked_in: null,
           arrival: "2026-12-15T18:00:00Z",
@@ -254,6 +283,18 @@ try {
     const ids = () => desk.locator(".deskRow strong").allTextContents();
     assert.deepEqual(await ids(), ["#5", "#6"]);
     assert.match(await desk.locator(".deskLate").innerText(), /^Late arrival/);
+    await desk.locator(".deskRow").last().click();
+    const confirmation = desk.waitForEvent("popup");
+    await desk
+      .getByRole("button", { name: "Print reservation confirmation" })
+      .click();
+    const copy = await confirmation;
+    const contents = await copy.locator("body").innerText();
+    assert.match(contents, /No payment recorded/);
+    assert.match(contents, /Credit card \$31\.00/);
+    assert.match(contents, /\$60\.00/);
+    await copy.close();
+    await desk.keyboard.press("Escape");
     assert(await desk.evaluate(() => document.body.scrollWidth <= 390));
     await desk.getByRole("button", { name: /^Departures/ }).click();
     assert.deepEqual(await ids(), ["#2"]);
