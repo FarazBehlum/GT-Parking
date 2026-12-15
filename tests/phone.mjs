@@ -47,6 +47,28 @@ try {
         "America/New_York",
         "yyyy-MM-dd'T'HH:mm",
       );
+    await click("Today");
+    await p.locator(".dateResults").waitFor();
+    const until = p.locator(".availability [name=departure]");
+    const midnight = await until.inputValue();
+    assert.match(midnight, /T00:00$/);
+    await click("Check in space 2");
+    assert.equal(await dialog.locator("[name=arrival]").count(), 0);
+    assert.equal(
+      await dialog.locator("[name=departure]").inputValue(),
+      midnight,
+    );
+    await click("Close");
+    await until.fill(dateAt(5));
+    await click("Find spaces");
+    await p.locator(".dateResults").waitFor();
+    for (const id of [1, 7, 10]) {
+      assert.equal(
+        await p.locator(`[aria-label="Check in space ${id}"]`).count(),
+        0,
+      );
+    }
+    await click("Scheduled arrival");
     const search = async (a, b) => {
       await p.locator(".availability [name=arrival]").fill(a);
       await p.locator(".availability [name=departure]").fill(b);
