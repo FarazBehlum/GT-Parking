@@ -1,5 +1,11 @@
 # Change log
 
+## 2026-12-15
+
+- Added Front desk with searchable arrivals, departures and overdue stays. Each row opens the existing stay and shows the space, vehicle and balance.
+
+- Fixed same-day availability searches for blank, current and earlier arrival times. Past dates and expired departures still require correction.
+
 ## 2026-12-14
 
 - Added Today in Availability for immediate walk-ins, with an editable departure and a separate scheduled arrival option.
