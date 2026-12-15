@@ -2,6 +2,7 @@ import { PDFDocument, StandardFonts, rgb, type PDFPage } from "pdf-lib";
 import { logo } from "./brand";
 import {
   calendarDate,
+  confirmationNumber,
   day,
   outDate,
   ledger,
@@ -53,9 +54,9 @@ export async function createDocument(
     .filter((p) => p.rental === r.id)
     .sort((a, b) => a.id - b.id);
   const number =
-    { Invoice: "INV", Receipt: "RCT", Confirmation: "CNF" }[kind] +
-    "-" +
-    String(r.id).padStart(6, "0");
+    kind === "Confirmation"
+      ? confirmationNumber(r.id)
+      : (kind === "Invoice" ? "INV-" : "RCT-") + String(r.id).padStart(6, "0");
   const title =
     kind === "Confirmation"
       ? r.state === "reserved"
@@ -234,11 +235,16 @@ export async function createDocument(
   text(person.email || "", 40, 244, 10, false, muted, false, 269);
   text("PARKING DETAILS", 328, 191, 9, true, teal);
   text(
-    (r.space ? "Space " + r.space : "Unassigned") + "   /   Stay #" + r.id,
+    (r.space ? "Space " + r.space : "Unassigned") +
+      "   /   " +
+      confirmationNumber(r.id),
     328,
     212,
     14,
     true,
+    ink,
+    false,
+    244,
   );
   text(
     [
