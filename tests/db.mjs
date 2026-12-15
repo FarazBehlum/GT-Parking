@@ -6,6 +6,7 @@ for (const f of [
   "demo/bootstrap.sql",
   "supabase/migrations/202612140001_lot.sql",
   "supabase/migrations/20261215071844_stay_pricing.sql",
+  "supabase/migrations/20261215144951_date_only_stays.sql",
   "demo/seed.sql",
 ])
   await db.exec(readFileSync(f, "utf8"));
@@ -131,5 +132,55 @@ const monthly = await call("reserve", {
   price: 475.25,
 });
 assert.equal((await saved(monthly.rental)).price, 475.25);
+const dates = {
+  space: 125,
+  name: "Date test",
+  terms: "advance",
+  ratePlan: "standard",
+  price: 30,
+  arrivalDate: "2035-11-04",
+  departureDate: "2035-11-05",
+};
+const dated = await call("reserve", dates);
+const stay = await saved(dated.rental);
+assert.equal(stay.billed_days, 1);
+assert.equal(stay.departure_date, dates.departureDate);
+assert.equal(
+  new Date(stay.departure).toISOString(),
+  "2035-11-06T05:00:00.000Z",
+);
+await assert.rejects(
+  call("reserve", { ...dates, arrivalDate: dates.departureDate }),
+  /already assigned/,
+);
+const same = await call("reserve", {
+  ...dates,
+  arrivalDate: "2035-11-06",
+  departureDate: "2035-11-06",
+});
+assert.equal((await saved(same.rental)).billed_days, 1);
+await call("extend", { rental: same.rental, departureDate: "2035-11-08" });
+assert.equal((await saved(same.rental)).price, 60);
+const today = (
+  await db.query(
+    "select (now() at time zone 'America/New_York')::date::text as today",
+  )
+).rows[0].today;
+const walk = await call("walk", {
+  space: 124,
+  name: "Day pass",
+  terms: "departure",
+  departureDate: today,
+  price: 31,
+  ratePlan: "credit",
+});
+assert.equal((await saved(walk.rental)).billed_days, 1);
+await call("checkout", { rental: walk.rental });
+await call("reserve", {
+  ...dates,
+  space: 124,
+  arrivalDate: today,
+  departureDate: today,
+});
 console.log("Database checks passed");
 await db.close();
