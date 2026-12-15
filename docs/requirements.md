@@ -10,5 +10,6 @@
 - R-006. Keep gate access, reminders and automatic Square collection outside the initial release. Future workers can consume audited events using an idempotent event ID. Reconcile provider references before adding automated receipts.
 
 - R-007. Provide a separate Availability screen. Only show spaces free for the entire requested stay. Hide new booking actions on assigned map spaces and show arrival and departure dates.
+- R-008. Today searches from now until the next Eastern midnight by default. Staff can change departure and check in a walk-in from the results. Scheduled arrivals include later today.
 
 [Setup](../README.md)
