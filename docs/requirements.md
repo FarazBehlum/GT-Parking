@@ -26,3 +26,5 @@
 [Setup](../README.md)
 - R-015. Edit reservation dates in place, or only departure after check-in. Preview the revised price and balance. Preserve the space, customer, payment history and reservation number. Reject conflicts, stale edits and reductions below net payments.
 
+- R-016. Give each stay a unique, stable confirmation number. Use the same number in customer documents and staff views. Support exact lookup across dates and statuses while preserving short space-number searches.
+
