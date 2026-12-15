@@ -1,0 +1,84 @@
+import type { CustomerDocument } from "./invoice";
+
+export function download(file: File) {
+  const href = URL.createObjectURL(file);
+  const link = document.createElement("a");
+  link.href = href;
+  link.download = file.name;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(href), 60000);
+}
+
+function mime64(bytes: Uint8Array) {
+  let encoded = "";
+  for (let i = 0; i < bytes.length; i += 57) {
+    encoded += btoa(String.fromCharCode(...bytes.subarray(i, i + 57))) + "\r\n";
+  }
+  return encoded;
+}
+
+// X-Unsent opens a compose window in compatible desktop mail clients.
+export async function emailDraft(to: string, doc: CustomerDocument) {
+  if (!/^[a-zA-Z0-9._%+'-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(to))
+    throw Error("Enter one valid customer email address.");
+  const boundary = "gt-" + crypto.randomUUID();
+  const body = [
+    "Hello,",
+    "",
+    "Attached is your " +
+      doc.title.toLowerCase() +
+      " " +
+      doc.number +
+      " from GT Parking.",
+    doc.summary,
+    "",
+    "Please call " + doc.phone + " with any questions.",
+    "",
+    "Thank you for choosing GT Parking.",
+  ].join("\r\n");
+  const name = doc.file.name;
+  const message = [
+    "X-Unsent: 1",
+    "To: " + to,
+    "Subject: GT Parking - " + doc.title + " " + doc.number,
+    "MIME-Version: 1",
+    'Content-Type: multipart/mixed; boundary="' + boundary + '"',
+    "",
+    "--" + boundary,
+    "Content-Type: text/plain; charset=UTF-8",
+    "Content-Transfer-Encoding: base64",
+    "",
+    mime64(new TextEncoder().encode(body)),
+    "--" + boundary,
+    'Content-Type: application/pdf; name="' + name + '"',
+    'Content-Disposition: attachment; filename="' + name + '"',
+    "Content-Transfer-Encoding: base64",
+    "",
+    mime64(new Uint8Array(await doc.file.arrayBuffer())),
+    "--" + boundary + "--",
+    "",
+  ].join("\r\n");
+  return new File([message], name.replace(/\.pdf$/, ".eml"), {
+    type: "message/rfc822",
+  });
+}
+
+export function printDocument(doc: CustomerDocument) {
+  const win = window.open("", "_blank");
+  if (!win) throw Error("Allow pop-ups to print, or download the PDF.");
+  win.opener = null;
+  win.document.title = doc.number;
+  const style = win.document.createElement("style");
+  style.textContent =
+    "@page{size:letter;margin:0}body{margin:0}img{display:block;width:100%;max-width:8.5in;margin:auto;break-after:page}img:last-child{break-after:auto}";
+  win.document.head.append(style);
+  const images = doc.pages.map((src) => {
+    const img = win.document.createElement("img");
+    img.src = src;
+    win.document.body.append(img);
+    return img.decode();
+  });
+  return Promise.all(images).then(() => win.print());
+}
