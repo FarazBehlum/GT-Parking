@@ -35,11 +35,27 @@ export function Availability({
   }
   async function search({ arrival, departure }: BookingWindow) {
     reset();
-    const a = arrival === null ? Date.now() : Date.parse(stamp(arrival)),
-      b = Date.parse(stamp(departure));
-    if (arrival !== null && a <= Date.now())
-      return setError("Choose Today to start now, or enter a later arrival.");
-    if (b <= a) return setError("Departure must be after arrival.");
+    const now = new Date();
+    const today = day(now);
+    if (arrival !== null) {
+      const date = arrival.slice(0, 10);
+      if (date < today)
+        return setError("Choose today or a future arrival date.");
+      if (
+        date === today &&
+        (arrival.length === 10 || Date.parse(stamp(arrival)) <= now.getTime())
+      ) {
+        arrival = null;
+        setNowMode(true);
+      } else if (arrival.length === 10) {
+        return setError("Enter an arrival time for a future date.");
+      }
+    }
+    const end = Date.parse(stamp(departure));
+    if (end <= now.getTime())
+      return setError("Choose a departure later than now (Eastern time).");
+    if (arrival && end <= Date.parse(stamp(arrival)))
+      return setError("Departure must be after arrival.");
     setChecking(true);
     try {
       await refresh();
@@ -51,8 +67,11 @@ export function Availability({
   function check(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
+    const clock = data.get("arrivalTime");
     void search({
-      arrival: nowMode ? null : String(data.get("arrival")),
+      arrival: nowMode
+        ? null
+        : String(data.get("arrival")) + (clock ? "T" + clock : ""),
       departure: until,
     });
   }
@@ -100,19 +119,25 @@ export function Availability({
         <p>
           {nowMode
             ? "Starting now in Pompano Beach. Departure defaults to midnight tonight. Change it to match the customer’s stay."
-            : "For arrival later today or on a future date, enter the full stay in Eastern time."}
+            : "Use Eastern time. For today, a blank or past arrival time starts the search now."}
         </p>
         <form onSubmit={check} onChange={reset} onReset={clear}>
           {!nowMode && (
-            <label>
-              Arrival
-              <input
-                name="arrival"
-                type="datetime-local"
-                required
-                disabled={checking}
-              />
-            </label>
+            <>
+              <label>
+                Arrival date
+                <input
+                  name="arrival"
+                  type="date"
+                  required
+                  disabled={checking}
+                />
+              </label>
+              <label>
+                Arrival time
+                <input name="arrivalTime" type="time" disabled={checking} />
+              </label>
+            </>
           )}
           <label>
             Departure
