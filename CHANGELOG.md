@@ -2,6 +2,8 @@
 
 ## 2026-12-14
 
+- Added Today in Availability for immediate walk-ins, with an editable departure and a separate scheduled arrival option.
+
 - Added Availability to the navigation panel with date-based reservations. Assigned spaces show stay dates without new booking buttons.
 
 - Added a status selector with counts and hid nonmatching spaces in both map and list views.
