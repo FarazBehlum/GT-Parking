@@ -942,6 +942,67 @@ article {
   margin: 0;
   font-size: 20px;
 }
+article.documentPanel {
+  width: min(100%, 1080px);
+  background: #f4f7fa;
+}
+.documents {
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+.docTools {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.docTools h3 {
+  font-size: 20px;
+  margin: 16px 0;
+}
+.docTools button,
+.docTools input,
+.docTools select {
+  width: 100%;
+  min-height: 44px;
+  margin: 4px 0;
+}
+.docTools small {
+  display: block;
+  color: #42576b;
+  margin: 4px 0 12px;
+}
+.docPreview img {
+  display: block;
+  width: 100%;
+  margin: 0 0 14px;
+  box-shadow: 0 3px 14px #12345018;
+}
+@media (max-width: 760px) {
+  .documents {
+    display: block;
+  }
+  .docTools {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .docTools > * {
+    grid-column: 1/-1;
+    margin: 0;
+  }
+  .docTools button:not(.primary) {
+    grid-column: auto;
+    font-size: 14px;
+    padding: 6px;
+  }
+  .docTools h3 {
+    margin: 4px 0;
+  }
+  .docPreview {
+    margin-top: 12px;
+  }
+}
 .stayPrice {
   min-width: 0;
   margin: 18px 0 12px;
