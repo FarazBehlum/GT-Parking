@@ -47,6 +47,20 @@ const data = {
   departure: new Date(Date.now() + 7200000),
 };
 const a = await call("reserve", data);
+const adjacent = await call("reserve", {
+  ...data,
+  arrival: data.departure,
+  departure: new Date(Date.now() + 10800000),
+});
+await assert.rejects(
+  call("reserve", {
+    ...data,
+    arrival: new Date(Date.now() + 1800000),
+    departure: new Date(Date.now() + 14400000),
+  }),
+  /already assigned/,
+);
+await call("cancel", { rental: adjacent.rental, reason: "test boundary" });
 const staff = "set demo.actor='00000000-0000-0000-0000-000000000002'";
 const admin = staff.replace("2", "1");
 await db.exec(staff);
