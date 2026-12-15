@@ -2,6 +2,8 @@
 
 ## 2026-12-15
 
+- Added editable text drafts to Invoices & receipts with customer phone prefill, single-recipient validation and a copy option.
+
 - Simplified invoices to show parking start, end and due dates without clock times.
 
 - Added GT Parking invoice, receipt and confirmation previews from customer and stay records. Staff can print, download, prepare an email draft with the PDF attached or share from a phone. Tax treatment remains open.
