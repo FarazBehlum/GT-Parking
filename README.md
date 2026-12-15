@@ -24,6 +24,8 @@ For a parked truck, change only the departure date. Closed and cancelled stays k
 
 ## Invoices and receipts
 
+Every invoice page lists the reservation **Confirmation number** directly below the **Invoice number**. Use the CNF code to look up the stay.
+
 GT Parking’s office number is **(864) 524-8244**. Customer documents and message drafts use this number for callbacks.
 
 1. Open **Customers**, select a customer and choose **Invoices & receipts**. You can also open this panel from a saved stay.
