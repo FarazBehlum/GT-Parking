@@ -2,6 +2,8 @@
 
 ## 2026-12-15
 
+- Simplified invoices to show parking start, end and due dates without clock times.
+
 - Added GT Parking invoice, receipt and confirmation previews from customer and stay records. Staff can print, download, prepare an email draft with the PDF attached or share from a phone. Tax treatment remains open.
 
 - Added daily cash and Zelle pricing at $30, credit card pricing at $31, negotiated monthly charges and printable confirmations and receipts. The stay pricing migration preserves earlier agreed totals.
