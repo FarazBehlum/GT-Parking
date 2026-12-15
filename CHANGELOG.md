@@ -2,6 +2,8 @@
 
 ## 2026-12-15
 
+- Added daily cash and Zelle pricing at $30, credit card pricing at $31, negotiated monthly charges and printable confirmations and receipts. The stay pricing migration preserves earlier agreed totals.
+
 - Added Front desk with searchable arrivals, departures and overdue stays. Each row opens the existing stay and shows the space, vehicle and balance.
 
 - Fixed same-day availability searches for blank, current and earlier arrival times. Past dates and expired departures still require correction.
