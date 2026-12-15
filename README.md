@@ -6,7 +6,12 @@ GT Truck Parking is an internal web app for the team managing 130 truck parking 
 
 ## Availability
 
-Open **Availability** below **Parking map**. Enter a future arrival and departure in Eastern time and choose **Find spaces**. Select a space to start a reservation with those dates. Results do not hold a space. The database checks for conflicts when saving.
+Open **Availability** below **Parking map**. All times are Eastern.
+
+- Choose **Today** to see spaces free from now through midnight tonight. To change the departure, edit it and choose **Find spaces**. Select a space to start a walk-in check-in.
+- Choose **Scheduled arrival** for later today or a future date. Enter arrival and departure, choose **Find spaces**, then select a space to start a reservation.
+
+Results do not hold a space. The database checks for conflicts when saving.
 
 The live map shows existing assignments with their dates. Use Availability to book a different time on an assigned space. Overdue and open-ended stays stay out of the results until staff update them.
 
