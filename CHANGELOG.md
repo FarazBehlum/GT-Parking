@@ -44,3 +44,5 @@
 
 - Added **Edit dates** for reservations and parked trucks, with availability checks and a preview of revised charges and balances.
 
+- Added confirmation-number search across all stays. Staff can use the same CNF reference shown on customer documents.
+
