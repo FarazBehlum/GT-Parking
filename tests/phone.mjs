@@ -199,6 +199,7 @@ try {
     await click("Space 113 Available");
     await click("Walk-in check-in");
     await p.locator("input[name=name]").fill("Phone demo");
+    await dialog.locator("input[name=phone]").fill("(954) 555-0123");
     await ratePlan.selectOption("pending");
     await dialog.locator("[name=notes]").fill("Internal only");
     await click("Walk-in check-in");
@@ -215,6 +216,26 @@ try {
       .getByLabel("Document", { exact: true })
       .selectOption("Receipt");
     await dialog.locator(".docPreview img").first().waitFor();
+    await click("Text");
+    const phone = dialog.getByLabel("Customer phone");
+    const sms = dialog.locator(".textDraft a");
+    assert.equal(await phone.inputValue(), "(954) 555-0123");
+    const draftUri = await sms.getAttribute("href");
+    assert.match(draftUri, /^sms:\+19545550123\?body=/);
+    const body = decodeURIComponent(draftUri.split("body=")[1]);
+    assert.match(body, /Receipt RCT-/);
+    assert.match(body, /Paid \$31.00/);
+    assert.doesNotMatch(body, /Internal only/);
+    await phone.fill("9545550123,9545550124");
+    assert.equal(await sms.getAttribute("href"), null);
+    await phone.fill("+44 7700 900123");
+    await dialog.locator(".textDraft textarea").fill("Test & verify");
+    assert.equal(
+      await sms.getAttribute("href"),
+      "sms:+447700900123?body=Test%20%26%20verify",
+    );
+    assert(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth));
+    await click("Email");
     await dialog.getByLabel("Send to").fill("demo@example.com");
     const draft = p.waitForEvent("download");
     await click("Create email draft");
