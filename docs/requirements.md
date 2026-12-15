@@ -10,6 +10,8 @@
 - R-006. Keep gate access, reminders and automatic Square collection outside the initial release. Future workers can consume audited events using an idempotent event ID. Reconcile provider references before adding automated receipts.
 
 - R-007. Provide a separate Availability screen. Only show spaces free for the entire requested stay. Hide new booking actions on assigned map spaces and show arrival and departure dates.
-- R-008. Today searches from now until the next Eastern midnight by default. Staff can change departure and check in a walk-in from the results. Scheduled arrivals include later today.
+- R-008. Today searches from now until the next Eastern midnight by default. Staff can change departure and check in a walk-in from the results. A blank, current or elapsed arrival minute today starts the same search with the requested departure. Later times remain scheduled arrivals.
+
+- R-009. Give employees searchable Front desk lists for outstanding arrivals, departures remaining today and overdue parked trucks. Open the existing stay from each list and link to Availability for new bookings.
 
 [Setup](../README.md)
