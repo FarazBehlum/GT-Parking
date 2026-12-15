@@ -10,6 +10,7 @@ import {
 import {
   ledger,
   calendarDate,
+  confirmationNumber,
   day,
   outDate,
   money,
@@ -231,7 +232,7 @@ export function Documents({
               >
                 {stays.map((stay) => (
                   <option value={stay.id} key={stay.id}>
-                    #{stay.id} · Space {stay.space} ·{" "}
+                    {confirmationNumber(stay.id)} · Space {stay.space} ·{" "}
                     {calendarDate(day(stay.checked_in || stay.arrival))}
                   </option>
                 ))}
