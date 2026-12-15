@@ -34,6 +34,7 @@ import {
 } from "./model";
 import { Availability } from "./availability";
 import { Lot } from "./lot";
+import { Documents } from "./documents";
 
 const dailyRates = { standard: 30, credit: 31 };
 
@@ -198,97 +199,6 @@ function rateLine(r: Rental) {
     : r.daily_rate && r.billed_days
       ? `${r.billed_days} × ${money(r.daily_rate)} daily · ${r.rate_plan === "credit" ? "Credit card" : "Cash or Zelle"}`
       : "";
-}
-
-function PrintStay({ d, r }: { d: Data; r: Rental }) {
-  const { customer, vehicle, paid, balance } = ledger(d);
-  const truck = vehicle(r.vehicle);
-  const receipts = d.payments
-    .filter((p) => p.rental === r.id)
-    .sort((a, b) => a.id - b.id);
-  const title =
-    r.state === "reserved"
-      ? "Reservation confirmation"
-      : receipts.length
-        ? "Payment receipt"
-        : "Booking confirmation";
-  const [blocked, setBlocked] = useState(false);
-  function print() {
-    const win = window.open("", "_blank");
-    if (!win) {
-      setBlocked(true);
-      return;
-    }
-    win.opener = null;
-    const doc = win.document;
-    doc.title = "GT Truck Parking · " + title + " #" + r.id;
-    const style = doc.createElement("style");
-    style.textContent = `body{font:16px/1.5 Arial,sans-serif;color:#162d37;max-width:650px;margin:40px auto;padding:0 16px}h1{font-size:24px;border-bottom:3px solid;padding-bottom:12px}p{display:flex;justify-content:space-between;gap:20px;margin:8px 0;break-inside:avoid}b{text-align:right;overflow-wrap:anywhere}h2{font-size:18px;border-top:1px solid #aab8be;padding-top:12px}button{padding:12px 20px;float:right}@media print{button{display:none}body{margin:0 auto}}`;
-    doc.head.append(style);
-    function line(tag: string, label: string, value?: string) {
-      const el = doc.createElement(tag);
-      el.textContent = label;
-      if (value !== undefined) {
-        const b = doc.createElement("b");
-        b.textContent = value;
-        el.append(b);
-      }
-      doc.body.append(el);
-      return el;
-    }
-    line("button", "Print").onclick = () => win!.print();
-    line("strong", "GT Truck Parking");
-    line("div", "Pompano Beach, Florida · Eastern time");
-    line("h1", title + " #" + r.id);
-    line("p", "Customer", customer(r.customer).name);
-    line("p", "Space", r.space ? "#" + r.space : "Unassigned");
-    if (truck?.plate) line("p", "Truck plate", truck.plate);
-    if (truck?.trailer) line("p", "Trailer", truck.trailer);
-    if (truck?.unit) line("p", "Unit", truck.unit);
-    line("p", "Arrival", time(r.checked_in || r.arrival));
-    line(
-      "p",
-      r.checked_out ? "Checked out" : "Expected departure",
-      time(r.checked_out || r.departure),
-    );
-    line("h2", "Parking charges");
-    if (rateLine(r)) line("p", "Rate", rateLine(r));
-    if (r.daily_rate) {
-      if (!receipts.length)
-        line(
-          "div",
-          `Daily rates · Cash or Zelle ${money(dailyRates.standard)} · Credit card ${money(dailyRates.credit)}`,
-        );
-      line("div", "Each started 24-hour period counts as one day.");
-    }
-    line("p", "Agreed total", r.price == null ? "Pending" : money(r.price));
-    line(
-      "h2",
-      receipts.length ? "Payment receipt details" : "No payment recorded",
-    );
-    for (const p of receipts)
-      line(
-        "p",
-        `#${p.id} · ${time(p.created)} · ${p.method} · ${p.kind}`,
-        money(p.amount),
-      );
-    line("p", "Net received", money(paid(r)));
-    if (r.price != null)
-      line(
-        "p",
-        balance(r) < 0 ? "Credit" : "Balance due",
-        money(Math.abs(balance(r))),
-      );
-    line("small", "Printed " + time(new Date().toISOString()) + " ET");
-    win.focus();
-    win.print();
-  }
-  return (
-    <>
-      <button onClick={print}>Print {title.toLowerCase()}</button>
-      {blocked && <p role="alert">Allow pop-ups to print the stay.</p>}
-    </>
-  );
 }
 
 const pages = [
@@ -1167,7 +1077,10 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
             if (e.key === "Escape" && !busy) open("");
           }}
         >
-          <article key={op}>
+          <article
+            key={op}
+            className={op === "documents" ? "documentPanel" : undefined}
+          >
             <button
               className="close"
               aria-label="Close"
@@ -1182,6 +1095,7 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
                   {
                     space: "Space " + space,
                     stay: "Stay #" + id,
+                    documents: "Invoices & receipts",
                     person: c?.name,
                     adjust: "Receipt #" + original,
                     image: "Receipt",
@@ -1223,12 +1137,23 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
                 {btn("correction")}
               </>
             )}
+            {op === "documents" && (
+              <Documents
+                d={d}
+                customerId={r?.customer || cid}
+                initial={r}
+                back={() => open(r ? "stay" : "person")}
+              />
+            )}
             {op === "person" && (
               <>
                 <p>
                   {c.company ? "Company" : "Individual"} · {c.phone} {c.email}{" "}
                   {c.notes}
                 </p>
+                <button className="primary" onClick={() => open("documents")}>
+                  Invoices & receipts
+                </button>
                 <h3>Contacts</h3>
                 {d.contacts
                   .filter((x) => x.customer === cid)
@@ -1293,7 +1218,11 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
                   </b>
                 </p>
                 {rateLine(r) && <p>{rateLine(r)}</p>}
-                {r.state !== "cancelled" && <PrintStay d={d} r={r} />}
+                {r.state !== "cancelled" && (
+                  <button onClick={() => open("documents")}>
+                    Invoices & receipts
+                  </button>
+                )}
                 {r.price != null && balance(r) > 0 && btn("payment")}
                 {r.state === "active" &&
                   (r.price == null ? btn("price") : btn("checkout"))}
