@@ -9,4 +9,6 @@
 - R-005. Restrict database access to approved employees. Keep private exports outside version control. Reconcile source keys before importing.
 - R-006. Keep gate access, reminders and automatic Square collection outside the initial release. Future workers can consume audited events using an idempotent event ID. Reconcile provider references before adding automated receipts.
 
+- R-007. Provide a separate Availability screen. Only show spaces free for the entire requested stay. Hide new booking actions on assigned map spaces and show arrival and departure dates.
+
 [Setup](../README.md)
