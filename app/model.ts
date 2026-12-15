@@ -91,7 +91,7 @@ export const day = (d: string | Date) =>
   formatInTimeZone(d, zone, "yyyy-MM-dd");
 export const time = (d: string) =>
   d ? formatInTimeZone(d, zone, "MMM d, yyyy · h:mm a") : "Open-ended";
-export type BookingWindow = { arrival: string; departure: string };
+export type BookingWindow = { arrival: string | null; departure: string };
 export const stamp = (s: string) => fromZonedTime(s, zone).toISOString();
 export const money = (n: number) =>
   n.toLocaleString("en-US", { style: "currency", currency: "USD" });
