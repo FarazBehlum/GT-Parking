@@ -1,4 +1,12 @@
 "use client";
+import {
+  Directory,
+  AccountSummary,
+  AccountStays,
+  DriverPicker,
+  DriverList,
+} from "./accounts";
+import { GroupBooking } from "./group";
 import { useEffect, useState, FormEvent } from "react";
 import {
   Truck,
@@ -534,6 +542,8 @@ const names: Record<string, string> = {
   customer: "Add customer",
   vehicle: "Add vehicle",
   contact: "Add contact",
+  authorize: "Authorize driver",
+  revokeDriver: "Revoke driver",
   payment: "Record payment",
   refund: "Record refund",
   correction: "Reverse payment amount",
@@ -605,6 +615,9 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
     const dialog = document.querySelector("dialog");
     if (dialog && !dialog.open) dialog.showModal();
   });
+  const [contactId, setContactId] = useState(0),
+    [newCompany, setNewCompany] = useState(false),
+    [bookFor, setBookFor] = useState(0);
   const [requested, setRequested] = useState<BookingWindow>();
   const [page, P] = useState(0),
     [op, O] = useState(""),
@@ -628,6 +641,7 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
     c = customer(cid);
   const staff = (id: string) => d.employees.find((e) => e.id === id)?.name;
   function open(action: string) {
+    setNewCompany(false);
     E("");
     O(action);
   }
@@ -635,7 +649,7 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
     setRequested(dates);
     S(n);
     I(0);
-    C(0);
+    C(page === 7 ? bookFor : 0);
     V(0);
     open(
       page === 6
@@ -696,6 +710,11 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
       for (const [k, v] of data.entries())
         if (typeof v === "string" && v.trim())
           p[k === "arrival" || k === "departure" ? k + "Date" : k] = v.trim();
+      if (op === "editProfile" && !data.has("company")) p.company = "off";
+      if (op === "editProfile")
+        p.billingAddress = String(data.get("billingAddress") || "").trim();
+      if (["authorize", "revokeDriver"].includes(op) && contactId)
+        p.contact = contactId;
       if (p.ratePlan && !p.price)
         throw Error("Check the arrival and departure dates.");
       const file = data.get("receipt");
@@ -714,7 +733,17 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
       }
       if (["reserve", "walk", "layout", "block", "unblock"].includes(op))
         p.space = space;
-      if (["reserve", "walk", "vehicle", "contact"].includes(op) && cid)
+      if (
+        [
+          "reserve",
+          "walk",
+          "vehicle",
+          "contact",
+          "authorize",
+          "revokeDriver",
+        ].includes(op) &&
+        cid
+      )
         p.customer = cid;
       if (["reserve", "walk"].includes(op) && vid) p.vehicle = vid;
       if (
@@ -756,8 +785,19 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
       const result = await call(op, p);
       await reload();
       if (op === "details") C(Number(p.customer));
-      if (op === "editProfile" || op === "editVehicle") {
-        person(cid);
+      if (booking) setBookFor(0);
+      if (
+        [
+          "editProfile",
+          "editVehicle",
+          "contact",
+          "vehicle",
+          "customer",
+          "authorize",
+          "revokeDriver",
+        ].includes(op)
+      ) {
+        person(result.customer || cid);
         return;
       }
       if (result.rental) {
@@ -782,6 +822,7 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
       [
         customer(n).name,
         customer(n).phone,
+        customer(n).email,
         ...d.vehicles
           .filter((v) => v.customer === n)
           .flatMap((v) => [v.plate, v.unit, v.trailer]),
@@ -923,6 +964,7 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
                 aria-current={i === page ? "page" : undefined}
                 className={i === page ? "chosen" : ""}
                 onClick={() => {
+                  setBookFor(0);
                   P(i);
                   Q("");
                 }}
@@ -969,6 +1011,19 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
             }}
             filter={(r) => !q || matches(r.customer) || r.space === Number(q)}
           />
+        ) : page === 2 ? (
+          <Directory
+            d={d}
+            open={person}
+            match={matches}
+            add={() => {
+              I(0);
+              C(0);
+              V(0);
+              S(0);
+              open("customer");
+            }}
+          />
         ) : q ? (
           <section>
             {d.spaces
@@ -997,7 +1052,23 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
               <Lot d={d} editing={page === 6} select={(x) => choose(x.id)} />
             )}
             {page === 7 && (
-              <Availability d={d} refresh={reload} reserve={choose} />
+              <>
+                {bookFor > 0 && (
+                  <section>
+                    Booking for <b>{customer(bookFor).name}</b>{" "}
+                    <button
+                      onClick={() => {
+                        P(2);
+                        person(bookFor);
+                        setBookFor(0);
+                      }}
+                    >
+                      Back to profile
+                    </button>
+                  </section>
+                )}
+                <Availability d={d} refresh={reload} reserve={choose} />
+              </>
             )}
             {page === 9 && (
               <ReservationCalendar d={d} show={show} choose={choose} />
@@ -1197,29 +1268,6 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
                 )}
               </div>
             )}
-            {page === 2 && (
-              <section>
-                <button
-                  className="primary"
-                  onClick={() => {
-                    C(0);
-                    V(0);
-                    open("customer");
-                  }}
-                >
-                  Add customer
-                </button>
-                {d.customers.map((x) => (
-                  <button
-                    key={x.id}
-                    className="row"
-                    onClick={() => person(x.id)}
-                  >
-                    {x.name} {x.phone}
-                  </button>
-                ))}
-              </section>
-            )}
             {page === 3 && (
               <section>
                 <button onClick={() => P(0)}>Choose a space to book</button>
@@ -1295,6 +1343,7 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
                     history: "Change log",
                     documents: "Invoices & receipts",
                     person: c?.name,
+                    group: "Group reservation",
                     adjust: "Receipt #" + original,
                     image: "Receipt",
                   } as Record<string, string>
@@ -1343,24 +1392,52 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
                 back={() => open(r ? "stay" : "person")}
               />
             )}
+            {op === "group" && (
+              <GroupBooking
+                d={d}
+                company={c}
+                reload={reload}
+                show={show}
+                back={() => person(cid)}
+              />
+            )}
             {op === "person" && (
               <>
                 <p>
                   {c.company ? "Company" : "Individual"} · {c.phone} {c.email}{" "}
                   {c.notes}
                 </p>
-                <button className="primary" onClick={() => open("documents")}>
-                  Invoices & receipts
-                </button>
-                {btn("editProfile")}
-                <h3>Contacts</h3>
-                {d.contacts
-                  .filter((x) => x.customer === cid)
-                  .map((x) => (
-                    <p key={x.id}>
-                      {x.name} {x.phone} {x.email}
-                    </p>
-                  ))}
+                <AccountSummary d={d} person={c} />
+                <div className="accountBar">
+                  <button
+                    className="primary"
+                    onClick={() => {
+                      setBookFor(cid);
+                      P(7);
+                      Q("");
+                      open("");
+                    }}
+                  >
+                    New stay
+                  </button>
+                  {c.company && (
+                    <button onClick={() => open("group")}>
+                      Group reservation
+                    </button>
+                  )}
+                  <button onClick={() => open("documents")}>
+                    Invoices & receipts
+                  </button>
+                  {btn("editProfile")}
+                </div>
+                <DriverList
+                  company={c}
+                  d={d}
+                  change={(contact, action) => {
+                    setContactId(contact);
+                    open(action);
+                  }}
+                />
                 {btn("contact")}
                 <h3>Vehicles</h3>
                 {d.vehicles
@@ -1379,8 +1456,7 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
                     </p>
                   ))}
                 {btn("vehicle")}
-                <h3>Rental history</h3>
-                {rows(d.rentals.filter((a) => a.customer === cid))}
+                <AccountStays d={d} id={cid} rows={rows} />
               </>
             )}
             {op === "history" && r && (
@@ -1402,7 +1478,30 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
                     {customer(r.customer).name}
                   </button>{" "}
                   {customer(r.customer).phone}
+                  {r.driver && (
+                    <small>
+                      Driver at check-in{" "}
+                      {d.contacts.find((a) => a.id === r.driver)?.name}
+                    </small>
+                  )}
                 </p>
+                {r.group_id && (
+                  <div className="accountBar">
+                    Other group stays{" "}
+                    {d.rentals
+                      .filter(
+                        (x) =>
+                          x.id !== r.id &&
+                          x.customer === r.customer &&
+                          x.group_id === r.group_id,
+                      )
+                      .map((x) => (
+                        <button key={x.id} onClick={() => show(x)}>
+                          #{x.space} · {confirmationNumber(x.id)}
+                        </button>
+                      ))}
+                  </div>
+                )}
                 <p>
                   {vehicle(r.vehicle)?.plate} {vehicle(r.vehicle)?.trailer}{" "}
                   {vehicle(r.vehicle)?.unit} {r.notes}
@@ -1491,6 +1590,7 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
                       value={cid}
                       onChange={(e) => {
                         C(+e.target.value);
+                        setNewCompany(false);
                         V(0);
                       }}
                     >
@@ -1513,11 +1613,41 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
                     {op !== "contact" && (
                       <>
                         <label>
-                          <input type="checkbox" name="company" /> Company
+                          <input
+                            type="checkbox"
+                            name="company"
+                            onChange={(e) => setNewCompany(e.target.checked)}
+                          />{" "}
+                          Company
                         </label>
+                        {field("billingAddress", "Billing address")}
                         {field("memo", "Customer notes")}
                       </>
                     )}
+                  </>
+                )}
+                {op === "checkin" && r && customer(r.customer).company && (
+                  <DriverPicker d={d} account={r.customer} />
+                )}
+                {op === "walk" && (cid ? c?.company : newCompany) && (
+                  <DriverPicker key={cid} d={d} account={cid} />
+                )}
+                {(op === "authorize" || op === "revokeDriver") && (
+                  <>
+                    <strong>{c.name}</strong>
+                    {contactId ? (
+                      <p>{d.contacts.find((x) => x.id === contactId)?.name}</p>
+                    ) : (
+                      <>
+                        {field("name", "Driver name", true)}
+                        {field("phone", "Phone")}
+                        {field("email", "Email", false, "email")}
+                      </>
+                    )}
+                    <label>
+                      <input type="checkbox" name="confirmed" required /> I
+                      confirmed this change with the company.
+                    </label>
                   </>
                 )}
                 {booking && cid > 0 && (

@@ -238,8 +238,9 @@ export async function createDocument(
   start();
   text("BILL TO", 40, 191, 9, true, teal);
   text(person.name, 40, 212, 14, true, ink, false, 268);
-  text(person.phone || "", 40, 229, 10, false, muted);
-  text(person.email || "", 40, 244, 10, false, muted, false, 269);
+  text(person.phone || "", 40, 227, 10, false, muted);
+  text(person.email || "", 40, 240, 10, false, muted, false, 269);
+  text(person.billing_address || "", 40, 253, 9, false, muted, false, 269);
   text("PARKING DETAILS", 328, 191, 9, true, teal);
   text(
     (r.space ? "Space " + r.space : "Unassigned") +

@@ -4,6 +4,14 @@ GT Truck Parking is an internal web app for the team managing 130 truck parking 
 
 **Current stage — local demo.** The demo uses fictional records. Shared employee access and the transfer of verified historical records still need testing in a hosted environment.
 
+## Company accounts
+
+Open **Customers** and select **Companies** or **Add customer** and check **Company**. The profile combines balances across vehicles, lists unpriced stays separately and lets staff filter by vehicle or stay status. Add a billing address for customer documents. **Invoices & receipts** keeps charges separate for each stay.
+
+Choose **Group reservation** for two or more spaces with the same dates and rate. Review the per-space amount and total. Vehicle assignments can wait. If any space conflicts the entire booking fails. Open each resulting confirmation to manage that stay independently.
+
+Before a company check-in, select an authorized driver or confirm a new one with the company. Any approved employee can authorize or revoke a driver after confirmation. Revocation keeps past check-in records intact. Existing contacts start without driver authorization.
+
 ## Rates and printing
 
 Select the agreed rate when booking. Daily rates are $30 for cash or Zelle and $31 for credit card. Count the calendar days between arrival and departure with a one-day minimum. Monday to Tuesday and Monday to Monday each cost one day. Monday to Wednesday costs two. Monthly deals use one custom amount with no automatic renewal. For a walk-in with no expected departure, choose **Set price later** and price the stay before checkout.
@@ -115,7 +123,7 @@ The app uses Next.js, React and TypeScript. Supabase provides PostgreSQL and emp
 
 ## Local demo
 
-Run `node tests/calendar.mjs` against the fictional demo to exercise range selection, editing, profile corrections and reservation history. It cancels the test booking at the end.
+Run `node tests/accounts.mjs` on a fresh fictional demo to check company setup, multi-space reservations and mobile check-in. Run `node tests/calendar.mjs` against the fictional demo to exercise range selection, editing, profile corrections and reservation history. It cancels the test booking at the end.
 
 Use Node 24, npm and a fresh checkout. Run `npm ci` then `npm test`. Copy .env.example to .env.local and set NEXT_PUBLIC_DEMO=true with both Supabase values empty. Run `npm run dev -- -H 127.0.0.1 -p 3001` and open http://127.0.0.1:3001. Run `node tests/phone.mjs` with Edge installed on a fresh demo. Run `node tests/concurrency.mjs` to race two browser sessions for one space and check both display the same reservation within the refresh window. These tests use one fictional operator and an embedded database. Repeat with separate staff accounts against staging before rollout.
 
@@ -123,7 +131,7 @@ The demo bypasses sign-in only in development and uses an in-memory PGlite datab
 
 ## Supabase setup
 
-1. Create an isolated Supabase project. Disable public signups. Apply [the initial migration](supabase/migrations/202612140001_lot.sql), [the office rows migration](supabase/migrations/20261214223631_office_rows.sql), [stay pricing](supabase/migrations/20261215071844_stay_pricing.sql), [date-only stays](supabase/migrations/20261215144951_date_only_stays.sql), [date editing](supabase/migrations/20261215151234_edit_stay_dates.sql) and [reservation details and history](supabase/migrations/20261215154153_reservation_details.sql) in order. Skip migrations already applied. Never run demo SQL there.
+1. Create an isolated Supabase project. Disable public signups. Apply [the initial migration](supabase/migrations/202612140001_lot.sql), [the office rows migration](supabase/migrations/20261214223631_office_rows.sql), [stay pricing](supabase/migrations/20261215071844_stay_pricing.sql), [date-only stays](supabase/migrations/20261215144951_date_only_stays.sql), [date editing](supabase/migrations/20261215151234_edit_stay_dates.sql), [reservation details and history](supabase/migrations/20261215154153_reservation_details.sql) and [company accounts](supabase/migrations/20261215160133_customer_accounts.sql) in order. Skip migrations already applied. Never run demo SQL there.
 2. Create an employee in Supabase Auth. Substitute that user's UUID and name in the bootstrap statement below and run in the SQL editor.
 3. Set NEXT_PUBLIC_DEMO=false, NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY in .env.local or the deployment environment. Keep service keys out of the app. Run `npm run build` and `npm start`.
 4. Sign in as the administrator. Invite other users via Supabase Auth and grant access by UUID in Settings. Verify staff cannot edit the layout, correct receipts or change employee roles. Test two concurrent booking attempts in staging before going live.

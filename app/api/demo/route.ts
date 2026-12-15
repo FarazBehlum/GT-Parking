@@ -44,6 +44,13 @@ async function withOfficeRows(database: Promise<PGlite>) {
       "utf8",
     ),
   );
+  await db.exec(
+    readFileSync(
+      process.cwd() +
+        "/supabase/migrations/20261215160133_customer_accounts.sql",
+      "utf8",
+    ),
+  );
   return db;
 }
 let ready: Promise<PGlite> | undefined;

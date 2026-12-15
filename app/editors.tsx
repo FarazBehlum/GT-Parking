@@ -1,3 +1,4 @@
+import { DriverPicker } from "./accounts";
 import { useState } from "react";
 import {
   calendarDays,
@@ -40,6 +41,11 @@ export function ReservationFields({ d, stay }: { d: Data; stay: Rental }) {
       <strong>
         Space {original.space} · {confirmationNumber(original.id)}
       </strong>
+      {original.state === "active" &&
+        customer !== original.customer &&
+        d.customers.find((c) => c.id === customer)?.company && (
+          <DriverPicker key={customer} account={customer} d={d} />
+        )}{" "}
       <input type="hidden" name="revision" value={original.revision} />
       <label>
         Customer
@@ -248,6 +254,13 @@ export function ProfileFields({
               type="email"
               name="email"
               defaultValue={original.email || ""}
+            />
+          </label>
+          <label>
+            Billing address
+            <input
+              name="billingAddress"
+              defaultValue={original.billing_address || ""}
             />
           </label>
           <label>

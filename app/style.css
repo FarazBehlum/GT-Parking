@@ -1478,3 +1478,149 @@ article form textarea {
     grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
   }
 }
+
+.accountBar,
+.accountName,
+.historyFilters {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.accountBar {
+  flex-wrap: wrap;
+  margin: 12px 0;
+}
+.accountBar select {
+  width: auto;
+  max-width: 100%;
+  margin: 0;
+}
+.accountBar span,
+.accountName span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.accountName svg {
+  flex: none;
+  color: #466070;
+}
+.accountColumns,
+button.accountRow {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) 1fr 1fr 1fr 18px;
+  gap: 14px;
+  width: 100%;
+  padding: 13px 8px;
+  align-items: center;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+.accountColumns {
+  font-size: 13px;
+  background: #f2f6f8;
+  color: #415563;
+  font-weight: 600;
+}
+button.accountRow {
+  border: 0;
+  border-bottom: 1px solid #dce5ea;
+  border-radius: 0;
+  margin: 0;
+}
+button.accountRow:hover {
+  background: #f4f8fa;
+}
+.accountRow > span:nth-child(4),
+.accountColumns span:nth-child(4) {
+  text-align: right;
+}
+.accountRow > span:nth-child(2) small,
+.accountRow > span:nth-child(3) small {
+  display: none;
+}
+.amountDue {
+  color: #964111;
+  font-weight: 650;
+}
+.accountTotals {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
+  background: #eff5f7;
+  color: #415563;
+  font-size: 13px;
+  padding: 15px;
+  border-radius: 8px;
+  margin: 14px 0 6px;
+}
+.accountTotals strong {
+  display: block;
+  color: #132f40;
+  font-size: 19px;
+  margin-top: 5px;
+  font-variant-numeric: tabular-nums;
+}
+.historyFilters > * {
+  flex: 1;
+  min-width: 0;
+}
+.groupFields {
+  border: none;
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+}
+.groupGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(46px, 1fr));
+  gap: 5px;
+  max-height: 235px;
+  overflow: auto;
+  margin: 12px 0;
+  border-block: 1px solid #dce5ea;
+  padding: 7px 2px;
+}
+.groupGrid button {
+  margin: 0;
+  padding: 0;
+  font-variant-numeric: tabular-nums;
+}
+.groupGrid button[aria-pressed="true"] {
+  background: #164b60;
+  color: white;
+  box-shadow: inset 0 -4px #f6bd47;
+}
+@media (max-width: 760px) {
+  .accountColumns {
+    display: none;
+  }
+  button.accountRow {
+    grid-template-columns: 1fr auto;
+    gap: 8px;
+    padding: 12px 0;
+  }
+  .accountRow > svg {
+    display: none;
+  }
+  .accountRow > span:nth-child(4) {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .accountRow > span:nth-child(2) small,
+  .accountRow > span:nth-child(3) small {
+    display: inline;
+  }
+  .accountRow > span:nth-child(3) {
+    text-align: right;
+  }
+  .accountTotals {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .historyFilters {
+    flex-wrap: wrap;
+  }
+  .historyFilters > * {
+    min-width: min(130px, 100%);
+  }
+}

@@ -39,12 +39,17 @@ const actions: Record<string, string> = {
   refund: "Refund recorded",
   editProfile: "Customer profile corrected",
   editVehicle: "Vehicle profile corrected",
+  authorize: "Driver authorized",
+  revokeDriver: "Driver authorization revoked",
 };
 const fields: Record<string, string> = {
   state: "Status",
   space: "Space",
   customer: "Customer",
   vehicle: "Vehicle",
+  driver: "Driver",
+  authorized: "Authorized",
+  billing_address: "Billing address",
   arrival: "Arrival",
   departure: "Departure",
   checked_in: "Check-in",
@@ -79,6 +84,10 @@ function display(row: Snapshot | undefined, key: string, d: Data) {
         value +
         ")"
       );
+    case "driver":
+      return d.contacts.find((c) => c.id === value)?.name || text;
+    case "authorized":
+      return value ? "Yes" : "No";
     case "vehicle": {
       const v = d.vehicles.find((v) => v.id === value);
       return (

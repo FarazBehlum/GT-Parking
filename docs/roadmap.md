@@ -6,12 +6,13 @@
 
 The [calendar](../README.md#calendar), [reservation editor](../README.md#changing-a-reservation) and [change log](../README.md#change-log) are available for review. Staff can change rates with a reason and correct shared profiles separately.
 
+[Company accounts](../README.md#company-accounts) support authorized drivers, group reservations, billing addresses and history across vehicles.
+
 ## Other ideas for review
 
 | Area | Proposed changes |
 | --- | --- |
 | Front desk | Add no-show handling, a waiting list, duplicate warnings and a view of recent staff activity. |
-| Customers and fleets | Add authorized drivers, group bookings, billing addresses and customer history across multiple vehicles. |
 | Monthly parking | Track contracts, renewals, next payment dates, balances and invoices for negotiated rates. |
 | Payments | Show charges, deposits, payments, credits and adjustments in a stay folio. Reconcile cash, Zelle and Square at shift close. |
 | Lot inspections | Compare trucks on site with recorded occupancy and flag discrepancies for review. |

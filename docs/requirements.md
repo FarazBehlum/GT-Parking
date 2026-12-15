@@ -23,12 +23,15 @@
 
 - R-014. Prepare editable invoice, receipt and confirmation text summaries using one verified phone number. Keep sending under staff control. Offer copying and separate PDF sharing.
 
+- R-015. Edit reservation dates in place, or only departure after check-in. Preview the revised price and balance. Preserve the space, customer, payment history and reservation number. Reject conflicts, stale edits and reductions below net payments.
+
+- R-016. Give each stay a unique, stable confirmation number. Use the same number in customer documents and staff views. Support exact lookup across dates and statuses while preserving short space-number searches.
 - R-017. Show a calendar of all numbered spaces and the selected dates. Let staff open stays and start bookings from available dates, preserving full-range conflict checks.
 - R-018. Let employees edit customer and vehicle assignments, payment terms, notes and the agreed rate on live stays. Require a rate-change reason, preserve payments and reject stale changes. Edit shared profiles separately.
 - R-019. Show an employee-only change log for each reservation. Include actor, Eastern timestamp, changed fields, reasons and payment activity. Preserve the log after checkout or cancellation.
 
+- R-020. Combine company balances across vehicles. Keep one invoice per stay and show unpriced stays separately.
+- R-021. Require an authorized company driver for each check-in, including walk-ins. Any approved employee may add or revoke authorization after confirming with the company.
+- R-022. Reserve multiple available spaces together for one company. Issue a separate confirmation per space and save none if any space conflicts.
+
 [Setup](../README.md)
-- R-015. Edit reservation dates in place, or only departure after check-in. Preview the revised price and balance. Preserve the space, customer, payment history and reservation number. Reject conflicts, stale edits and reductions below net payments.
-
-- R-016. Give each stay a unique, stable confirmation number. Use the same number in customer documents and staff views. Support exact lookup across dates and statuses while preserving short space-number searches.
-

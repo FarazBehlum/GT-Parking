@@ -1,0 +1,254 @@
+import { useState } from "react";
+import {
+  call,
+  calendarDays,
+  day,
+  endOfStay,
+  ledger,
+  money,
+  stamp,
+  confirmationNumber,
+  type Data,
+  type Person,
+  type Rental,
+} from "./model";
+
+export function GroupBooking({
+  d,
+  company,
+  show,
+  back,
+  reload,
+}: {
+  d: Data;
+  company: Person;
+  show: (r: Rental) => void;
+  back: () => void;
+  reload: () => Promise<void>;
+}) {
+  const today = day(new Date());
+  const [arrival, setArrival] = useState(today),
+    [departure, setDeparture] = useState(today);
+  const [units, setUnits] = useState<Record<number, number>>({});
+  const [plan, setPlan] = useState("standard"),
+    [monthly, setMonthly] = useState("");
+  const [busy, setBusy] = useState(false),
+    [error, setError] = useState(""),
+    [saved, setSaved] = useState<number[]>([]);
+  const days = calendarDays(arrival, departure);
+  const price =
+    plan === "monthly" ? Number(monthly) : days * (plan === "credit" ? 31 : 30);
+  const { fits } = ledger(d);
+  const start = days
+    ? Math.max(Date.now(), Date.parse(stamp(arrival + "T00:00")))
+    : 0;
+  const end = days ? endOfStay(departure) : 0;
+  const available =
+    days && arrival >= today
+      ? d.spaces.filter((s) => fits(s.id, start, end)).map((s) => s.id)
+      : [];
+  const spaces = Object.keys(units).map(Number);
+  const conflict = spaces.some((n) => !available.includes(n));
+  const fleet = d.vehicles.filter((v) => v.customer === company.id);
+  function toggle(n: number) {
+    const copy = { ...units };
+    if (n in copy) delete copy[n];
+    else copy[n] = 0;
+    setUnits(copy);
+  }
+  return (
+    <>
+      <div className="accountBar">
+        <strong>{company.name}</strong>
+        <span className="grow" />
+        <button disabled={busy} onClick={back}>
+          Back to profile
+        </button>
+      </div>
+      {error && <p role="alert">{error}</p>}
+      {saved.length ? (
+        <>
+          <h3 role="status">{saved.length} reservations saved</h3>
+          {saved.map((id) => {
+            const stay = d.rentals.find((r) => r.id === id);
+            return (
+              <button
+                key={id}
+                className="row"
+                disabled={!stay}
+                onClick={() => stay && show(stay)}
+              >
+                Space {stay?.space} · {confirmationNumber(id)}
+              </button>
+            );
+          })}
+        </>
+      ) : (
+        <form
+          onSubmit={async (e) => {
+            e.preventDefault();
+            if (busy || conflict || spaces.length < 2) return;
+            const data = new FormData(e.currentTarget);
+            setBusy(true);
+            setError("");
+            try {
+              const result = await call("groupReserve", {
+                customer: company.id,
+                arrivalDate: arrival,
+                departureDate: departure,
+                ratePlan: plan,
+                price,
+                terms: String(data.get("terms")),
+                notes: String(data.get("notes")).trim(),
+                units: JSON.stringify(
+                  spaces.map((space) => ({
+                    space,
+                    vehicle: units[space] || null,
+                  })),
+                ),
+              });
+              setSaved(result.rentals);
+            } catch (e) {
+              setError((e as Error).message);
+            } finally {
+              try {
+                await reload();
+              } catch {
+                setError(
+                  "Could not refresh availability. Reopen the account to check the reservations.",
+                );
+              }
+              setBusy(false);
+            }
+          }}
+        >
+          <fieldset disabled={busy} className="groupFields">
+            <div className="historyFilters">
+              <label>
+                Arrival
+                <input
+                  type="date"
+                  min={today}
+                  required
+                  value={arrival}
+                  onChange={(e) => {
+                    setArrival(e.target.value);
+                    if (e.target.value > departure)
+                      setDeparture(e.target.value);
+                  }}
+                />
+              </label>
+              <label>
+                Departure
+                <input
+                  type="date"
+                  required
+                  min={arrival}
+                  value={departure}
+                  onChange={(e) => setDeparture(e.target.value)}
+                />
+              </label>
+            </div>
+            <h3>Choose at least two spaces</h3>
+            <small role="status">
+              {available.length} available · {spaces.length} selected · Held
+              through departure day
+            </small>
+            <div className="groupGrid">
+              {available.map((n) => (
+                <button
+                  type="button"
+                  key={n}
+                  aria-pressed={n in units}
+                  onClick={() => toggle(n)}
+                >
+                  {n}
+                </button>
+              ))}
+            </div>
+            {conflict && (
+              <p role="alert">Remove unavailable spaces or change the dates.</p>
+            )}
+            {spaces.map((n) => (
+              <div className="accountBar" key={n}>
+                <strong>#{n}</strong>
+                {available.includes(n) ? (
+                  <select
+                    aria-label={"Vehicle for space " + n}
+                    value={units[n]}
+                    onChange={(e) =>
+                      setUnits({ ...units, [n]: Number(e.target.value) })
+                    }
+                  >
+                    <option value={0}>Assign vehicle later</option>
+                    {fleet.map((v) => (
+                      <option
+                        key={v.id}
+                        value={v.id}
+                        disabled={
+                          units[n] !== v.id &&
+                          Object.values(units).includes(v.id)
+                        }
+                      >
+                        {[v.plate, v.unit, v.trailer]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  <span>Unavailable</span>
+                )}
+                <button type="button" onClick={() => toggle(n)}>
+                  Remove
+                </button>
+              </div>
+            ))}
+            <label>
+              Rate per space
+              <select value={plan} onChange={(e) => setPlan(e.target.value)}>
+                <option value="standard">Cash or Zelle · $30/day</option>
+                <option value="credit">Credit card · $31/day</option>
+                <option value="monthly">Monthly agreement</option>
+              </select>
+            </label>
+            {plan === "monthly" && (
+              <label>
+                Agreed total per space
+                <input
+                  required
+                  type="number"
+                  min="0.01"
+                  step="0.01"
+                  value={monthly}
+                  onChange={(e) => setMonthly(e.target.value)}
+                />
+              </label>
+            )}
+            <label>
+              Payment due
+              <select name="terms">
+                <option value="advance">In advance</option>
+                <option value="departure">On departure</option>
+              </select>
+            </label>
+            <label>
+              Notes for all stays
+              <textarea name="notes" />
+            </label>
+            <p>
+              {money(price)} per space ·{" "}
+              <strong>{money(price * spaces.length)} total</strong>
+            </p>
+            <button
+              className="primary"
+              disabled={conflict || spaces.length < 2 || !days || !price}
+            >
+              Reserve {spaces.length} spaces
+            </button>
+          </fieldset>
+        </form>
+      )}
+    </>
+  );
+}

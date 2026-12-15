@@ -10,6 +10,7 @@ for (const f of [
   "supabase/migrations/20261215151234_edit_stay_dates.sql",
   "demo/seed.sql",
   "supabase/migrations/20261215154153_reservation_details.sql",
+  "supabase/migrations/20261215160133_customer_accounts.sql",
 ])
   await db.exec(readFileSync(f, "utf8"));
 const call = async (op, p = {}) =>
@@ -385,6 +386,84 @@ assert(
       e.action === "correction" && e.reason === "typo" && e.payment.amount < 0,
   ),
 );
+await db.exec("update employees set role='staff' where id=auth.uid()");
+const fleet = (
+  await call("customer", {
+    name: "Fleet Test",
+    company: "on",
+    billingAddress: "101 Test Drive",
+  })
+).customer;
+const driver = (await call("contact", { customer: fleet, name: "Demo Driver" }))
+  .record;
+const auth = { customer: fleet, contact: driver };
+await assert.rejects(call("authorize", auth), /Confirm/);
+const group = {
+  customer: fleet,
+  arrivalDate: "2038-12-12",
+  departureDate: "2038-12-14",
+  ratePlan: "credit",
+  price: 62,
+  terms: "advance",
+  units: JSON.stringify([{ space: 113 }, { space: 116 }]),
+};
+const reserveGroup = (...spaces) =>
+  call("groupReserve", {
+    ...group,
+    units: JSON.stringify(spaces.map((space) => ({ space }))),
+  });
+await assert.rejects(reserveGroup(113, 113), /assigned/);
+await assert.rejects(reserveGroup(113, 10), /unavailable/);
+assert.equal(
+  (await read()).rentals.filter((x) => x.customer === fleet).length,
+  0,
+);
+const { rentals: ids } = await call("groupReserve", group);
+assert.equal(new Set(ids).size, 2);
+const fleetData = await read();
+assert.equal(
+  fleetData.customers.find((c) => c.id === fleet).billing_address,
+  "101 Test Drive",
+);
+assert.equal(
+  fleetData.rentals.filter((x) => x.group_id === ids[0] && x.price === 62)
+    .length,
+  2,
+);
+const arrival = { rental: ids[0], driver };
+await assert.rejects(call("checkin", arrival), /authorized/);
+await assert.rejects(
+  call("walk", { customer: fleet, space: 112, terms: "advance" }),
+  /authorized/,
+);
+const foreign = (await call("customer", { name: "Other Fleet", company: "on" }))
+  .customer;
+const otherDriver = (
+  await call("authorize", {
+    customer: foreign,
+    name: "Other Driver",
+    confirmed: "on",
+  })
+).record;
+await assert.rejects(
+  call("checkin", { ...arrival, driver: otherDriver }),
+  /authorized/,
+);
+await call("authorize", { ...auth, confirmed: "on" });
+await call("checkin", arrival);
+await assert.rejects(call("revokeDriver", auth), /Confirm/);
+await call("revokeDriver", { ...auth, confirmed: "on" });
+await assert.rejects(call("checkin", { rental: ids[1], driver }), /authorized/);
+assert.equal(
+  (await read()).rentals.find((x) => x.id === ids[0]).driver,
+  driver,
+);
+assert((await history(ids[0])).some((e) => e.action === "revokeDriver"));
+await call("checkin", {
+  rental: ids[1],
+  confirmed: "on",
+  driverName: "Second Driver",
+});
 await db.exec("update employees set role='disabled' where id=auth.uid()");
 await assert.rejects(history(before.id), /Employee access required/);
 console.log("Database checks passed");

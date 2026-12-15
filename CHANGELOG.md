@@ -2,6 +2,8 @@
 
 ## 2026-12-15
 
+- Added company balances, fleet history, billing addresses, driver authorization and group reservations with individual confirmations and invoices. Apply the [company accounts migration](supabase/migrations/20261215160133_customer_accounts.sql) before hosted use.
+
 - Added a reservation calendar, editable stay details, separate customer and vehicle corrections and a per-stay change log. The reservation details migration is required for hosted use.
 
 - Recorded the [development proposals](docs/roadmap.md) separately from approved requirements. Added local Next.js build types to TypeScript checks and excluded Supabase CLI temporary files from Git.

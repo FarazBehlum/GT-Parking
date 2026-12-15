@@ -28,6 +28,8 @@ export type Space = {
   blocked: string;
 };
 export type Rental = {
+  driver?: number;
+  group_id?: number;
   revision: string;
   id: number;
   customer: number;
@@ -48,6 +50,7 @@ export type Rental = {
   notes: string;
 };
 export type Person = {
+  billing_address?: string;
   revision?: string;
   id: number;
   name: string;
@@ -81,7 +84,7 @@ export type Data = {
     unit: string;
     notes: string;
   }[];
-  contacts: (Person & { customer: number })[];
+  contacts: (Person & { customer: number; authorized: boolean })[];
   rentals: Rental[];
   payments: Payment[];
   expenses: {

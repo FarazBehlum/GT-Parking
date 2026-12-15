@@ -73,3 +73,9 @@ The owner selected the calendar and fuller editing for this release. The calenda
 ## D-013 · Reservation history
 
 Record the employee name, time, previous values and new values with the write. Include payment adjustments by their original stay and shared profile corrections only for stays linked when the correction was made. Keep the log internal. For older records, use the next before-image or the current row when no after-image exists and identify those entries as historical. A document download or message draft does not establish that a customer was contacted.
+
+## D-014 · Company accounts and drivers
+
+A company is one billing profile. Each space keeps its own confirmation under D-011, invoice, payments and history. A group shares dates, terms and a per-space rate at creation. Staff can later edit each live reservation independently under D-012.
+
+A contact is not automatically an authorized driver. Every company check-in requires current authorization. Approved employees confirm additions and revocations with the company. Revoking a driver preserves previous check-ins and records the change on linked stays under D-013.
