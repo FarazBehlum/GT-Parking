@@ -19,7 +19,13 @@ type Entry = {
   actor: string;
   before?: Snapshot;
   after?: Snapshot;
-  payment?: { id: number; original: number; method: string; amount: number };
+  payment?: {
+    month?: number;
+    id: number;
+    original: number;
+    method: string;
+    amount: number;
+  };
   reason?: string;
   legacy: boolean;
 };
@@ -30,6 +36,8 @@ export const actions: Record<string, string> = {
   checkin: "Checked in",
   checkout: "Checked out",
   cancel: "Reservation cancelled",
+  endLease: "Lease ended early",
+  renew: "Month renewed",
   noShow: "Marked no-show",
   wait: "Waiting request added",
   closeWait: "Waiting request removed",
@@ -56,6 +64,7 @@ export const actions: Record<string, string> = {
   revokeDriver: "Driver authorization revoked",
 };
 const fields: Record<string, string> = {
+  lease_type: "Lease type",
   state: "Status",
   space: "Space",
   customer: "Customer",
@@ -138,6 +147,9 @@ function Differences({ entry, d }: { entry: Entry; d: Data }) {
   if (payment)
     return (
       <p>
+        {payment.month && payment.month > 1
+          ? "Month " + payment.month + " · "
+          : ""}
         {payment.method} · <strong>{money(payment.amount)}</strong> · Receipt #
         {payment.id}
         {payment.original ? " against #" + payment.original : ""}

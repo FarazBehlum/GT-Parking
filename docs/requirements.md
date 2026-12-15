@@ -47,4 +47,8 @@
 - R-029. Warn staff about duplicate phone numbers, truck plates and overlapping reservations. Offer reuse in the individual booking form.
 - R-030. Show staff a recent activity list and shared handover notes with author, time and explicit completion.
 
+- R-031. Track monthly agreements, outstanding balances and upcoming dates. Confirm each renewal manually with an optional reasoned rate change and conflict checks.
+- R-032. Issue one invoice per month under the same confirmation. Keep payments and adjustments on their invoice. Use the original monthly anniversary with a short-month fallback.
+- R-033. Hold a specific space through a fixed-term lease for a single amount. Skip arrival, visit and no-show workflows. Allow any approved employee to end a lease early with a reason and a logged release.
+
 [Setup](../README.md)

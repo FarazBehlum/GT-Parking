@@ -34,7 +34,7 @@ export function Lot({
   editing: boolean;
 }) {
   const [list, L] = useState(false);
-  const symbols = ["○", "R", "✓", "◷", "!", "×"];
+  const symbols = ["○", "R", "✓", "◷", "!", "×", "L"];
   const [zoom, Z] = useState(0.8),
     [filter, F] = useState(-1);
   const viewport = useRef<HTMLDivElement>(null);

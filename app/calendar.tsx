@@ -332,7 +332,9 @@ export function ReservationCalendar({
                         {list.map((r) => {
                           const state =
                             r.state === "reserved"
-                              ? "Reserved"
+                              ? r.lease_type
+                                ? "Leased"
+                                : "Reserved"
                               : late(r)
                                 ? "Overdue"
                                 : "Parked";

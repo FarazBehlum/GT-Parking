@@ -1,4 +1,11 @@
 "use client";
+import {
+  Contracts,
+  ContractSummary,
+  contract,
+  Renewal,
+  InvoicePayment,
+} from "./contracts";
 import { DeskTools, DuplicateWarning } from "./desk";
 import type { DeskItem } from "./model";
 import {
@@ -11,6 +18,7 @@ import {
 import { GroupBooking } from "./group";
 import { useEffect, useState, FormEvent } from "react";
 import {
+  CalendarClock,
   Truck,
   Map,
   Users,
@@ -39,6 +47,8 @@ import {
   calendarDate,
   confirmationNumber,
   confirmationLookup,
+  anniversary,
+  invoiceNumber,
   calendarDays,
   outDate,
   endOfStay,
@@ -59,15 +69,17 @@ import { Documents } from "./documents";
 const dailyRates = { standard: 30, credit: 31 };
 
 function StayPrice({
+  defaultPlan,
   op,
   requested,
   stay,
 }: {
   op: string;
+  defaultPlan?: "monthly" | "lease";
   requested?: BookingWindow;
   stay?: Rental;
 }) {
-  const [plan, setPlan] = useState("standard");
+  const [plan, setPlan] = useState<string>(defaultPlan || "standard");
   const [arrival, setArrival] = useState(requested?.arrival || "");
   const [departure, setDeparture] = useState(requested?.departure || "");
   const today = day(new Date());
@@ -119,7 +131,15 @@ function StayPrice({
         <legend>Parking rate</legend>
         <label>
           Rate plan
-          <select value={plan} onChange={(e) => setPlan(e.target.value)}>
+          <select
+            disabled={!!defaultPlan}
+            value={plan}
+            onChange={(e) => {
+              setPlan(e.target.value);
+              if (e.target.value === "monthly" && start && !departure && !stay)
+                setDeparture(anniversary(start, 1, -1));
+            }}
+          >
             <option value="standard">
               Daily · Cash or Zelle · ${dailyRates.standard}
             </option>
@@ -127,6 +147,9 @@ function StayPrice({
               Daily · Credit card · ${dailyRates.credit}
             </option>
             <option value="monthly">Monthly · Custom rate</option>
+            {op === "reserve" && (
+              <option value="lease">Fixed-term lease</option>
+            )}
             {op === "walk" && <option value="pending">Set price later</option>}
           </select>
         </label>
@@ -135,6 +158,23 @@ function StayPrice({
         )}
         {plan === "pending" ? (
           <small>Set the agreed price before checkout.</small>
+        ) : plan === "lease" ? (
+          <>
+            <label>
+              Full lease amount ($) *
+              <input
+                name="price"
+                type="number"
+                step="0.01"
+                min="0.01"
+                required
+              />
+            </label>
+            <small>
+              One agreed total. This space stays leased through the departure
+              date, including days the truck is away. No visit tracking.
+            </small>
+          </>
         ) : plan === "monthly" ? (
           <>
             <label>
@@ -148,7 +188,21 @@ function StayPrice({
                 required
               />
             </label>
-            <small>One monthly charge. No automatic renewal.</small>
+            <small>
+              One charge now. Staff confirm each renewal.
+              {start &&
+                " Next anniversary " +
+                  calendarDate(anniversary(start, 1)) +
+                  "."}
+            </small>
+            {start && !stay && end !== anniversary(start, 1, -1) && (
+              <button
+                type="button"
+                onClick={() => setDeparture(anniversary(start, 1, -1))}
+              >
+                Use one month through {calendarDate(anniversary(start, 1, -1))}
+              </button>
+            )}
           </>
         ) : (
           <>
@@ -173,6 +227,18 @@ function StayPrice({
           </>
         )}
       </fieldset>
+      {!stay &&
+        (plan === "monthly" ? (
+          <input type="hidden" name="terms" value="advance" />
+        ) : (
+          <label>
+            Payment terms
+            <select name="terms">
+              <option value="departure">At departure</option>
+              <option value="advance">Advance</option>
+            </select>
+          </label>
+        ))}
     </>
   );
 }
@@ -382,6 +448,7 @@ const pages = [
   "Availability",
   "Front desk",
   "Calendar",
+  "Monthly & leases",
 ];
 const icons = [
   Map,
@@ -394,6 +461,7 @@ const icons = [
   CalendarSearch,
   ClipboardList,
   CalendarRange,
+  CalendarClock,
 ];
 
 function FrontDesk({
@@ -422,7 +490,8 @@ function FrontDesk({
       name: "Arrivals",
       empty: "No outstanding arrivals through today.",
       items: live.filter(
-        (r) => r.state === "reserved" && day(r.arrival) <= today,
+        (r) =>
+          !r.lease_type && r.state === "reserved" && day(r.arrival) <= today,
       ),
     },
     {
@@ -571,6 +640,8 @@ const names: Record<string, string> = {
   checkin: "Check in",
   checkout: "Check out",
   cancel: "Cancel reservation",
+  endLease: "End lease early",
+  renew: "Renew month",
   noShow: "Mark no-show",
   reschedule: "Edit dates",
   details: "Edit reservation",
@@ -661,6 +732,8 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
   const [contactId, setContactId] = useState(0),
     [newCompany, setNewCompany] = useState(false),
     [bookFor, setBookFor] = useState(0);
+  const [contractPlan, setContractPlan] = useState<"monthly" | "lease">();
+  const [invoiceMonth, setInvoiceMonth] = useState<number>();
   const [noShowRevision, setNoShowRevision] = useState("");
   const [waiting, setWaiting] = useState<DeskItem>(),
     [input, setInput] = useState<Record<string, string>>({});
@@ -687,7 +760,9 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
     c = customer(cid);
   const staff = (id: string) => d.employees.find((e) => e.id === id)?.name;
   function open(action: string) {
-    if (action === "noShow") setNoShowRevision(r?.revision || "");
+    setInvoiceMonth(undefined);
+    if (action === "noShow" || action === "endLease")
+      setNoShowRevision(r?.revision || "");
     setInput({});
     setNewCompany(false);
     E("");
@@ -799,6 +874,8 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
           "move",
           "checkin",
           "checkout",
+          "endLease",
+          "renew",
           "noShow",
           "cancel",
           "reschedule",
@@ -831,6 +908,13 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
         if (!fits(Number(p.space || space), start, end, id, immediate))
           throw Error("This space is already assigned for that time.");
       }
+      if (
+        op === "reserve" &&
+        page === 7 &&
+        contractPlan &&
+        p.ratePlan !== contractPlan
+      )
+        throw Error("Check the agreement type.");
       if (booking && waiting && page === 7) {
         if (!d.desk.some((item) => item.id === waiting.id))
           throw Error(
@@ -843,6 +927,7 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
       if (op === "details") C(Number(p.customer));
       if (booking) {
         setBookFor(0);
+        setContractPlan(undefined);
         setWaiting(undefined);
       }
       if (
@@ -869,6 +954,7 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
       if (
         booking ||
         [
+          "renew",
           "noShow",
           "reschedule",
           "details",
@@ -905,8 +991,13 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
           <span>
             {customer(a.customer).name}
             <small>
-              {confirmationNumber(a.id)} · {a.no_show ? "no-show" : a.state} ·{" "}
-              {vehicle(a.vehicle)?.plate} <br /> Arrival{" "}
+              {confirmationNumber(a.id)} ·{" "}
+              {a.no_show
+                ? "no-show"
+                : a.lease_type
+                  ? "Lease · " + (a.state === "closed" ? "ended" : "held")
+                  : a.state}{" "}
+              · {vehicle(a.vehicle)?.plate} <br /> Arrival{" "}
               {calendarDate(day(a.checked_in || a.arrival))}
               <br /> Expected out {calendarDate(outDate(a))}
             </small>
@@ -953,7 +1044,11 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
             {a.method} · {a.kind} #{a.id}{" "}
             {a.original ? "against #" + a.original : ""}
             <small>
-              {time(a.created)} · {staff(a.employee)} {a.note}
+              {time(a.created)} · {staff(a.employee)}{" "}
+              {b.months?.length
+                ? invoiceNumber(b.id, (a.billing_month || 1) - 1)
+                : ""}{" "}
+              {a.note}
             </small>
           </span>
           <b>{money(a.amount)}</b>
@@ -1017,7 +1112,7 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
         )}
       </header>
       <nav>
-        {[0, 7, 9, 8, 1, 2, 3, 4, 5, 6].map((i) => {
+        {[0, 7, 9, 8, 10, 1, 2, 3, 4, 5, 6].map((i) => {
           const name = pages[i];
           const Icon = icons[i];
           return (
@@ -1029,6 +1124,7 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
                 aria-current={i === page ? "page" : undefined}
                 className={i === page ? "chosen" : ""}
                 onClick={() => {
+                  setContractPlan(undefined);
                   setWaiting(undefined);
                   setBookFor(0);
                   P(i);
@@ -1067,6 +1163,17 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
               <p role="status">No stay found for this confirmation number.</p>
             )}
           </section>
+        ) : page === 10 ? (
+          <Contracts
+            d={d}
+            show={show}
+            match={(r) => !q || matches(r.customer) || r.space === Number(q)}
+            book={(plan) => {
+              setContractPlan(plan);
+              P(7);
+              Q("");
+            }}
+          />
         ) : page === 8 ? (
           <FrontDesk
             q={q}
@@ -1153,7 +1260,8 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
                   </section>
                 )}
                 <Availability
-                  key={waiting?.id || 0}
+                  plan={contractPlan}
+                  key={contractPlan || waiting?.id || 0}
                   initial={
                     waiting && waiting.departure >= day(new Date())
                       ? {
@@ -1490,6 +1598,7 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
                 d={d}
                 customerId={r?.customer || cid}
                 initial={r}
+                initialMonth={invoiceMonth}
                 back={() => open(r ? "stay" : "person")}
               />
             )}
@@ -1513,6 +1622,7 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
                   <button
                     className="primary"
                     onClick={() => {
+                      setContractPlan(undefined);
                       setWaiting(undefined);
                       setBookFor(cid);
                       P(7);
@@ -1573,7 +1683,14 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
                   </strong>
                 </p>
                 <b>
-                  Space {r.space} · {r.no_show ? "No-show" : r.state}
+                  Space {r.space} ·{" "}
+                  {r.no_show
+                    ? "No-show"
+                    : r.lease_type
+                      ? r.state === "closed"
+                        ? "Lease ended"
+                        : "Leased"
+                      : r.state}
                 </b>
                 <p>
                   <button onClick={() => person(r.customer)}>
@@ -1611,18 +1728,24 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
                 <p>
                   Arrival {calendarDate(day(r.checked_in || r.arrival))}
                   <br />
-                  Expected out {calendarDate(outDate(r))}{" "}
+                  {r.lease_type ? "Lease through" : "Expected out"}{" "}
+                  {calendarDate(outDate(r))}{" "}
                   {r.state === "active" && late(r) && "· Late"}
                   {r.checked_out && (
                     <>
                       <br />
-                      Left {calendarDate(day(r.checked_out))}
+                      {r.lease_type ? "Released" : "Left"}{" "}
+                      {calendarDate(day(r.checked_out))}
                     </>
                   )}
                 </p>
                 <p>
                   Agreed {r.price == null ? "pending" : money(r.price)} ·{" "}
-                  {r.terms}
+                  {r.months?.length
+                    ? "Per invoice"
+                    : r.terms === "advance"
+                      ? "In advance"
+                      : "Due at departure"}
                   <br />
                   Received {money(paid(r))}
                   <br />
@@ -1636,7 +1759,19 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
                         : "Balance " + money(balance(r))}
                   </b>
                 </p>
-                {rateLine(r) && <p>{rateLine(r)}</p>}
+                {contract(r) && r.state !== "cancelled" ? (
+                  <ContractSummary
+                    d={d}
+                    r={r}
+                    open={open}
+                    invoice={(i) => {
+                      open("documents");
+                      setInvoiceMonth(i);
+                    }}
+                  />
+                ) : (
+                  rateLine(r) && <p>{rateLine(r)}</p>
+                )}
                 <button onClick={() => open("history")}>Change log</button>
                 {r.state !== "cancelled" && (
                   <button onClick={() => open("documents")}>
@@ -1646,16 +1781,17 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
                 {r.price != null && balance(r) > 0 && btn("payment")}
                 {r.state === "active" &&
                   (r.price == null ? btn("price") : btn("checkout"))}
-                {r.state === "reserved" && (
+                {!r.lease_type && r.state === "reserved" && (
                   <>
                     {btn("checkin")}
                     {btn("cancel")}
                     {day(r.arrival) <= day(new Date()) && btn("noShow")}
                   </>
                 )}
-                {live.includes(r) && (
+                {r.lease_type && r.state === "reserved" && btn("endLease")}
+                {!r.lease_type && live.includes(r) && (
                   <>
-                    {btn("reschedule")}
+                    {!r.months?.length && btn("reschedule")}
                     {btn("details")}
                     {btn("move")}
                   </>
@@ -1808,23 +1944,15 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
                 {r && op === "move" && late(r) && <RevisedDeparture stay={r} />}
                 {(booking || op === "price") && (
                   <StayPrice
+                    defaultPlan={
+                      page === 7 && op === "reserve" ? contractPlan : undefined
+                    }
                     op={op}
                     requested={requested}
                     stay={op === "price" ? r : undefined}
                   />
                 )}
-                {booking && (
-                  <>
-                    <label>
-                      Payment terms
-                      <select name="terms">
-                        <option value="departure">At departure</option>
-                        <option value="advance">Advance</option>
-                      </select>
-                    </label>
-                    {field("notes", "Stay notes")}
-                  </>
-                )}
+                {booking && <>{field("notes", "Stay notes")}</>}
                 {op === "move" && (
                   <label>
                     New space *
@@ -1846,17 +1974,26 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
                     {money(balance(r))} stays on the record.
                   </p>
                 )}
-                {["block", "cancel", "noShow", "refund", "correction"].includes(
-                  op,
-                ) && field("reason", "Reason", true)}
-                {["expense", "payment", "refund", "correction"].includes(op) &&
+                {[
+                  "block",
+                  "endLease",
+                  "cancel",
+                  "noShow",
+                  "refund",
+                  "correction",
+                ].includes(op) && field("reason", "Reason", true)}
+                {op === "payment" && r?.months?.length ? (
+                  <InvoicePayment d={d} r={r} />
+                ) : (
+                  ["expense", "payment", "refund", "correction"].includes(op) &&
                   field(
                     "amount",
                     "Amount ($)",
                     true,
                     "number",
                     op === "payment" && r ? balance(r) : undefined,
-                  )}
+                  )
+                )}
                 {op === "payment" && (
                   <>
                     {r && rateLine(r) && (
@@ -1940,6 +2077,24 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
                     ))}
                   </>
                 )}
+                {op === "endLease" && r && (
+                  <>
+                    <input
+                      type="hidden"
+                      name="revision"
+                      value={noShowRevision}
+                    />
+                    <p>
+                      Release space {r.space} now for{" "}
+                      {customer(r.customer).name}. The agreed {money(r.price)}{" "}
+                      and all recorded payments stay on file. No automatic
+                      credit or refund.
+                    </p>
+                    <label>
+                      <input required type="checkbox" /> Confirm early release
+                    </label>
+                  </>
+                )}
                 {op === "noShow" && r && (
                   <>
                     <input
@@ -2006,13 +2161,17 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
                   />
                 )}
                 {err && <p role="alert">{err}</p>}
-                <button disabled={busy} className="primary">
-                  {busy
-                    ? "Saving…"
-                    : ["details", "editProfile", "editVehicle"].includes(op)
-                      ? "Save changes"
-                      : names[op]}
-                </button>
+                {op === "renew" && r ? (
+                  <Renewal stay={r} d={d} />
+                ) : (
+                  <button disabled={busy} className="primary">
+                    {busy
+                      ? "Saving…"
+                      : ["details", "editProfile", "editVehicle"].includes(op)
+                        ? "Save changes"
+                        : names[op]}
+                  </button>
+                )}
                 {op === "details" && (
                   <button
                     type="button"

@@ -99,7 +99,8 @@ export function GroupBooking({
                 departureDate: departure,
                 ratePlan: plan,
                 price,
-                terms: String(data.get("terms")),
+                terms:
+                  plan === "monthly" ? "advance" : String(data.get("terms")),
                 notes: String(data.get("notes")).trim(),
                 units: JSON.stringify(
                   spaces.map((space) => ({
@@ -226,13 +227,19 @@ export function GroupBooking({
                 />
               </label>
             )}
-            <label>
-              Payment due
-              <select name="terms">
-                <option value="advance">In advance</option>
-                <option value="departure">On departure</option>
-              </select>
-            </label>
+            {plan === "monthly" ? (
+              <small>
+                Monthly payments are due in advance. Staff confirm each renewal.
+              </small>
+            ) : (
+              <label>
+                Payment due
+                <select name="terms">
+                  <option value="advance">In advance</option>
+                  <option value="departure">On departure</option>
+                </select>
+              </label>
+            )}
             <DuplicateWarning
               d={d}
               account={company.id}

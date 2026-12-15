@@ -1718,3 +1718,96 @@ button.accountRow:hover {
     margin-left: 0;
   }
 }
+
+.contractTabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 18px 0 4px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid #d6e0e4;
+}
+.contractTabs button {
+  margin: 0;
+}
+.contractTabs [aria-pressed="true"] {
+  background: #154554;
+  color: white;
+}
+.contracts .deskTop strong {
+  display: block;
+  font-size: 22px;
+  font-variant-numeric: tabular-nums;
+}
+button.contractRow,
+button.periodRow {
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(0, 1.5fr) repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  width: 100%;
+  text-align: left;
+  border: 0;
+  border-radius: 0;
+  margin: 0;
+  border-bottom: 1px solid #dbe4e9;
+  padding: 15px 6px;
+  font-variant-numeric: tabular-nums;
+}
+button.contractRow span,
+button.periodRow span {
+  overflow-wrap: anywhere;
+}
+button.contractRow span:last-child,
+button.periodRow span:last-child {
+  text-align: right;
+}
+button.contractRow:hover,
+button.periodRow:hover {
+  background: #f1f7f7;
+}
+.contractSummary {
+  margin: 16px 0;
+  padding: 14px;
+  background: #f1f6f7;
+  border-radius: 8px;
+}
+.contractSummary h3,
+.contractSummary p {
+  margin: 0 0 8px;
+}
+button.periodRow {
+  grid-template-columns: 1.25fr 1fr;
+  padding: 12px;
+  margin-top: 6px;
+  border-radius: 4px;
+}
+.contractRow small,
+.periodRow small,
+.contracts .deskTop small {
+  display: block;
+  margin-top: 4px;
+}
+@media (max-width: 900px) {
+  button.contractRow {
+    grid-template-columns: 1fr 1fr;
+  }
+  button.contractRow span:nth-child(2) {
+    text-align: right;
+  }
+  .contracts .deskTop {
+    gap: 10px;
+  }
+  .contractSummary {
+    padding: 10px;
+  }
+}
+
+.s6 {
+  background: #654697;
+  color: white;
+}
+.calStay.Leased {
+  background: #f0eafa;
+  color: #503480;
+}

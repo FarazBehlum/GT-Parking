@@ -107,10 +107,19 @@ export function ReservationFields({ d, stay }: { d: Data; stay: Rental }) {
       </label>
       <fieldset className="stayPrice">
         <legend>Charges</legend>
+        {original.months?.length ? (
+          <>
+            <input type="hidden" name="ratePlan" value="keep" />
+            <small>
+              Confirmed invoices stay fixed. Change the rate at renewal.
+            </small>
+          </>
+        ) : null}
         <label>
           Agreed rate
           <select
             name="ratePlan"
+            disabled={!!original.months?.length}
             value={plan}
             onChange={(e) => {
               setPlan(e.target.value);

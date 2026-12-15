@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { CalendarSearch } from "lucide-react";
 import {
+  anniversary,
   type Data,
   type BookingWindow,
   ledger,
@@ -11,12 +12,14 @@ import {
 } from "./model";
 
 export function Availability({
+  plan,
   d,
   initial,
   refresh,
   reserve,
 }: {
   d: Data;
+  plan?: "monthly" | "lease";
   initial?: BookingWindow;
   refresh: () => Promise<void>;
   reserve: (space: number, dates: BookingWindow) => void;
@@ -25,7 +28,10 @@ export function Availability({
   const [error, setError] = useState("");
   const [checking, setChecking] = useState(false);
   const [nowMode, setNowMode] = useState(false);
-  const [until, setUntil] = useState(initial?.departure || "");
+  const [until, setUntil] = useState(
+    initial?.departure ||
+      (plan === "monthly" ? anniversary(day(new Date()), 1, -1) : ""),
+  );
   function reset() {
     setDates(undefined);
     setError("");
@@ -56,7 +62,7 @@ export function Availability({
   function clear() {
     reset();
     setNowMode(false);
-    setUntil("");
+    setUntil(plan === "monthly" ? anniversary(day(new Date()), 1, -1) : "");
   }
   const { fits } = ledger(d);
   const immediate = dates?.arrival === null;
@@ -73,44 +79,69 @@ export function Availability({
   return (
     <div className="availability">
       <section>
-        <h2>Find a space</h2>
-        <div className="availabilityMode">
-          <button
-            type="button"
-            aria-pressed={nowMode}
-            disabled={checking}
-            onClick={() => {
-              const departure = day(new Date());
-              setNowMode(true);
-              setUntil(departure);
-              void search({ arrival: null, departure });
-            }}
-          >
-            Today
-          </button>
-          <button
-            type="button"
-            aria-pressed={!nowMode}
-            disabled={checking}
-            onClick={clear}
-          >
-            Scheduled arrival
-          </button>
-        </div>
-        <p>
-          {nowMode
-            ? "Check in a walk-in today."
-            : "Choose the customer's arrival and departure dates."}{" "}
-          Spaces are held through the departure date unless checked out earlier.
-        </p>
+        <h2>
+          {plan === "monthly"
+            ? "New monthly stay"
+            : plan === "lease"
+              ? "New fixed-term lease"
+              : "Find a space"}
+        </h2>
+        {plan ? (
+          <p>
+            {plan === "monthly"
+              ? "Choose a start date. The first month runs through the day before the next anniversary."
+              : "Choose the first and last day of the lease. The assigned space is held throughout the term."}
+          </p>
+        ) : (
+          <>
+            <div className="availabilityMode">
+              <button
+                type="button"
+                aria-pressed={nowMode}
+                disabled={checking}
+                onClick={() => {
+                  const departure = day(new Date());
+                  setNowMode(true);
+                  setUntil(departure);
+                  void search({ arrival: null, departure });
+                }}
+              >
+                Today
+              </button>
+              <button
+                type="button"
+                aria-pressed={!nowMode}
+                disabled={checking}
+                onClick={clear}
+              >
+                Scheduled arrival
+              </button>
+            </div>
+            <p>
+              {nowMode
+                ? "Check in a walk-in today."
+                : "Choose the customer's arrival and departure dates."}{" "}
+              Spaces are held through the departure date unless checked out
+              earlier.
+            </p>
+          </>
+        )}
         <form onSubmit={check} onChange={reset} onReset={clear}>
           {!nowMode && (
             <>
               <label>
-                Arrival date
+                {plan ? "Start date" : "Arrival date"}
                 <input
+                  onChange={(e) => {
+                    if (plan === "monthly")
+                      setUntil(
+                        e.target.value
+                          ? anniversary(e.target.value, 1, -1)
+                          : "",
+                      );
+                  }}
                   name="arrival"
-                  defaultValue={initial?.arrival || ""}
+                  defaultValue={initial?.arrival || (plan ? today : "")}
                   type="date"
                   required
                   disabled={checking}
@@ -119,8 +150,13 @@ export function Availability({
             </>
           )}
           <label>
-            Departure date
+            {plan === "monthly"
+              ? "First month through"
+              : plan === "lease"
+                ? "Lease through"
+                : "Departure date"}
             <input
+              readOnly={plan === "monthly"}
               name="departure"
               value={until}
               onChange={(e) => setUntil(e.target.value)}

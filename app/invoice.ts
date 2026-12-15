@@ -48,6 +48,7 @@ export async function createDocument(
   d: Data,
   r: Rental,
   kind: Kind,
+  monthIndex?: number,
 ): Promise<CustomerDocument> {
   const { customer, vehicle, paid, balance } = ledger(d);
   const person = customer(r.customer),
@@ -58,12 +59,16 @@ export async function createDocument(
   const number =
     kind === "Confirmation"
       ? confirmationNumber(r.id)
-      : (kind === "Invoice" ? "INV-" : "RCT-") + String(r.id).padStart(6, "0");
+      : (kind === "Invoice" ? "INV-" : "RCT-") +
+        String(r.id).padStart(6, "0") +
+        (monthIndex ? "-" + String(monthIndex + 1).padStart(2, "0") : "");
   const title =
     kind === "Confirmation"
-      ? r.state === "reserved"
-        ? "Reservation confirmation"
-        : "Booking confirmation"
+      ? r.lease_type
+        ? "Lease confirmation"
+        : r.state === "reserved"
+          ? "Reservation confirmation"
+          : "Booking confirmation"
       : kind;
   const net = paid(r),
     due = balance(r),
@@ -212,7 +217,13 @@ export async function createDocument(
     text(issued, 572, 118, 10, true, ink, true);
     text("Terms", 352, 134, 10, false, muted);
     text(
-      r.terms === "advance" ? "In advance" : "At departure",
+      monthIndex === undefined && r.months?.length
+        ? "Per invoice"
+        : r.terms === "advance"
+          ? "In advance"
+          : r.lease_type
+            ? "At term end"
+            : "At departure",
       572,
       134,
       10,
@@ -274,8 +285,12 @@ export async function createDocument(
   if (truck?.trailer)
     text("Trailer " + truck.trailer, 328, 244, 10, false, muted, false, 244);
   box(40, 262, 532, 57, pale);
-  const startDay = day(r.checked_in || r.arrival);
-  const endDay = r.checked_out ? day(r.checked_out) : outDate(r);
+  const startDay =
+    monthIndex === undefined && r.monthly_start
+      ? r.monthly_start
+      : day(r.checked_in || r.arrival);
+  const endDay =
+    r.checked_out && !r.lease_type ? day(r.checked_out) : outDate(r);
   text("START DATE", 54, 282, 9, true, muted);
   text(calendarDate(startDay), 54, 302, 11, true);
   text("END DATE", 328, 282, 9, true, muted);
@@ -287,20 +302,28 @@ export async function createDocument(
   text("AMOUNT", 559, 356, 9, true, white, true);
   const monthly = r.rate_plan === "monthly";
   text(
-    monthly ? "Monthly truck parking" : "Truck & trailer parking",
+    r.lease_type
+      ? "Fixed-term space lease"
+      : monthly
+        ? "Monthly truck parking"
+        : "Truck & trailer parking",
     53,
     389,
     11,
     true,
   );
   text(
-    monthly
-      ? "Negotiated monthly rate"
-      : r.rate_plan === "credit"
-        ? "Credit card daily rate"
-        : r.rate_plan === "standard"
-          ? "Cash or Zelle daily rate"
-          : "Parking charge",
+    monthIndex !== undefined
+      ? "Billing period " + (monthIndex + 1) + " of " + r.months!.length
+      : monthly
+        ? "Negotiated monthly rate"
+        : r.rate_plan === "credit"
+          ? "Credit card daily rate"
+          : r.rate_plan === "standard"
+            ? "Cash or Zelle daily rate"
+            : r.lease_type
+              ? "Agreed full-term amount"
+              : "Parking charge",
     53,
     405,
     9,
@@ -311,7 +334,9 @@ export async function createDocument(
     r.billed_days
       ? String(r.billed_days) + (r.billed_days === 1 ? " day" : " days")
       : monthly
-        ? "1 month"
+        ? monthIndex === undefined && r.months?.length
+          ? r.months.length + " periods"
+          : "1 month"
         : "1 stay",
     350,
     390,
@@ -379,7 +404,20 @@ export async function createDocument(
   box(40, y, 532, 1, line);
   y += 24;
   text("PAYMENT INFORMATION", 40, y, 9, true, teal);
-  const deadline = r.terms === "advance" ? startDay : endDay;
+  const deadline =
+    monthIndex === undefined && r.months?.length
+      ? r.months.find(
+          (month, index) =>
+            Math.round(month.amount * 100) >
+            payments
+              .filter((p) => (p.billing_month || 1) === index + 1)
+              .reduce((total, p) => total + Math.round(p.amount * 100), 0),
+        )?.due
+      : monthIndex !== undefined
+        ? r.months![monthIndex].due
+        : r.terms === "advance"
+          ? startDay
+          : endDay;
   text(
     priced && due <= 0
       ? "No payment due."

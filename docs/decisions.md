@@ -111,3 +111,11 @@ The operator chose manual release on or after the arrival date in Pompano Beach,
 ## D-022 · Waiting list and handover
 
 Waiting requests do not hold inventory. The staff member selects an available space and verifies customer details. Closing the request and creating the stay share one transaction. Match warnings are advisory because companies can book multiple vehicles. Shift notes are shared among approved employees until marked done. The latest 75 actions provide a quick overview alongside the detailed per-stay history in D-013.
+
+## D-023 · Monthly agreements
+
+Extend [D-007](#d-007--daily-and-monthly-pricing) and [D-014](#d-014--company-accounts-and-drivers) for recurring monthly stays. Employees approve each renewal, with a reason for rate changes. Each billing period has its own invoice, payment allocation and balance under one stay confirmation. Monthly due dates use the original anniversary, clamped to the last day of a shorter month. The next anniversary returns to the original day when possible. No automated charges or messages.
+
+## D-024 · Fixed-term leases
+
+One space stays exclusive to its lessee through the inclusive end date for one agreed amount. Visit tracking is omitted, so leased spaces count as held inventory and do not imply a truck is physically present. Any approved employee may end the lease early with a reason. Retain payment history and the agreed total. Early release does not calculate an automatic refund or credit. Confirm any separate settlement policy before rollout.

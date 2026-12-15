@@ -12,6 +12,7 @@ for (const f of [
   "supabase/migrations/20261215154153_reservation_details.sql",
   "supabase/migrations/20261215160133_customer_accounts.sql",
   "supabase/migrations/20261215210352_front_desk.sql",
+  "supabase/migrations/20261215211908_monthly_parking.sql",
 ])
   await db.exec(readFileSync(f, "utf8"));
 const call = async (op, p = {}) =>
@@ -538,6 +539,143 @@ await assert.rejects(call("completeNote", { item: noteId }), /already/);
 const removed = (await call("wait", request)).record;
 await call("closeWait", { item: removed });
 assert.equal((await read()).desk.length, 0);
+const unused = (await read()).spaces.filter(
+  (s) =>
+    !s.blocked &&
+    !board.rentals.some((r) => r.space === s.id) &&
+    s.id !== spare.id &&
+    s.id !== free.id,
+);
+const startMonth = {
+  space: unused[0].id,
+  name: "Month end demo",
+  arrivalDate: "2040-01-31",
+  departureDate: "2040-02-28",
+  ratePlan: "monthly",
+  price: 400,
+  terms: "advance",
+};
+const agreement = (await call("reserve", startMonth)).rental;
+const renewal = {
+  rental: agreement,
+  revision: (await saved(agreement)).revision,
+  arrivalDate: "2040-02-29",
+  departureDate: "2040-03-30",
+  price: 425,
+};
+await assert.rejects(call("renew", renewal), /reason/);
+renewal.reason = "Rate adjusted";
+const conflictStay = await call("reserve", {
+  ...startMonth,
+  arrivalDate: "2040-03-10",
+  departureDate: "2040-03-15",
+});
+await assert.rejects(call("renew", renewal), /already assigned/);
+assert.equal((await saved(agreement)).price, 400);
+await call("cancel", { rental: conflictStay.rental, reason: "Demo" });
+await call("renew", renewal);
+await assert.rejects(call("renew", renewal), /changed/);
+const renewed = await saved(agreement);
+assert.equal(renewed.price, 825);
+assert.equal(renewed.months[1].due, "2040-02-29");
+assert.equal(renewed.departure_date, "2040-03-30");
+await call("renew", {
+  rental: agreement,
+  revision: renewed.revision,
+  arrivalDate: "2040-03-31",
+  departureDate: "2040-04-29",
+  price: 425,
+});
+assert.equal((await saved(agreement)).months[2].due, "2040-03-31");
+assert(
+  (await history(agreement)).some(
+    (e) => e.action === "renew" && e.reason === renewal.reason,
+  ),
+);
+await assert.rejects(
+  call("payment", {
+    rental: agreement,
+    amount: 410,
+    billingMonth: 1,
+    method: "Cash",
+  }),
+  /monthly invoice/,
+);
+const monthlyPayment = await call("payment", {
+  rental: agreement,
+  amount: 410,
+  billingMonth: 2,
+  method: "Cash",
+});
+assert.equal(
+  (await read()).payments.find((p) => p.id === monthlyPayment.record)
+    .billing_month,
+  2,
+);
+await assert.rejects(
+  call("details", { rental: agreement, ratePlan: "monthly", price: 1000 }),
+  /fixed/,
+);
+const leaseInput = {
+  ...startMonth,
+  space: unused[1].id,
+  ratePlan: "lease",
+  price: 1400,
+  arrivalDate: today,
+  departureDate: "2040-12-31",
+};
+const leaseId = (await call("reserve", leaseInput)).rental;
+const lease = await saved(leaseId);
+assert.equal(lease.lease_type, "term");
+assert.equal(lease.price, 1400);
+assert.equal(lease.state, "reserved");
+await assert.rejects(
+  call("reserve", { ...startMonth, space: lease.space }),
+  /already assigned/,
+);
+for (const op of [
+  "move",
+  "reschedule",
+  "checkin",
+  "noShow",
+  "cancel",
+  "renew",
+  "checkout",
+])
+  await assert.rejects(call(op, { rental: leaseId, reason: "test" }), /leased/);
+await call("reserve", {
+  ...startMonth,
+  space: lease.space,
+  arrivalDate: "2041-01-01",
+  departureDate: "2041-01-31",
+});
+await call("payment", { rental: leaseId, amount: 250, method: "Cash" });
+const release = { rental: leaseId, revision: lease.revision };
+await assert.rejects(call("endLease", release), /reason/);
+await call("endLease", { ...release, reason: "Returned early" });
+assert.equal((await saved(leaseId)).state, "closed");
+assert.equal((await saved(leaseId)).price, 1400);
+assert.equal((await history(leaseId))[0].reason, "Returned early");
+await call("reserve", { ...startMonth, space: lease.space });
+await db.exec("update employees set role='admin' where id=auth.uid()");
+await call("refund", {
+  original: monthlyPayment.record,
+  amount: 30,
+  reason: "Test",
+});
+assert.equal(
+  (await read()).payments.find((p) => p.original === monthlyPayment.record)
+    .billing_month,
+  2,
+);
+const expiryId = (await call("reserve", { ...leaseInput, space: unused[2].id }))
+  .rental;
+await db.query(
+  "update rentals set arrival=now()-interval '2 days', departure=now()-interval '1 day' where id=$1",
+  [expiryId],
+);
+assert.equal((await saved(expiryId)).state, "closed");
+await call("reserve", { ...leaseInput, space: unused[2].id });
 await db.exec("update employees set role='disabled' where id=auth.uid()");
 await assert.rejects(history(before.id), /Employee access required/);
 await assert.rejects(

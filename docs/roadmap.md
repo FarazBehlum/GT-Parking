@@ -10,17 +10,20 @@ The [calendar](../README.md#calendar), [reservation editor](../README.md#changin
 
 [Front desk](../README.md#front-desk) includes manual no-shows, a waiting list, duplicate warnings, shift handover and recent activity.
 
+[Monthly parking and leases](../README.md#monthly-parking-and-leases) includes manual monthly renewals, individual invoices and fixed-term space holds.
+
 ## Other ideas for review
 
 | Area | Proposed changes |
 | --- | --- |
-| Monthly parking | Track contracts, renewals, next payment dates, balances and invoices for negotiated rates. |
 | Payments | Show charges, deposits, payments, credits and adjustments in a stay folio. Reconcile cash, Zelle and Square at shift close. |
 | Lot inspections | Compare trucks on site with recorded occupancy and flag discrepancies for review. |
 | Reporting and permissions | Review receivables, revenue by space and employee activity. Define manager permissions for corrections. |
 | Later integrations | Evaluate automated messages, Square collection, customer self-service and gate access separately from the initial release. |
 
 ## Open questions before live use
+
+- How should staff settle a lease that ends early if a credit or refund is agreed?
 
 - Do agreed prices include sales tax, and how should staff handle split payments or changes in payment method?
 - Which spaces are between the workshop and office?

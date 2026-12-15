@@ -8,6 +8,8 @@ import {
   Copy,
 } from "lucide-react";
 import {
+  billingPeriods,
+  invoiceNumber,
   ledger,
   calendarDate,
   confirmationNumber,
@@ -33,8 +35,11 @@ function TextDraft({
   phone: string;
   setPhone: (v: string) => void;
 }) {
-  const start = day(stay.checked_in || stay.arrival);
-  const end = stay.checked_out ? day(stay.checked_out) : outDate(stay);
+  const start = stay.monthly_start || day(stay.checked_in || stay.arrival);
+  const end =
+    stay.checked_out && !stay.lease_type
+      ? day(stay.checked_out)
+      : outDate(stay);
   const [body, edit] = useState(
     [
       "GT Parking - " + doc.title + " " + doc.number,
@@ -124,11 +129,13 @@ export function Documents({
   d,
   customerId,
   initial,
+  initialMonth,
   back,
 }: {
   d: Data;
   customerId: number;
   initial?: Rental;
+  initialMonth?: number;
   back: () => void;
 }) {
   const stays = d.rentals.filter(
@@ -141,7 +148,31 @@ export function Documents({
   const [phone, setPhone] = useState(person.phone || "");
   const [texting, setTexting] = useState(false);
   const [choice, choose] = useState<Kind>("Invoice");
-  const transactions = d.payments.filter((p) => p.rental === id);
+  const [selected, setSelected] = useState<number | undefined>(initialMonth);
+  const periods = r ? billingPeriods(r) : [];
+  const index =
+    selected != null && selected < periods.length
+      ? selected
+      : Math.max(0, periods.length - 1);
+  const separated = !!r?.months?.length && choice !== "Confirmation";
+  const period = separated ? periods[index] : undefined;
+  const transactions = d.payments.filter(
+    (p) => p.rental === id && (!period || (p.billing_month || 1) === index + 1),
+  );
+  const bill =
+    period && r
+      ? {
+          ...r,
+          price: period.amount,
+          monthly_start: period.start,
+          terms: period.due === period.start ? "advance" : "departure",
+          arrival: period.start + "T12:00:00Z",
+          checked_in: "",
+          checked_out: "",
+          departure_date: period.end,
+        }
+      : r;
+  const source = period ? { ...d, payments: transactions } : d;
   const kind =
     r?.price == null
       ? "Confirmation"
@@ -153,6 +184,7 @@ export function Documents({
   const [error, fail] = useState("");
   const key = JSON.stringify([
     r,
+    index,
     transactions,
     person,
     d.vehicles.find((v) => v.id === r?.vehicle),
@@ -163,9 +195,11 @@ export function Documents({
     let active = true;
     fail("");
     say("");
-    if (r)
+    if (bill)
       import("./invoice")
-        .then((m) => m.createDocument(d, r, kind))
+        .then((m) =>
+          m.createDocument(source, bill, kind, period ? index : undefined),
+        )
         .then((result) => {
           if (active) setReady({ key, doc: result });
         })
@@ -227,6 +261,7 @@ export function Documents({
                 value={id}
                 onChange={(e) => {
                   setId(Number(e.target.value));
+                  setSelected(undefined);
                   choose("Invoice");
                 }}
               >
@@ -252,6 +287,25 @@ export function Documents({
                 <option>Confirmation</option>
               </select>
             </label>
+            {separated && (
+              <label>
+                Billing period
+                <select
+                  value={index}
+                  onChange={(e) => {
+                    setSelected(+e.target.value);
+                    choose("Invoice");
+                  }}
+                >
+                  {periods.map((p, i) => (
+                    <option key={i} value={i}>
+                      {invoiceNumber(r.id, i)} · {calendarDate(p.start)} –{" "}
+                      {calendarDate(p.end)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
             {r.price == null && <p>Set an agreed price to issue an invoice.</p>}
             <div
               className="deliveryOptions"
@@ -284,10 +338,10 @@ export function Documents({
             {texting ? (
               doc && (
                 <TextDraft
-                  key={doc.number}
+                  key={key}
                   doc={doc}
-                  stay={r}
-                  paid={ledger(d).paid(r)}
+                  stay={bill!}
+                  paid={ledger(source).paid(r)}
                   phone={phone}
                   setPhone={setPhone}
                 />

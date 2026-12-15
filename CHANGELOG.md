@@ -2,6 +2,8 @@
 
 ## 2026-12-15
 
+- Added monthly renewals, anniversary deadlines, per-month invoices and fixed-term leases with logged early release. Apply the [monthly parking migration](supabase/migrations/20261215211908_monthly_parking.sql) before hosted use.
+
 - Added manual no-shows with retained payments, waiting requests, duplicate warnings, shift notes and recent staff activity. Apply the [front desk migration](supabase/migrations/20261215210352_front_desk.sql) before hosted use.
 
 - Expanded the desktop lot diagram into the side margins and enlarged map labels.

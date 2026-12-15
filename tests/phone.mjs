@@ -41,7 +41,7 @@ try {
     assert(
       await p.getByText("Reserved parking area", { exact: true }).isVisible(),
     );
-    assert.equal(await p.locator(".filters button").count(), 6);
+    assert.equal(await p.locator(".filters button").count(), 7);
     assert(await p.evaluate(() => document.body.scrollWidth <= 390));
     await click("Space 7 Reserved");
     const dialog = p.getByRole("dialog");
@@ -211,7 +211,7 @@ try {
     await p.locator(".filters button").first().click();
     const status = p.getByLabel("Filter by parking status");
     assert.equal(await status.inputValue(), "0");
-    for (let i = 0; i < 6; i++) {
+    for (let i = 0; i < 7; i++) {
       await status.selectOption(String(i));
       const expected = Number(
         (await status.locator("option:checked").innerText()).match(
@@ -221,6 +221,7 @@ try {
       assert.equal(await p.locator(".bay").count(), expected);
       assert.equal(await p.locator(".bay.s" + i).count(), expected);
     }
+    await status.selectOption("5");
     await click("List");
     assert.equal(await p.locator(".spaces button:not(.s5)").count(), 0);
     await click("Map");

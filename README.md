@@ -4,6 +4,16 @@ GT Truck Parking is an internal web app for the team managing 130 truck parking 
 
 **Current stage — local demo.** The demo uses fictional records. Shared employee access and the transfer of verified historical records still need testing in a hosted environment.
 
+## Monthly parking and leases
+
+Open **Monthly & leases** to search agreements, see balances, review upcoming renewals and end dates, and find overdue payments. The seven-day view includes missed renewals. Closed agreements with balances still appear under **Unpaid**.
+
+- **New monthly stay** checks availability from the start date through the day before the next anniversary. Enter the agreed amount. Each **Renew month** adds a separate invoice and extends the same stay. Review the rate, enter a reason if it changes and confirm the new dates. If a later reservation conflicts, the renewal fails without a charge. Nothing renews, collects payment or sends automatically.
+- Monthly payments fall on the original start day each month. A January 31 start falls on February 28 or 29, then March 31. **Record payment** lets staff select the invoice. Record separate entries to pay multiple invoices. Open any period to print, download or share its invoice or receipt. The original invoice number stays the same and later invoices use suffixes such as -02. All share the confirmation number.
+- **New lease** holds a numbered space through the last date for one agreed total. A purple **L** marks a current lease. No visits or arrival reminders are required. Any approved employee can choose **End lease early** with a reason. This releases the space immediately and preserves the agreed total and payments. There is no automatic prorating or refund.
+
+Existing one-off monthly prices are preserved. Check the first month’s dates before renewal. Confirmed periods cannot be repriced in the original stay editor. Use the renewal form for future changes.
+
 ## Company accounts
 
 Open **Customers** and select **Companies** or **Add customer** and check **Company**. The profile combines balances across vehicles, lists unpriced stays separately and lets staff filter by vehicle or stay status. Add a billing address for customer documents. **Invoices & receipts** keeps charges separate for each stay.
@@ -14,7 +24,7 @@ Before a company check-in, select an authorized driver or confirm a new one with
 
 ## Rates and printing
 
-Select the agreed rate when booking. Daily rates are $30 for cash or Zelle and $31 for credit card. Count the calendar days between arrival and departure with a one-day minimum. Monday to Tuesday and Monday to Monday each cost one day. Monday to Wednesday costs two. Monthly deals use one custom amount with no automatic renewal. For a walk-in with no expected departure, choose **Set price later** and price the stay before checkout.
+Select the agreed rate when booking. Daily rates are $30 for cash or Zelle and $31 for credit card. Count the calendar days between arrival and departure with a one-day minimum. Monday to Tuesday and Monday to Monday each cost one day. Monday to Wednesday costs two. Monthly stays start with one negotiated amount. Staff confirm each additional month. For a walk-in with no expected departure, choose **Set price later** and price the stay before checkout.
 
 Recording a payment keeps the quoted rate. Credit card bookings default to manual Square entry.
 
@@ -130,7 +140,7 @@ The app uses Next.js, React and TypeScript. Supabase provides PostgreSQL and emp
 
 ## Local demo
 
-Run `node tests/desk.mjs` on the fictional demo to exercise handover notes, duplicate warnings, booking from a waiting request, no-show history and activity. Run `node tests/accounts.mjs` on a fresh fictional demo to check company setup, multi-space reservations and mobile check-in. Run `node tests/calendar.mjs` against the fictional demo to exercise range selection, editing, profile corrections and reservation history. It cancels the test booking at the end.
+Run `node tests/contracts.mjs` on a fresh fictional demo to verify the monthly and lease workflow. Run `node tests/desk.mjs` on the fictional demo to exercise handover notes, duplicate warnings, booking from a waiting request, no-show history and activity. Run `node tests/accounts.mjs` on a fresh fictional demo to check company setup, multi-space reservations and mobile check-in. Run `node tests/calendar.mjs` against the fictional demo to exercise range selection, editing, profile corrections and reservation history. It cancels the test booking at the end.
 
 Use Node 24, npm and a fresh checkout. Run `npm ci` then `npm test`. Copy .env.example to .env.local and set NEXT_PUBLIC_DEMO=true with both Supabase values empty. Run `npm run dev -- -H 127.0.0.1 -p 3001` and open http://127.0.0.1:3001. Run `node tests/phone.mjs` with Edge installed on a fresh demo. Run `node tests/concurrency.mjs` to race two browser sessions for one space and check both display the same reservation within the refresh window. These tests use one fictional operator and an embedded database. Repeat with separate staff accounts against staging before rollout.
 
@@ -138,7 +148,7 @@ The demo bypasses sign-in only in development and uses an in-memory PGlite datab
 
 ## Supabase setup
 
-1. Create an isolated Supabase project. Disable public signups. Apply [the initial migration](supabase/migrations/202612140001_lot.sql), [the office rows migration](supabase/migrations/20261214223631_office_rows.sql), [stay pricing](supabase/migrations/20261215071844_stay_pricing.sql), [date-only stays](supabase/migrations/20261215144951_date_only_stays.sql), [date editing](supabase/migrations/20261215151234_edit_stay_dates.sql), [reservation details and history](supabase/migrations/20261215154153_reservation_details.sql), [company accounts](supabase/migrations/20261215160133_customer_accounts.sql) and [front desk](supabase/migrations/20261215210352_front_desk.sql) in order. Skip migrations already applied. Never run demo SQL there.
+1. Create an isolated Supabase project. Disable public signups. Apply [the initial migration](supabase/migrations/202612140001_lot.sql), [the office rows migration](supabase/migrations/20261214223631_office_rows.sql), [stay pricing](supabase/migrations/20261215071844_stay_pricing.sql), [date-only stays](supabase/migrations/20261215144951_date_only_stays.sql), [date editing](supabase/migrations/20261215151234_edit_stay_dates.sql), [reservation details and history](supabase/migrations/20261215154153_reservation_details.sql), [company accounts](supabase/migrations/20261215160133_customer_accounts.sql), [front desk](supabase/migrations/20261215210352_front_desk.sql) and [monthly parking and leases](supabase/migrations/20261215211908_monthly_parking.sql) in order. Skip migrations already applied. Never run demo SQL there.
 2. Create an employee in Supabase Auth. Substitute that user's UUID and name in the bootstrap statement below and run in the SQL editor.
 3. Set NEXT_PUBLIC_DEMO=false, NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY in .env.local or the deployment environment. Keep service keys out of the app. Run `npm run build` and `npm start`.
 4. Sign in as the administrator. Invite other users via Supabase Auth and grant access by UUID in Settings. Verify staff cannot edit the layout, correct receipts or change employee roles. Test two concurrent booking attempts in staging before going live.

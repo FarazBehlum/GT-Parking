@@ -27,7 +27,11 @@ export type Space = {
   angle: number;
   blocked: string;
 };
+export type Month = { start: string; end: string; due: string; amount: number };
 export type Rental = {
+  lease_type?: "term";
+  monthly_start?: string;
+  months?: Month[];
   no_show?: boolean;
   driver?: number;
   group_id?: number;
@@ -61,6 +65,7 @@ export type Person = {
   notes: string;
 };
 export type Payment = {
+  billing_month?: number;
   id: number;
   rental: number;
   amount: number;
@@ -153,6 +158,7 @@ export const labels = [
   "Due at exit",
   "Outstanding",
   "Blocked",
+  "Leased",
 ];
 export function ledger(d: Data) {
   const paid = (r: Rental) => sum(d.payments.filter((p) => p.rental === r.id));
@@ -168,6 +174,17 @@ export function ledger(d: Data) {
   function status(s: Space) {
     const r = active.find((r) => r.space === s.id);
     if (s.blocked) return 5;
+    if (
+      !r &&
+      live.some(
+        (a) =>
+          a.space === s.id &&
+          a.lease_type &&
+          Date.parse(a.arrival) <= Date.now() &&
+          Date.parse(a.departure) > Date.now(),
+      )
+    )
+      return 6;
     if (!r) return live.some((r) => r.space === s.id) ? 1 : 0;
     return r.price == null
       ? 3
@@ -207,4 +224,41 @@ export function confirmationLookup(query: string, stays: Rental[]) {
   const match = stays.find((r) => r.id === id);
   // Unmatched numbers can still be plates or phone numbers.
   return match ? [match] : prefixed ? [] : undefined;
+}
+
+// Anchor every calculation to the original calendar day, even after a short month.
+export function anniversary(start: string, n: number, offset = 0) {
+  const [year, month, date] = start.split("-").map(Number);
+  const target = month - 1 + n;
+  const last = new Date(Date.UTC(year, target + 1, 0)).getUTCDate();
+  return new Date(Date.UTC(year, target, Math.min(date, last) + offset))
+    .toISOString()
+    .slice(0, 10);
+}
+export const contractStart = (r: Rental) =>
+  r.monthly_start || day(r.checked_in || r.arrival);
+export function billingPeriods(r: Rental): Month[] {
+  if (r.months?.length) return r.months;
+  const start = contractStart(r),
+    end = outDate(r);
+  return [
+    { start, end, amount: r.price, due: r.terms === "advance" ? start : end },
+  ];
+}
+export const installmentBalance = (d: Data, r: Rental, index: number) =>
+  Math.round(
+    (billingPeriods(r)[index].amount -
+      sum(
+        d.payments.filter(
+          (p) => p.rental === r.id && (p.billing_month || 1) === index + 1,
+        ),
+      )) *
+      100,
+  ) / 100;
+export function invoiceNumber(id: number, index: number) {
+  return (
+    "INV-" +
+    String(id).padStart(6, "0") +
+    (index ? "-" + String(index + 1).padStart(2, "0") : "")
+  );
 }
