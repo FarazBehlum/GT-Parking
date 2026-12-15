@@ -6,7 +6,7 @@ GT Truck Parking is an internal web app for the team managing 130 truck parking 
 
 ## Rates and printing
 
-Select the agreed rate when booking. Each started 24-hour period costs $30 for cash or Zelle and $31 for credit card. Exactly 24 hours is one day. A stay of 24 hours and one minute is two. Monthly deals use one custom amount with no automatic renewal. For a walk-in with no expected departure, choose **Set price later** and price the stay before checkout.
+Select the agreed rate when booking. Daily rates are $30 for cash or Zelle and $31 for credit card. Count the calendar days between arrival and departure with a one-day minimum. Monday to Tuesday and Monday to Monday each cost one day. Monday to Wednesday costs two. Monthly deals use one custom amount with no automatic renewal. For a walk-in with no expected departure, choose **Set price later** and price the stay before checkout.
 
 Recording a payment keeps the quoted rate. Credit card bookings default to manual Square entry.
 
@@ -17,7 +17,7 @@ Recording a payment keeps the quoted rate. Credit card bookings default to manua
 3. Verify the recipient. **Create email draft** downloads an unsent email file with the PDF attached. Open it in a compatible mail client and review before sending. If it opens read-only, use **Download PDF** and attach the file manually. Editing this recipient leaves the customer record unchanged.
 4. **Share PDF** opens the device share sheet where supported. Otherwise it downloads the file. **Print** opens a printable copy.
 
-Invoices show parking and payment due dates without times. Payment history keeps transaction timestamps. Each document uses a stable reference based on the stay number. Regenerating it shows the current balance and issue date. Keep a copy of any issued PDF for your records. Files contain customer information and must stay out of the repository.
+Invoices, confirmations and receipts show parking and payment due dates without times. Payment history keeps transaction timestamps. Each document uses a stable reference based on the stay number. Regenerating it shows the current balance and issue date. Keep a copy of any issued PDF for your records. Files contain customer information and must stay out of the repository.
 
 **Pending tax review.** Documents show the agreed total without a tax breakdown. Confirm how Florida sales tax and county surtax apply to the quoted rates before issuing live invoices.
 
@@ -26,17 +26,19 @@ Invoices show parking and payment due dates without times. Payment history keeps
 Open **Front desk** to work through the day in Eastern time. Search by space, name, phone or plate. Select a row to open the stay for check-in, payment, extension or checkout.
 
 - **Arrivals** shows reservations due today and flags earlier arrivals still awaiting check-in.
-- **Departures** shows parked trucks due out later today.
-- **Overdue** shows trucks still parked at or past their expected departure. They keep their spaces until checkout. Open-ended stays remain under **Stays**.
+- **Departures** shows parked trucks due out today.
+- **Overdue** shows trucks still parked after their departure date. They keep their spaces until checkout. Open-ended stays remain under **Stays**.
 
 Use **Find a space** to open Availability for a new customer.
 
 ## Availability
 
-Open **Availability** below **Parking map**. All times are Eastern.
+Open **Availability** below **Parking map**. Use Eastern calendar dates.
 
-- Choose **Today** to see spaces free from now through midnight tonight. To change the departure, edit it and choose **Find spaces**. Select a space to start a walk-in check-in.
-- Choose **Scheduled arrival** for later today or a future date. Enter arrival and departure, choose **Find spaces**, then select a space to start a reservation. For today's date, leaving the arrival time blank or entering a time that has passed starts a walk-in search from now. Future dates require an arrival time.
+- Choose **Today** for a walk-in. Departure defaults to today. Select a later date and choose **Find spaces** for a longer stay.
+- Choose **Scheduled arrival** for a reservation starting today or later. Enter the arrival and departure dates and choose **Find spaces**.
+
+A Monday to Tuesday booking holds the space through Tuesday unless staff check out the truck earlier. If it remains parked Wednesday, it is overdue and still occupies the space.
 
 Results do not hold a space. The database checks for conflicts when saving.
 
@@ -61,7 +63,7 @@ The map follows the lot’s approximate layout, with the entrance beside spaces 
 | Outstanding | An advance balance remains unpaid or a balance is still due after the expected departure. |
 | Blocked | Staff have taken the space out of service and recorded a reason. |
 
-A truck stays on the map until an employee checks it out, even after its expected departure time.
+A truck stays on the map until an employee checks it out, even after its departure date.
 
 ## Employee workflows
 
@@ -86,7 +88,7 @@ The demo bypasses sign-in only in development and uses an in-memory PGlite datab
 
 ## Supabase setup
 
-1. Create an isolated Supabase project. Disable public signups. Apply [the initial migration](supabase/migrations/202612140001_lot.sql), [the office rows migration](supabase/migrations/20261214223631_office_rows.sql) and [stay pricing](supabase/migrations/20261215071844_stay_pricing.sql) in order. Skip migrations already applied. Never run demo SQL there.
+1. Create an isolated Supabase project. Disable public signups. Apply [the initial migration](supabase/migrations/202612140001_lot.sql), [the office rows migration](supabase/migrations/20261214223631_office_rows.sql), [stay pricing](supabase/migrations/20261215071844_stay_pricing.sql) and [date-only stays](supabase/migrations/20261215144951_date_only_stays.sql) in order. Skip migrations already applied. Never run demo SQL there.
 2. Create an employee in Supabase Auth. Substitute that user's UUID and name in the bootstrap statement below and run in the SQL editor.
 3. Set NEXT_PUBLIC_DEMO=false, NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY in .env.local or the deployment environment. Keep service keys out of the app. Run `npm run build` and `npm start`.
 4. Sign in as the administrator. Invite other users via Supabase Auth and grant access by UUID in Settings. Verify staff cannot edit the layout, correct receipts or change employee roles. Test two concurrent booking attempts in staging before going live.
