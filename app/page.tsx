@@ -5,6 +5,7 @@ import {
   Map,
   Users,
   CalendarDays,
+  CalendarSearch,
   Wallet,
   Receipt,
   Settings,
@@ -27,7 +28,9 @@ import {
   labels,
   sum,
   Rental,
+  BookingWindow,
 } from "./model";
+import { Availability } from "./availability";
 import { Lot } from "./lot";
 
 const pages = [
@@ -38,6 +41,7 @@ const pages = [
   "Payments",
   "Expenses",
   "Settings",
+  "Availability",
 ];
 const icons = [
   Map,
@@ -47,6 +51,7 @@ const icons = [
   Wallet,
   Receipt,
   Settings,
+  CalendarSearch,
 ];
 const names: Record<string, string> = {
   price: "Set agreed price",
@@ -136,6 +141,7 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
     const dialog = document.querySelector("dialog");
     if (dialog && !dialog.open) dialog.showModal();
   });
+  const [requested, setRequested] = useState<BookingWindow>();
   const [page, P] = useState(0),
     [op, O] = useState(""),
     [id, I] = useState(0),
@@ -161,12 +167,13 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
     E("");
     O(action);
   }
-  function choose(n: number) {
+  function choose(n: number, dates?: BookingWindow) {
+    setRequested(dates);
     S(n);
     I(0);
     C(0);
     V(0);
-    open(page === 6 ? "layout" : "space");
+    open(page === 6 ? "layout" : dates ? "reserve" : "space");
   }
   function show(r: Rental) {
     I(r.id);
@@ -274,6 +281,7 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
       } else open("");
     } catch (e) {
       E((e as Error).message);
+      if (booking) await reload();
     } finally {
       B(false);
     }
@@ -300,8 +308,9 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
           <span>
             {customer(a.customer).name}
             <small>
-              {a.state} · {vehicle(a.vehicle)?.plate} · Due out{" "}
-              {time(a.departure)}
+              {a.state} · {vehicle(a.vehicle)?.plate} <br /> Arrival{" "}
+              {time(a.checked_in || a.arrival)}
+              <br /> Expected out {time(a.departure)}
             </small>
           </span>
           <span className="grow" />
@@ -314,7 +323,9 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
   const range = (v: string) => v >= from && v <= to;
   const payments = d.payments.filter((p) => range(day(p.created))),
     expenses = d.expenses.filter((x) => range(x.day));
-  const assigned = live.filter((a) => a.space === space);
+  const assigned = live
+    .filter((a) => a.space === space)
+    .sort((a, b) => Date.parse(a.arrival) - Date.parse(b.arrival));
   const dates = (
     <div className="inline">
       <label>
@@ -408,7 +419,8 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
         )}
       </header>
       <nav>
-        {pages.map((name, i) => {
+        {[0, 7, 1, 2, 3, 4, 5, 6].map((i) => {
+          const name = pages[i];
           const Icon = icons[i];
           return (
             (i !== 6 || admin) && (
@@ -433,16 +445,18 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
       <main>
         <div className="heading">
           <h1>{pages[page]}</h1>
-          <div className="search">
-            <Search size={18} />
-            <input
-              aria-label="Find a space or customer"
-              type="search"
-              placeholder="Space, name, phone or plate"
-              value={q}
-              onChange={(e) => Q(e.target.value)}
-            />
-          </div>
+          {page !== 7 && (
+            <div className="search">
+              <Search size={18} />
+              <input
+                aria-label="Find a space or customer"
+                type="search"
+                placeholder="Space, name, phone or plate"
+                value={q}
+                onChange={(e) => Q(e.target.value)}
+              />
+            </div>
+          )}
         </div>
         {q ? (
           <section>
@@ -470,6 +484,9 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
           <>
             {(page === 0 || page === 6) && (
               <Lot d={d} editing={page === 6} select={(x) => choose(x.id)} />
+            )}
+            {page === 7 && (
+              <Availability d={d} refresh={reload} reserve={choose} />
             )}
             {page === 6 && (
               <section>
@@ -774,9 +791,18 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
                   btn("unblock")
                 ) : (
                   <>
-                    {!assigned.some((a) => a.state === "active") && btn("walk")}
-                    {btn("reserve")}
-                    {!assigned.length && btn("block")}
+                    {assigned.length ? (
+                      <p>
+                        Open the stay above to manage it. To book different
+                        dates, open Availability in the navigation panel.
+                      </p>
+                    ) : (
+                      <>
+                        {btn("walk")}
+                        {btn("reserve")}
+                        {btn("block")}
+                      </>
+                    )}
                   </>
                 )}
               </>
@@ -943,7 +969,13 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
                   </>
                 )}
                 {op === "reserve" &&
-                  field("arrival", "Arrival", true, "datetime-local")}
+                  field(
+                    "arrival",
+                    "Arrival",
+                    true,
+                    "datetime-local",
+                    requested?.arrival,
+                  )}
                 {(booking ||
                   op === "extend" ||
                   (op === "move" && r && late(r))) &&
@@ -952,6 +984,7 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
                     "Expected departure",
                     op !== "walk",
                     "datetime-local",
+                    op === "reserve" ? requested?.departure : undefined,
                   )}
                 {(booking || op === "price") &&
                   field("price", "Agreed price ($)", op !== "walk", "number")}
