@@ -2,6 +2,8 @@
 
 ## 2026-12-14
 
+- Added a status selector with counts and hid nonmatching spaces in both map and list views.
+
 - Changed the label between the workshop and office to “Reserved parking area”.
 
 - Labeled the mechanical workshop and marked the parking area between it and the office without changing inventory.
