@@ -2,6 +2,8 @@
 
 ## 2026-12-15
 
+- Straightened the Entrance 2 lane, tightened map spacing and restored status symbols on spaces 105–112.
+
 - Added GT Parking’s office email to invoices, receipts, confirmations and email and text drafts.
 
 - Added the gate at Entrance 2, left of 105.

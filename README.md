@@ -91,7 +91,7 @@ Use **Status** or select a category in **Lot overview** to show only matching sp
 
 Use **Jump to area** to go directly to a numbered row, either entrance or the office. **Expand map** gives the lot more screen space. Press Escape or use the same control to return.
 
-The map follows the lot’s approximate layout, with Entrance 1 beside spaces 113–116 and Entrance 2 left of space 105. Both entrances have gates. The Entrance 1 gate sits above spaces 113 and 117. A wall separates space 112 from spaces 113–116. The office is in the lower right. Two rows face the office, with 117–123 nearest the building and 124–130 below, each numbered left to right. Select a space to see who is parked there or start a booking. Use **Fit** for the whole lot or **List** for larger touch targets. Administrators can reposition markers without changing space numbers or rental history.
+The map follows the lot’s approximate layout, with Entrance 1 beside spaces 113–116 and Entrance 2 left of space 105. Both entrances have gates. The straight lane from Entrance 2 follows the left edge up to the top bend. The map uses wider center stalls and taller bottom stalls to reduce unused space. The Entrance 1 gate sits above spaces 113 and 117. A wall separates space 112 from spaces 113–116. The office is in the lower right. Two rows face the office, with 117–123 nearest the building and 124–130 below, each numbered left to right. Select a space to see who is parked there or start a booking. Use **Fit** for the whole lot or **List** for larger touch targets. Administrators can reposition markers without changing space numbers or rental history.
 
 | Map status | What it means |
 | --- | --- |

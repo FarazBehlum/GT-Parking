@@ -95,3 +95,7 @@ The operator confirmed a second gate at Entrance 2. Its position just inside the
 ## D-018 · Office email
 
 Use gt.businessgroupfl@gmail.com alongside the office phone from D-008 on customer documents and in message drafts. Staff continue to choose the sending account in their mail app.
+
+## D-019 · Compact map
+
+The straight approach from Entrance 2 replaces the curved approach in D-015. Reduce horizontal stretching and use more of the gray area for spaces 39–88 and 105–112. These are display adjustments only. The gates in D-016 and D-017 and all saved position data remain in place.

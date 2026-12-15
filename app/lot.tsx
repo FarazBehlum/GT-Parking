@@ -20,6 +20,10 @@ const zones = [
   [117, 130, "Office"],
 ] as const;
 
+// The Entrance 2 lane follows the left boundary in one straight run.
+const road =
+  "M210 1470L466 177Q490 78 586 78H836Q903 78 920 179L996 924Q1008 1040 922 1040 M295 1040H970Q1070 1040 1070 1140V1470";
+
 export function Lot({
   d,
   select,
@@ -43,7 +47,7 @@ export function Lot({
     if (!v) return;
     const w = v.clientWidth - 12,
       h = v.clientHeight - 12;
-    const factor = Math.min(1.6, Math.max(1, (w * 1480) / (h * 1520)));
+    const factor = Math.min(1.13, Math.max(1, (w * 1480) / (h * 1520)));
     setWide(factor);
     Z(Math.min(w / (1520 * factor), h / 1480));
     setArea("");
@@ -106,7 +110,9 @@ export function Lot({
       (Math.min(...xs) + Math.max(...xs)) / 2,
       Math.min(
         (Math.min(...ys) + Math.max(...ys)) / 2,
-        Math.min(...ys) + (v.clientHeight / 2 - 46) / (1480 * z),
+        Math.min(...ys) +
+          (v.clientHeight / 2 - (zone[0] === 105 ? 65 * z + 6 : 46)) /
+            (1480 * z),
       ),
     );
   }
@@ -263,14 +269,15 @@ export function Lot({
                 fill="#e6ebed"
               />
               <path
-                d="M235 1470V1120Q235 1030 390 1030 M1070 1470V1120Q1070 1030 970 1030H390Q287 1030 315 890L466 177Q490 68 586 68H836Q903 68 920 179L996 924Q1008 1030 922 1030"
+                d={road}
                 fill="none"
                 stroke="#f9fbfc"
-                strokeWidth="82"
+                strokeWidth="102"
+                strokeLinejoin="round"
               />
 
               <path
-                d="M235 1470V1120Q235 1030 390 1030 M1070 1470V1120Q1070 1030 970 1030H390Q287 1030 315 890L466 177Q490 68 586 68H836Q903 68 920 179L996 924Q1008 1030 922 1030"
+                d={road}
                 fill="none"
                 stroke="#a6b7bf"
                 strokeWidth="3"
@@ -313,13 +320,13 @@ export function Lot({
                 >
                   Office
                 </text>
-                <text x="368" y="545">
+                <text x="379" y="545">
                   ↕
                 </text>
                 <text x="943" y="580">
                   ↕
                 </text>
-                <text x="743" y="1042">
+                <text x="743" y="1052">
                   ↔
                 </text>
               </g>
@@ -419,30 +426,39 @@ export function Lot({
             {shown.map((s) => {
               const i = status(s);
               const officeRow = s.id >= 117;
+              const bottomRow = s.id >= 105 && s.id <= 112;
+              const centerLeft = s.id >= 39 && s.id <= 62;
+              const centerRight = s.id >= 63 && s.id <= 88;
+              // Extend the left-facing bays toward the lane, keeping the aisle between rows clear.
+              const bayWidth = officeRow
+                ? 50
+                : bottomRow
+                  ? 56
+                  : centerLeft
+                    ? 172
+                    : centerRight
+                      ? 132
+                      : 114;
               return (
                 <button
                   key={s.id}
                   className={"bay s" + i}
                   style={{
-                    left: s.x * 100 + "%",
+                    left: (s.x * 1520 - (centerLeft ? 20 : 0)) * scaleX,
                     top: s.y * 100 + "%",
                     transform:
                       "translate(-50%,-50%) rotate(" + s.angle + "deg)",
-                    width:
-                      (officeRow ? 50 : s.id >= 105 && s.id <= 112 ? 56 : 114) *
-                      scaleX,
-                    height: (officeRow ? 58 : 28) * zoom,
+                    width: bayWidth * scaleX,
+                    height: (officeRow ? 58 : bottomRow ? 130 : 28) * zoom,
                     fontSize: Math.min(18, zoom * (officeRow ? 25 : 27)),
-                    flexDirection: officeRow ? "column" : "row",
+                    flexDirection: officeRow || bottomRow ? "column" : "row",
                     gap: officeRow ? 0 : undefined,
                   }}
                   aria-label={"Space " + s.id + " " + labels[i]}
                   title={labels[i]}
                   onClick={() => select(s)}
                 >
-                  {i !== 0 && (s.id < 105 || s.id > 112) && (
-                    <span>{symbols[i]}</span>
-                  )}
+                  {i !== 0 && <span>{symbols[i]}</span>}
                   {s.id}
                 </button>
               );

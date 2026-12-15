@@ -38,4 +38,6 @@
 
 - R-024. Include the office email and phone on invoices, receipts, confirmations and customer email and text drafts. Keep customer recipient fields separate.
 
+- R-025. Keep the map compact with a straight lane from Entrance 2 and readable parking status symbols in the bottom row. Preserve the 130 space numbers and saved positions.
+
 [Setup](../README.md)
