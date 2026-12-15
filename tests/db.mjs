@@ -5,6 +5,7 @@ const db = new PGlite();
 for (const f of [
   "demo/bootstrap.sql",
   "supabase/migrations/202612140001_lot.sql",
+  "supabase/migrations/20261215071844_stay_pricing.sql",
   "demo/seed.sql",
 ])
   await db.exec(readFileSync(f, "utf8"));
@@ -103,5 +104,32 @@ assert.equal(
 );
 await call("checkout", a);
 await call("walk", { ...data, space: 5 });
+const start = new Date("2034-05-10T12:00:00Z");
+const end = new Date(+start + 86400000);
+const quote = {
+  ...data,
+  space: 127,
+  arrival: start,
+  departure: end,
+  ratePlan: "standard",
+  price: 30,
+};
+const daily = await call("reserve", quote);
+const saved = async (id) => (await read()).rentals.find((r) => r.id === id);
+assert.equal((await saved(daily.rental)).billed_days, 1);
+const longer = new Date(+end + 60000);
+await call("extend", { rental: daily.rental, departure: longer });
+assert.equal((await saved(daily.rental)).price, 60);
+const card = { ...quote, space: 128, departure: longer, ratePlan: "credit" };
+await assert.rejects(call("reserve", card), /duration changed/);
+const cc = await call("reserve", { ...card, price: 62 });
+assert.equal((await saved(cc.rental)).billed_days, 2);
+const monthly = await call("reserve", {
+  ...quote,
+  space: 129,
+  ratePlan: "monthly",
+  price: 475.25,
+});
+assert.equal((await saved(monthly.rental)).price, 475.25);
 console.log("Database checks passed");
 await db.close();
