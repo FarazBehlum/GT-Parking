@@ -4,6 +4,12 @@ GT Truck Parking is an internal web app for the team managing 130 truck parking 
 
 **Current stage — local demo.** The demo uses fictional records. Shared employee access and the transfer of verified historical records still need testing in a hosted environment.
 
+## Availability
+
+Open **Availability** below **Parking map**. Enter a future arrival and departure in Eastern time and choose **Find spaces**. Select a space to start a reservation with those dates. Results do not hold a space. The database checks for conflicts when saving.
+
+The live map shows existing assignments with their dates. Use Availability to book a different time on an assigned space. Overdue and open-ended stays stay out of the results until staff update them.
+
 ## Parking map
 
 The workshop is where mechanical work takes place. The dashed **Reserved parking area** between the workshop and office is a visual reference and does not change the 130 numbered spaces.
