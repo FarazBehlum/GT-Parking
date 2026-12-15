@@ -24,6 +24,8 @@ For a parked truck, change only the departure date. Closed and cancelled stays k
 
 ## Invoices and receipts
 
+GT Parking’s office number is **(864) 524-8244**. Customer documents and message drafts use this number for callbacks.
+
 1. Open **Customers**, select a customer and choose **Invoices & receipts**. You can also open this panel from a saved stay.
 2. Check the parking stay, then preview the invoice, receipt or confirmation. Unpriced stays have a confirmation only. Receipts require a transaction. Cancelled stays are excluded.
 3. Verify the recipient. **Create email draft** downloads an unsent email file with the PDF attached. Open it in a compatible mail client and review before sending. If it opens read-only, use **Download PDF** and attach the file manually. Editing this recipient leaves the customer record unchanged.
