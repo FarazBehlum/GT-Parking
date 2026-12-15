@@ -38,6 +38,10 @@ export type Rental = {
   checked_out: string;
   state: string;
   price: number;
+  rate_plan?: "standard" | "credit" | "monthly";
+  daily_rate?: number;
+  billed_days?: number;
+  rate_start?: string;
   terms: string;
   notes: string;
 };
