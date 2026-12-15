@@ -1,6 +1,15 @@
 import { PDFDocument, StandardFonts, rgb, type PDFPage } from "pdf-lib";
 import { logo } from "./brand";
-import { ledger, money, time, type Data, type Rental } from "./model";
+import {
+  calendarDate,
+  day,
+  outDate,
+  ledger,
+  money,
+  time,
+  type Data,
+  type Rental,
+} from "./model";
 
 export type Kind = "Invoice" | "Receipt" | "Confirmation";
 export type CustomerDocument = {
@@ -249,24 +258,12 @@ export async function createDocument(
   if (truck?.trailer)
     text("Trailer " + truck.trailer, 328, 244, 10, false, muted, false, 244);
   box(40, 262, 532, 57, pale);
-  const dateOnly = kind === "Invoice";
-  const serviceDate = (value: string) =>
-    dateOnly && value ? date(new Date(value)) : time(value);
-  text(dateOnly ? "START DATE" : "ARRIVAL  /  ET", 54, 282, 9, true, muted);
-  text(serviceDate(r.checked_in || r.arrival), 54, 302, 11, true);
-  text(
-    dateOnly
-      ? "END DATE"
-      : r.checked_out
-        ? "CHECKOUT  /  ET"
-        : "EXPECTED DEPARTURE  /  ET",
-    328,
-    282,
-    9,
-    true,
-    muted,
-  );
-  text(serviceDate(r.checked_out || r.departure), 328, 302, 11, true);
+  const startDay = day(r.checked_in || r.arrival);
+  const endDay = r.checked_out ? day(r.checked_out) : outDate(r);
+  text("START DATE", 54, 282, 9, true, muted);
+  text(calendarDate(startDay), 54, 302, 11, true);
+  text("END DATE", 328, 282, 9, true, muted);
+  text(calendarDate(endDay), 328, 302, 11, true);
   box(40, 337, 532, 29, ink);
   text("SERVICE", 53, 356, 9, true, white);
   text("QTY", 350, 356, 9, true, white, true);
@@ -321,7 +318,7 @@ export async function createDocument(
   let y = 445;
   if (kind === "Confirmation" && r.daily_rate) {
     text(
-      "Daily rates include each started 24 hours. Cash or Zelle $30.00   /   Credit card $31.00",
+      "Daily rates · One-day minimum. Cash or Zelle $30.00   /   Credit card $31.00",
       40,
       y,
       9,
@@ -366,15 +363,12 @@ export async function createDocument(
   box(40, y, 532, 1, line);
   y += 24;
   text("PAYMENT INFORMATION", 40, y, 9, true, teal);
-  const deadline =
-    r.terms === "advance"
-      ? r.checked_in || r.arrival
-      : r.checked_out || r.departure;
+  const deadline = r.terms === "advance" ? startDay : endDay;
   text(
     priced && due <= 0
       ? "No payment due."
       : deadline
-        ? "Payment due " + serviceDate(deadline) + (dateOnly ? "" : " ET")
+        ? "Payment due " + calendarDate(deadline)
         : "Payment due at departure.",
     40,
     y + 21,
