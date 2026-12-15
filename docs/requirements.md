@@ -19,4 +19,6 @@
 
 - R-012. Let staff select a customer or stay and preview a branded invoice, receipt or confirmation. Support printing, PDF download, an unsent email with a PDF attachment and device sharing. Exclude internal notes and unrelated customers.
 
+- R-013. Show Eastern calendar dates only for the invoice parking period and payment deadline. Keep exact times for availability and billing.
+
 [Setup](../README.md)
