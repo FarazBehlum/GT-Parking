@@ -35,6 +35,262 @@ import {
 import { Availability } from "./availability";
 import { Lot } from "./lot";
 
+const dailyRates = { standard: 30, credit: 31 };
+
+function billableDays(start: number, end: number) {
+  return Math.max(1, Math.ceil((end - start) / 86400000));
+}
+
+function StayPrice({
+  op,
+  requested,
+  stay,
+}: {
+  op: string;
+  requested?: BookingWindow;
+  stay?: Rental;
+}) {
+  const [plan, setPlan] = useState("standard");
+  const [arrival, setArrival] = useState(requested?.arrival || "");
+  const [departure, setDeparture] = useState(requested?.departure || "");
+  const now = Date.now();
+  const start =
+    op === "reserve"
+      ? arrival
+        ? Date.parse(stamp(arrival))
+        : NaN
+      : stay
+        ? Date.parse(stay.checked_in)
+        : now;
+  const end = stay
+    ? stay.departure
+      ? Date.parse(stay.departure)
+      : now
+    : departure
+      ? Date.parse(stamp(departure))
+      : NaN;
+  const rate = plan === "credit" ? dailyRates.credit : dailyRates.standard;
+  const days = end > start ? billableDays(start, end) : 0;
+  return (
+    <>
+      {op === "reserve" && (
+        <label>
+          Arrival *
+          <input
+            type="datetime-local"
+            required
+            name="arrival"
+            value={arrival}
+            onChange={(e) => setArrival(e.target.value)}
+          />
+        </label>
+      )}
+      {!stay && (
+        <label>
+          Expected departure {op === "reserve" ? "*" : ""}
+          <input
+            type="datetime-local"
+            name="departure"
+            required={
+              op === "reserve" || plan === "standard" || plan === "credit"
+            }
+            value={departure}
+            onChange={(e) => setDeparture(e.target.value)}
+          />
+        </label>
+      )}
+      <fieldset className="stayPrice">
+        <legend>Parking rate</legend>
+        <label>
+          Rate plan
+          <select value={plan} onChange={(e) => setPlan(e.target.value)}>
+            <option value="standard">
+              Daily · Cash or Zelle · ${dailyRates.standard}
+            </option>
+            <option value="credit">
+              Daily · Credit card · ${dailyRates.credit}
+            </option>
+            <option value="monthly">Monthly · Custom rate</option>
+            {op === "walk" && <option value="pending">Set price later</option>}
+          </select>
+        </label>
+        {plan !== "pending" && (
+          <input type="hidden" name="ratePlan" value={plan} />
+        )}
+        {plan === "pending" ? (
+          <small>Set the agreed price before checkout.</small>
+        ) : plan === "monthly" ? (
+          <>
+            <label>
+              Agreed monthly amount ($) *
+              <input
+                name="price"
+                type="number"
+                min="0.01"
+                step="0.01"
+                inputMode="decimal"
+                required
+              />
+            </label>
+            <small>One monthly charge. No automatic renewal.</small>
+          </>
+        ) : (
+          <>
+            {days > 0 ? (
+              <>
+                <output aria-live="polite">
+                  {days} {days === 1 ? "day" : "days"} × {money(rate)}{" "}
+                  <strong>{money(days * rate)}</strong>
+                </output>
+                <input type="hidden" name="price" value={days * rate} />
+              </>
+            ) : (
+              <small>
+                Enter the stay dates to see the total. For an open-ended
+                walk-in, choose Set price later.
+              </small>
+            )}
+            <small>
+              {stay && !stay.departure ? "Through now. " : ""}Each started
+              24-hour period counts as one day.
+            </small>
+          </>
+        )}
+      </fieldset>
+    </>
+  );
+}
+
+function RevisedDeparture({ stay }: { stay: Rental }) {
+  const [value, setValue] = useState("");
+  const days =
+    value && stay.rate_start && stay.daily_rate
+      ? Math.max(
+          stay.billed_days || 1,
+          billableDays(Date.parse(stay.rate_start), Date.parse(stamp(value))),
+        )
+      : 0;
+  return (
+    <>
+      <label>
+        Expected departure *
+        <input
+          type="datetime-local"
+          name="departure"
+          required
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+        />
+      </label>
+      {days > 0 && stay.daily_rate && (
+        <output aria-live="polite">
+          Updated total for {days} {days === 1 ? "day" : "days"} ·{" "}
+          {money(days * stay.daily_rate)}
+        </output>
+      )}
+    </>
+  );
+}
+
+function rateLine(r: Rental) {
+  return r.rate_plan === "monthly"
+    ? "Custom monthly rate"
+    : r.daily_rate && r.billed_days
+      ? `${r.billed_days} × ${money(r.daily_rate)} daily · ${r.rate_plan === "credit" ? "Credit card" : "Cash or Zelle"}`
+      : "";
+}
+
+function PrintStay({ d, r }: { d: Data; r: Rental }) {
+  const { customer, vehicle, paid, balance } = ledger(d);
+  const truck = vehicle(r.vehicle);
+  const receipts = d.payments
+    .filter((p) => p.rental === r.id)
+    .sort((a, b) => a.id - b.id);
+  const title =
+    r.state === "reserved"
+      ? "Reservation confirmation"
+      : receipts.length
+        ? "Payment receipt"
+        : "Booking confirmation";
+  const [blocked, setBlocked] = useState(false);
+  function print() {
+    const win = window.open("", "_blank");
+    if (!win) {
+      setBlocked(true);
+      return;
+    }
+    win.opener = null;
+    const doc = win.document;
+    doc.title = "GT Truck Parking · " + title + " #" + r.id;
+    const style = doc.createElement("style");
+    style.textContent = `body{font:16px/1.5 Arial,sans-serif;color:#162d37;max-width:650px;margin:40px auto;padding:0 16px}h1{font-size:24px;border-bottom:3px solid;padding-bottom:12px}p{display:flex;justify-content:space-between;gap:20px;margin:8px 0;break-inside:avoid}b{text-align:right;overflow-wrap:anywhere}h2{font-size:18px;border-top:1px solid #aab8be;padding-top:12px}button{padding:12px 20px;float:right}@media print{button{display:none}body{margin:0 auto}}`;
+    doc.head.append(style);
+    function line(tag: string, label: string, value?: string) {
+      const el = doc.createElement(tag);
+      el.textContent = label;
+      if (value !== undefined) {
+        const b = doc.createElement("b");
+        b.textContent = value;
+        el.append(b);
+      }
+      doc.body.append(el);
+      return el;
+    }
+    line("button", "Print").onclick = () => win!.print();
+    line("strong", "GT Truck Parking");
+    line("div", "Pompano Beach, Florida · Eastern time");
+    line("h1", title + " #" + r.id);
+    line("p", "Customer", customer(r.customer).name);
+    line("p", "Space", r.space ? "#" + r.space : "Unassigned");
+    if (truck?.plate) line("p", "Truck plate", truck.plate);
+    if (truck?.trailer) line("p", "Trailer", truck.trailer);
+    if (truck?.unit) line("p", "Unit", truck.unit);
+    line("p", "Arrival", time(r.checked_in || r.arrival));
+    line(
+      "p",
+      r.checked_out ? "Checked out" : "Expected departure",
+      time(r.checked_out || r.departure),
+    );
+    line("h2", "Parking charges");
+    if (rateLine(r)) line("p", "Rate", rateLine(r));
+    if (r.daily_rate) {
+      if (!receipts.length)
+        line(
+          "div",
+          `Daily rates · Cash or Zelle ${money(dailyRates.standard)} · Credit card ${money(dailyRates.credit)}`,
+        );
+      line("div", "Each started 24-hour period counts as one day.");
+    }
+    line("p", "Agreed total", r.price == null ? "Pending" : money(r.price));
+    line(
+      "h2",
+      receipts.length ? "Payment receipt details" : "No payment recorded",
+    );
+    for (const p of receipts)
+      line(
+        "p",
+        `#${p.id} · ${time(p.created)} · ${p.method} · ${p.kind}`,
+        money(p.amount),
+      );
+    line("p", "Net received", money(paid(r)));
+    if (r.price != null)
+      line(
+        "p",
+        balance(r) < 0 ? "Credit" : "Balance due",
+        money(Math.abs(balance(r))),
+      );
+    line("small", "Printed " + time(new Date().toISOString()) + " ET");
+    win.focus();
+    win.print();
+  }
+  return (
+    <>
+      <button onClick={print}>Print {title.toLowerCase()}</button>
+      {blocked && <p role="alert">Allow pop-ups to print the stay.</p>}
+    </>
+  );
+}
+
 const pages = [
   "Parking map",
   "Dashboard",
@@ -363,6 +619,8 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
       for (const [k, v] of data.entries())
         if (typeof v === "string" && v.trim())
           p[k] = ["arrival", "departure"].includes(k) ? stamp(v) : v.trim();
+      if (p.ratePlan && !p.price)
+        throw Error("Check the arrival and departure times.");
       const file = data.get("receipt");
       if (file instanceof File && file.size) {
         if (
@@ -1034,6 +1292,8 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
                         : "Balance " + money(balance(r))}
                   </b>
                 </p>
+                {rateLine(r) && <p>{rateLine(r)}</p>}
+                {r.state !== "cancelled" && <PrintStay d={d} r={r} />}
                 {r.price != null && balance(r) > 0 && btn("payment")}
                 {r.state === "active" &&
                   (r.price == null ? btn("price") : btn("checkout"))}
@@ -1117,26 +1377,16 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
                     {field("vehicleNotes", "Vehicle notes")}
                   </>
                 )}
-                {op === "reserve" &&
-                  field(
-                    "arrival",
-                    "Arrival",
-                    true,
-                    "datetime-local",
-                    requested?.arrival ?? undefined,
-                  )}
-                {(booking ||
-                  op === "extend" ||
-                  (op === "move" && r && late(r))) &&
-                  field(
-                    "departure",
-                    "Expected departure",
-                    op !== "walk",
-                    "datetime-local",
-                    booking ? requested?.departure : undefined,
-                  )}
-                {(booking || op === "price") &&
-                  field("price", "Agreed price ($)", op !== "walk", "number")}
+                {r && (op === "extend" || (op === "move" && late(r))) && (
+                  <RevisedDeparture stay={r} />
+                )}
+                {(booking || op === "price") && (
+                  <StayPrice
+                    op={op}
+                    requested={requested}
+                    stay={op === "price" ? r : undefined}
+                  />
+                )}
                 {booking && (
                   <>
                     <label>
@@ -1182,9 +1432,20 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
                   )}
                 {op === "payment" && (
                   <>
+                    {r && rateLine(r) && (
+                      <p>
+                        {rateLine(r)}. Recording a payment keeps the agreed
+                        rate.
+                      </p>
+                    )}
                     <label>
                       Method
-                      <select name="method">
+                      <select
+                        name="method"
+                        defaultValue={
+                          r?.rate_plan === "credit" ? "Square" : "Cash"
+                        }
+                      >
                         <option>Cash</option>
                         <option>Zelle</option>
                         <option value="Square">Square (manual)</option>
