@@ -14,4 +14,7 @@
 
 - R-009. Give employees searchable Front desk lists for outstanding arrivals, departures remaining today and overdue parked trucks. Open the existing stay from each list and link to Availability for new bookings.
 
+- R-010. Charge $30 per started 24 hours for cash or Zelle and $31 for credit card. Support negotiated monthly prices and deferred walk-in pricing.
+- R-011. Print a customer confirmation with the rate and agreed amount. Show recorded transactions and the remaining balance on receipts. Omit staff notes and distinguish unpaid bookings.
+
 [Setup](../README.md)
