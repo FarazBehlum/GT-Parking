@@ -129,6 +129,8 @@ try {
     await ratePlan.selectOption("standard");
     await dialog.locator("input[name=name]").fill("Date change demo");
     await click("Reserve space");
+    const reference = await dialog.locator(".confirmationNumber").innerText();
+    assert.match(reference, /^CNF-\d{6,}$/);
     await click("Edit dates");
     const saveDates = dialog.getByRole("button", { name: "Save dates" });
     assert(await saveDates.isDisabled());
@@ -140,6 +142,18 @@ try {
     assert(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth));
     await saveDates.click();
     await dialog.getByText(/Agreed \$60.00/).waitFor({ timeout: 5000 });
+    assert.equal(
+      await dialog.locator(".confirmationNumber").innerText(),
+      reference,
+    );
+    await click("Close");
+    await click("Front desk");
+    const lookup = p.getByRole("searchbox");
+    await lookup.fill(reference.toLowerCase().replace("-", " "));
+    const result = p.locator('[aria-label="Confirmation lookup"] .row');
+    assert.equal(await result.count(), 1);
+    assert.match(await result.innerText(), /Date change demo/);
+    await result.press("Enter");
     await click("Edit dates");
     assert.equal(
       await dialog.locator("[name=arrival]").inputValue(),
@@ -163,6 +177,11 @@ try {
     );
     await click("Close");
     await click("Parking map");
+    await lookup.fill(reference.slice(4));
+    assert.match(await result.innerText(), /cancelled/);
+    await lookup.fill("CNF-99999999999");
+    await p.getByText("No stay found for this confirmation number.").waitFor();
+    await lookup.fill("");
     await click("Expand map");
     await p.locator(".expanded").waitFor();
     await p.keyboard.press("Escape");
