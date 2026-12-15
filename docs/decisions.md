@@ -27,3 +27,9 @@ The confirmed layout replaces the preliminary diagonal row beside the office. Bo
 ## D-005 · Same-day availability
 
 Today starts at the current time so a completed stay earlier today cannot rule out a space. Use the next Eastern midnight as an editable default departure. For a later start today, staff use Scheduled arrival. Both searches check the entire interval.
+
+On December 15 we extended this rule to the scheduled form. Treat a blank time or an elapsed minute on today's Eastern date as an immediate arrival. Never backdate a check-in or silently change the requested departure.
+
+## D-006 · Front desk
+
+Use the lot's Eastern calendar day. Keep unclaimed reservations visible across midnight as late arrivals until staff act. At the expected departure time, move a parked truck from Departures to Overdue without releasing its space. An open-ended stay has no deadline. Keep it in Stays until staff agree on a departure or check it out.
