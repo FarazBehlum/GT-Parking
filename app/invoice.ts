@@ -187,7 +187,14 @@ export async function createDocument(
       true,
       368,
     );
-    text(number, 572, 81, 12, true, teal, true);
+    if (kind === "Invoice") {
+      text("Invoice number", 352, 79, 10, false, muted);
+      text(number, 572, 79, 11, true, ink, true);
+      text("Confirmation number", 352, 96, 10, false, muted);
+      text(confirmationNumber(r.id), 572, 96, 11, true, teal, true);
+    } else {
+      text(number, 572, 81, 12, true, teal, true);
+    }
     text("GT Parking  /  Truck & Trailer Parking", 40, 118, 11, true);
     text(
       "3120D NW 16th Terrace, Pompano Beach, FL 33064",
@@ -236,8 +243,7 @@ export async function createDocument(
   text("PARKING DETAILS", 328, 191, 9, true, teal);
   text(
     (r.space ? "Space " + r.space : "Unassigned") +
-      "   /   " +
-      confirmationNumber(r.id),
+      (kind === "Invoice" ? "" : "   /   " + confirmationNumber(r.id)),
     328,
     212,
     14,
