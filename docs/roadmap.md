@@ -37,5 +37,5 @@ The [calendar](../README.md#calendar), [reservation editor](../README.md#changin
 
 - Do agreed prices include sales tax?
 - Which spaces are between the workshop and office?
-- How will the team address the leaked-password protection warning before production?
-- Have concurrent bookings, backup restoration and [historical balance reconciliation](import.md) been tested in staging?
+- Will the team enable [leaked-password protection](https://supabase.com/docs/guides/auth/password-security) on a qualifying paid plan before production?
+- Repeat the [local concurrency and recovery rehearsal](../README.md#local-recovery-rehearsal) in an isolated hosted environment. Resolve payment and space exceptions and verify [opening balances](import.md#opening-balances) before importing.

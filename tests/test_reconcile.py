@@ -8,9 +8,36 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 from reconcile import build
+from balances import identity, summarize
 
 
 class ReviewTest(unittest.TestCase):
+    def test_identity(self):
+        register = [(7, {26: "001", 27: "4"})]
+        snapshot = [(8, {15: "002", 1: "5"})]
+        self.assertEqual(identity("001", "5", register, snapshot), "Register row 7 (verify space)")
+        self.assertEqual(identity("002", "6", register, snapshot), "Snapshot row 8 (verify space)")
+        self.assertEqual(identity("1", "4", register, snapshot), "No matching ID")
+        self.assertIn("Ambiguous", identity("001", "4", register * 2, snapshot))
+        self.assertEqual(identity("", "4", register, snapshot), "Missing ID")
+
+    def test_balances(self):
+        def row(price, paid, recorded):
+            fields = [""] * 13
+            fields[1] = "1"
+            fields[10:] = [price, paid, recorded]
+            return fields
+
+        rows = [row("100", "40", "60"), row("15", "20", "-5"),
+                row("", "0", ""), row("90", "", ""), row("30", "30", "5")]
+        total, details = summarize(enumerate(rows, 7), 10, 11, 12)
+        self.assertEqual(total, 60)
+        self.assertIn("Credits total $5.00", details[0])
+        self.assertTrue(details[0].endswith("2."))
+        self.assertIn("Check recorded balance", details[-1])
+        with self.assertRaises(ValueError):
+            summarize([(7, row("invalid", "10", ""))], 10, 11, 12)
+
     def test_review(self):
         with tempfile.TemporaryDirectory() as directory:
             source = Path(directory)

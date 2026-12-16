@@ -159,3 +159,7 @@ The demo gives managers and admins a team activity view. Reserve access-change r
 Use a separate hosted staging project with invite-only access and a local web server. Keep elevated database functions in an unexposed schema behind caller-rights wrappers. Direct table access remains restricted. The [D-031 permissions](../README.md#employee-access-and-activity) passed hosted sign-in checks, including denial of app data to a disabled employee.
 
 Keep real exports and review files outside the repository. A matching stay identifier and space suggest a link for staff review. Never assign a historical space by inference or turn a prior balance into a new receipt. See [migration review](import.md).
+
+## D-033 · Stay identity during migration
+
+Clarifies [D-032](#d-032--staging-and-migration-review). Match a stay by its unique ID, even if a payment shows a different space. Keep assignment conflicts for review. The app confirmation follows the rental ID across moves. Payment records reference that same rental. Verify the number of collections independently from the number of parking days.

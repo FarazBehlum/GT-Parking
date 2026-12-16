@@ -9,6 +9,14 @@ Run **python tools/reconcile.py "export directory" "new private review directory
 - Reconcile positive receipts by method against the original records. Card maps to Square. Investigate duplicate candidates, missing staff, missing methods and mismatched spaces. Totals before review include unresolved candidates.
 - Compare occupied spaces with the stay register. Preserve historical blanks, check previously checked-in reservations for duplicates and confirm monthly anniversaries manually.
 
+## Opening balances
+
+Run **python tools/balances.py "export directory" "existing private review directory"** to generate balances.md once. The tool rebuilds the manifest and stops if the exports changed. Review the register, occupied snapshot and dashboard independently. Never sum across views. Keep unpriced stays unknown, separate credits from debts and avoid posting historical payments twice.
+
+Link by exact legacy stay ID as text, preserving leading zeros. Use the unique register match first and the occupied snapshot as fallback evidence. A space mismatch is an assignment question. The original review's candidate register row requires both identifiers to agree and may be blank even when the balance report finds ID evidence. Hold missing or ambiguous IDs. Record each validated legacy ID against one generated app confirmation privately. Never derive a new confirmation by converting a legacy ID to a number.
+
+Verify repeated receipts against processor transaction records. A two-day stay can have one payment covering both days. Retain the agreed price. Record owner-approved opening balances separately from unresolved receipt and assignment questions and recheck later payments at cutover.
+
 No review decision writes to Supabase. Rehearse with a verified backup and compare balances and space assignments before live cutover.
 
 | Export | Destination and checks |

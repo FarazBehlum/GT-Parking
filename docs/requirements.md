@@ -75,4 +75,6 @@
 - R-049. Disable public signup in staging. Test employee permissions using independent sessions, including an account with disabled access.
 - R-050. Keep migration review files private. Trace each candidate to the source export and row, hold uncertain matches and prevent running totals from becoming receipts.
 
+- R-051. Retain one confirmation per stay across space changes. Hold ambiguous legacy identities and reconcile opening balances independently of duplicate receipt candidates.
+
 [Setup](../README.md)

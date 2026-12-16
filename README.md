@@ -2,7 +2,7 @@
 
 GT Truck Parking is an internal web app for the team managing 130 truck parking spaces in Pompano Beach, Florida. Employees can use a phone or computer to find a space, check in a driver, record payments and close out the stay.
 
-**Current stage — hosted staging.** The [staging app](#hosted-staging) passed separate employee sign-in checks. The local demo uses fictional records. Historical records are still under [private review](docs/import.md).
+**Current stage — hosted staging.** The [staging app](#hosted-staging) passed separate employee sign-in checks. The local demo uses fictional records. [Opening balances](docs/import.md#opening-balances) are under private review. Local booking concurrency and recovery tests passed with fictional records.
 
 ## Monthly parking and leases
 
@@ -227,6 +227,12 @@ For a fresh access test, provision disposable accounts for STAFF, MANAGER, ADMIN
 ```sql
 insert into public.employees (id,name,role) values ('REPLACE_WITH_AUTH_UUID','First administrator','admin');
 ```
+
+## Local recovery rehearsal
+
+On Windows x64, install pg@8 and @embedded-postgres/windows-x64@17.12.0-beta.19 with npm in a dedicated scratch directory outside the repo using --ignore-scripts. From the repository run **node tests/rehearsal.mjs "absolute scratch directory"**. Reserve loopback port 55673. The test creates a fresh password-protected cluster, runs two overlapping booking attempts with separate employees and restores a stopped copy. It compares spaces, customers, rentals and payments. Each run leaves two fictional data directories under its own run folder. Never supply a live database directory.
+
+Test hosted recovery separately before launch. Keep encrypted backups outside the project, restore into an isolated target and verify access, balances, records and attachments before any cutover. See [Supabase backup guidance](https://supabase.com/docs/guides/platform/backups).
 
 ## Operations
 
