@@ -405,7 +405,11 @@ export async function createDocument(
     text(time(p.created) + " ET", 40, y, 10, false, muted);
     text(p.method === "Square" ? "Card / Square" : p.method, 228, y, 10, true);
     text(
-      p.kind.charAt(0).toUpperCase() + p.kind.slice(1) + " #" + p.id,
+      (p.is_advance
+        ? "Parking advance"
+        : p.kind.charAt(0).toUpperCase() + p.kind.slice(1)) +
+        " #" +
+        p.id,
       355,
       y,
       10,
@@ -437,11 +441,13 @@ export async function createDocument(
           ? startDay
           : endDay;
   text(
-    priced && due <= 0
-      ? "No payment due."
-      : deadline
-        ? "Payment due " + calendarDate(deadline)
-        : "Payment due at departure.",
+    !priced
+      ? "Agreed price pending."
+      : priced && due <= 0
+        ? "No payment due."
+        : deadline
+          ? "Payment due " + calendarDate(deadline)
+          : "Payment due at departure.",
     40,
     y + 21,
     10,
@@ -471,7 +477,7 @@ export async function createDocument(
     );
     total("Net payments", money(net));
     if (due === 0) total("Balance due", money(0));
-  }
+  } else if (payments.length) total("Net advance", money(net));
   box(311, y - 3, 261, 48, priced && due <= 0 ? teal : ink);
   text(
     !priced

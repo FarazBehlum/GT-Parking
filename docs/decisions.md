@@ -123,3 +123,11 @@ One space stays exclusive to its lessee through the inclusive end date for one a
 ## D-025 · Reservation names
 
 An individual’s optional company name belongs to the stay. A fleet booking uses the shared company profile plus the name of the person making the reservation. This extends D-014 without granting the contact permission to check in a truck. No personal names are inferred for earlier fleet bookings.
+
+## D-026 · Advances and extra days
+
+A deposit pays toward parking. Partial payments and changes of tender keep the agreed rate. An explicit rate change needs a reason. Staff review additional days at the current agreed daily rate and confirm the dates before any increase. Tax treatment remains open.
+
+## D-027 · Shared daily close
+
+Combine all employees by Eastern calendar day and retain employee attribution per receipt. Count cash collected after refunds, excluding opening cash and expenses. Reconcile Zelle and Square separately. The demo lets an approved employee record the count and preserves earlier counts if new receipts arrive. Confirm close permissions before live use.

@@ -23,6 +23,7 @@ type Entry = {
     month?: number;
     id: number;
     original: number;
+    advance?: boolean;
     method: string;
     amount: number;
   };
@@ -152,6 +153,7 @@ function Differences({ entry, d }: { entry: Entry; d: Data }) {
         {payment.month && payment.month > 1
           ? "Month " + payment.month + " · "
           : ""}
+        {payment.advance && "Parking advance · "}
         {payment.method} · <strong>{money(payment.amount)}</strong> · Receipt #
         {payment.id}
         {payment.original ? " against #" + payment.original : ""}

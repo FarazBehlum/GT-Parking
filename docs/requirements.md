@@ -53,4 +53,8 @@
 
 - R-034. Show a required person name and optional company name on reservations and customer documents. Allow searches by either name. Keep driver authorization separate from the booking contact.
 
+- R-035. Apply advances to parking once and save up to three tender entries together. Keep the agreed rate, employee, payment references and invoice allocation. Preview extra daily charges before staff save date changes.
+- R-036. Reconcile one shared Eastern day by method using signed receipts. Require an explanation for differences and another count after late entries. Retain prior counts.
+- R-037. Track outstanding invoices across open and closed stays. Show monthly deadlines, exclude cancelled and unpriced stays from amounts due, and support manual drafts and filtered customer statements.
+
 [Setup](../README.md)

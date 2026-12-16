@@ -1,4 +1,5 @@
 "use client";
+import { PaymentsDesk, ExtraDays } from "./folio";
 import {
   Contracts,
   ContractSummary,
@@ -263,8 +264,15 @@ function EditDates({
   const reserved = original.state === "reserved";
   const initialDate = day(original.checked_in || original.arrival);
   const [arrival, setArrival] = useState(initialDate);
-  const [departure, setDeparture] = useState(outDate(original));
   const today = day(new Date());
+  const [departure, setDeparture] = useState(
+    !reserved &&
+      original.daily_rate &&
+      outDate(original) &&
+      outDate(original) < today
+      ? today
+      : outDate(original),
+  );
   const { customer, paid, fits } = ledger(d);
   const start = reserved
     ? arrival
@@ -316,6 +324,7 @@ function EditDates({
         <br />
         {calendarDate(initialDate)} – {calendarDate(outDate(original))}
       </p>
+      <input type="hidden" name="revision" value={original.revision} />
       <input type="hidden" name="previousArrival" value={original.arrival} />
       <input
         type="hidden"
@@ -373,6 +382,15 @@ function EditDates({
               <output>
                 Current total <span>{money(original.price)}</span>
               </output>
+              {original.daily_rate && total > original.price ? (
+                <output>
+                  Extra days × {money(original.daily_rate)}
+                  <strong>
+                    {(total - original.price) / original.daily_rate} days · +
+                    {money(total - original.price)}
+                  </strong>
+                </output>
+              ) : null}
               <output>
                 New total <strong>{money(total)}</strong>
               </output>
@@ -422,6 +440,9 @@ function RevisedDeparture({ stay }: { stay: Rental }) {
       </label>
       {days > 0 && stay.daily_rate && (
         <output aria-live="polite">
+          {days * stay.daily_rate > stay.price && (
+            <>Extra parking +{money(days * stay.daily_rate - stay.price)} · </>
+          )}
           Updated total for {days} {days === 1 ? "day" : "days"} ·{" "}
           {money(days * stay.daily_rate)}
         </output>
@@ -933,7 +954,18 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
           );
         p.waitId = waiting.id;
       }
-      const result = await call(op, p);
+      if (op === "payment") {
+        p.parts = JSON.stringify(
+          ["", "1", "2"]
+            .filter((k) => p["method" + k])
+            .map((k) => ({
+              method: p["method" + k],
+              amount: p["amount" + k],
+              note: p["note" + k],
+            })),
+        );
+      }
+      const result = await call(op === "payment" ? "collect" : op, p);
       await reload();
       if (op === "details") C(Number(p.customer));
       if (booking) {
@@ -1054,10 +1086,11 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
       return (
         <div className="row" key={a.id}>
           <button onClick={() => show(b)}>
-            #{b.space} {customer(b.customer).name}
+            #{b.space} {bookingNames(customer(b.customer), b).label}
+            <small>{confirmationNumber(b.id)}</small>
           </button>
           <span>
-            {a.method} · {a.kind} #{a.id}{" "}
+            {a.method} · {a.is_advance ? "Parking advance" : a.kind} #{a.id}{" "}
             {a.original ? "against #" + a.original : ""}
             <small>
               {time(a.created)} · {staff(a.employee)}{" "}
@@ -1221,6 +1254,17 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
               open("customer");
             }}
           />
+        ) : page === 4 ? (
+          <PaymentsDesk
+            d={d}
+            reload={reload}
+            show={show}
+            dates={dates}
+            payments={payments}
+            match={(a) => !q || matchStay(a) || a.space === Number(q)}
+            query={q}
+            render={paymentsList}
+          />
         ) : q ? (
           <section>
             {d.spaces
@@ -1307,7 +1351,7 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
                 {btn("employee")}
               </section>
             )}
-            {[4, 5].includes(page) && dates}
+            {page === 5 && dates}
             {page === 1 && (
               <div className="report">
                 <section className="currentLot">
@@ -1505,12 +1549,7 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
                 {rows(d.rentals.filter((a) => !live.includes(a)))}
               </section>
             )}
-            {page === 4 && (
-              <section>
-                <h2>Net receipts {money(sum(payments))}</h2>
-                {paymentsList(payments)}
-              </section>
-            )}
+
             {page === 5 && (
               <section>
                 {btn("expense")}
@@ -1760,16 +1799,21 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
                     </>
                   )}
                 </p>
-                <p>
-                  Agreed {r.price == null ? "pending" : money(r.price)} ·{" "}
-                  {r.months?.length
-                    ? "Per invoice"
-                    : r.terms === "advance"
-                      ? "In advance"
-                      : "Due at departure"}
-                  <br />
-                  Received {money(paid(r))}
-                  <br />
+                <h3>Reservation folio</h3>
+                <div className="folioSummary">
+                  {" "}
+                  <p>
+                    Agreed {r.price == null ? "pending" : money(r.price)} ·{" "}
+                    {r.months?.length
+                      ? "Per invoice"
+                      : r.terms === "advance"
+                        ? "In advance"
+                        : "Due at departure"}
+                  </p>
+                  <p>
+                    Received {money(paid(r))}
+                    <small>Net of refunds and corrections</small>
+                  </p>
                   <b>
                     {r.state === "cancelled"
                       ? paid(r)
@@ -1779,7 +1823,8 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
                         ? "Price pending"
                         : "Balance " + money(balance(r))}
                   </b>
-                </p>
+                </div>
+                <ExtraDays r={r} edit={() => open("reschedule")} />
                 {contract(r) && r.state !== "cancelled" ? (
                   <ContractSummary
                     d={d}
@@ -1799,7 +1844,9 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
                     Invoices & receipts
                   </button>
                 )}
-                {r.price != null && balance(r) > 0 && btn("payment")}
+                {r.state !== "cancelled" &&
+                  (r.price == null || balance(r) > 0) &&
+                  btn("payment")}
                 {r.state === "active" &&
                   (r.price == null ? btn("price") : btn("checkout"))}
                 {!r.lease_type && r.state === "reserved" && (
@@ -1981,7 +2028,12 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
                     {field("vehicleNotes", "Vehicle notes")}
                   </>
                 )}
-                {r && op === "move" && late(r) && <RevisedDeparture stay={r} />}
+                {r && op === "move" && late(r) && (
+                  <>
+                    <input type="hidden" name="revision" value={r.revision} />
+                    <RevisedDeparture stay={r} />
+                  </>
+                )}
                 {(booking || op === "price") && (
                   <StayPrice
                     defaultPlan={
@@ -2010,6 +2062,7 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
                 )}
                 {op === "checkout" && r && (
                   <p>
+                    <ExtraDays r={r} edit={() => open("reschedule")} />
                     Space {space} will reopen. The unpaid balance of{" "}
                     {money(balance(r))} stays on the record.
                   </p>
@@ -2022,45 +2075,9 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
                   "refund",
                   "correction",
                 ].includes(op) && field("reason", "Reason", true)}
-                {op === "payment" && r?.months?.length ? (
-                  <InvoicePayment d={d} r={r} />
-                ) : (
-                  ["expense", "payment", "refund", "correction"].includes(op) &&
-                  field(
-                    "amount",
-                    "Amount ($)",
-                    true,
-                    "number",
-                    op === "payment" && r ? balance(r) : undefined,
-                  )
-                )}
-                {op === "payment" && (
-                  <>
-                    {r && rateLine(r) && (
-                      <p>
-                        {rateLine(r)}. Recording a payment keeps the agreed
-                        rate.
-                      </p>
-                    )}
-                    <label>
-                      Method
-                      <select
-                        name="method"
-                        defaultValue={
-                          r?.rate_plan === "credit" ? "Square" : "Cash"
-                        }
-                      >
-                        <option>Cash</option>
-                        <option>Zelle</option>
-                        <option value="Square">Square (manual)</option>
-                      </select>
-                    </label>
-                    {field(
-                      "note",
-                      "Reference or note · Never enter card details",
-                    )}
-                  </>
-                )}
+                {op === "payment" && r && <InvoicePayment d={d} r={r} />}
+                {["expense", "refund", "correction"].includes(op) &&
+                  field("amount", "Amount ($)", true, "number")}
                 {op === "expense" && (
                   <>
                     {field("category", "Category", true)}

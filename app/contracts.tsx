@@ -288,40 +288,134 @@ export function InvoicePayment({ d, r }: { d: Data; r: Rental }) {
       periods.findIndex((_, n) => installmentBalance(d, r, n) > 0),
     ),
   );
-  const amount = installmentBalance(d, r, i);
+  const amount = r.price == null ? null : installmentBalance(d, r, i);
+  const [snapshot] = useState({
+    revision: r.revision,
+    lastReceipt: d.payments.find((p) => p.rental === r.id)?.id || 0,
+  });
+  const [count, setCount] = useState(1);
+  const [values, setValues] = useState<string[]>([]);
+  const received =
+    Array.from({ length: count }, (_, j) =>
+      Math.round(Number(values[j] ?? (j === 0 ? amount : 0)) * 100),
+    ).reduce((a, b) => a + b, 0) / 100;
   return (
     <>
-      <label>
-        Apply to invoice
-        <select
-          name="billingMonth"
-          value={i + 1}
-          onChange={(e) => select(Number(e.target.value) - 1)}
+      <input type="hidden" name="revision" value={snapshot.revision} />
+      <input type="hidden" name="lastReceipt" value={snapshot.lastReceipt} />
+      {r.months?.length ? (
+        <label>
+          Apply to invoice
+          <select
+            name="billingMonth"
+            value={i + 1}
+            onChange={(e) => {
+              select(Number(e.target.value) - 1);
+              setCount(1);
+              setValues([]);
+            }}
+          >
+            {periods.map((p, n) => {
+              const due = installmentBalance(d, r, n);
+              return (
+                <option key={n} disabled={due <= 0} value={n + 1}>
+                  {invoiceNumber(r.id, n)} · {calendarDate(p.start)} ·{" "}
+                  {money(due)} due
+                </option>
+              );
+            })}
+          </select>
+        </label>
+      ) : null}
+      {amount == null ? (
+        <>
+          <input type="hidden" name="advance" value="yes" />
+          <p>Advance toward parking. Set the price before checkout.</p>
+        </>
+      ) : (
+        <label>
+          Apply as
+          <select name="advance">
+            <option value="no">Parking payment</option>
+            <option value="yes">Advance toward parking</option>
+          </select>
+        </label>
+      )}
+      {Array.from({ length: count }, (_, j) => (
+        <fieldset className="stayPrice" key={i + "-" + j}>
+          <legend>Receipt {j + 1}</legend>
+          <label>
+            Method
+            <select
+              name={"method" + (j || "")}
+              defaultValue={
+                j === 0 && r.rate_plan === "credit"
+                  ? "Square"
+                  : ["Cash", "Zelle", "Square"][j]
+              }
+            >
+              <option>Cash</option>
+              <option>Zelle</option>
+              <option value="Square">Square (manual)</option>
+            </select>
+          </label>
+          <label>
+            Amount ($) *
+            <input
+              name={"amount" + (j || "")}
+              type="number"
+              step="0.01"
+              min="0.01"
+              max={amount ?? undefined}
+              required
+              value={values[j] ?? (j === 0 ? (amount ?? "") : "")}
+              onChange={(e) => {
+                const next = values.slice();
+                next[j] = e.target.value;
+                setValues(next);
+              }}
+            />
+          </label>
+          <label>
+            Reference or note
+            <input name={"note" + (j || "")} maxLength={160} />
+          </label>
+        </fieldset>
+      ))}
+      <small>
+        Never enter card details. Switching methods keeps the agreed price.
+      </small>
+      {count < 3 && (
+        <button
+          type="button"
+          onClick={() => {
+            const next = values.slice(0, count);
+            next[count] =
+              amount != null && amount > received
+                ? (amount - received).toFixed(2)
+                : "";
+            setValues(next);
+            setCount(count + 1);
+          }}
         >
-          {periods.map((p, n) => {
-            const due = installmentBalance(d, r, n);
-            return (
-              <option key={n} disabled={due <= 0} value={n + 1}>
-                {invoiceNumber(r.id, n)} · {calendarDate(p.start)} ·{" "}
-                {money(due)} due
-              </option>
-            );
-          })}
-        </select>
-      </label>
-      <label>
-        Amount ($) *
-        <input
-          key={i}
-          name="amount"
-          type="number"
-          min="0.01"
-          max={amount}
-          step="0.01"
-          required
-          defaultValue={amount}
-        />
-      </label>
+          Split payment
+        </button>
+      )}
+      {count > 1 && (
+        <button type="button" onClick={() => setCount(count - 1)}>
+          Remove last receipt
+        </button>
+      )}
+      <p aria-live="polite">
+        Collect <b>{money(received)}</b>
+        {amount != null && (
+          <>
+            {" "}
+            · {received > amount ? "Over balance by" : "Remaining"}{" "}
+            <b>{money(Math.abs(amount - received))}</b>
+          </>
+        )}
+      </p>
     </>
   );
 }

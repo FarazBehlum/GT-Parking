@@ -46,10 +46,12 @@ function TextDraft({
       "GT Parking - " + doc.title + " " + doc.number,
       (stay.space ? "Space " + stay.space + " | " : "") +
         calendarDate(start) +
-        (end === start ? "" : " - " + calendarDate(end)),
+        (end === start ? "" : end ? " - " + calendarDate(end) : " · Open stay"),
       stay.price != null
         ? "Total " + money(stay.price) + " | Paid " + money(paid)
-        : "",
+        : paid
+          ? "Net advance " + money(paid)
+          : "",
       doc.summary,
       "Questions? " + doc.phone + " or " + doc.officeEmail,
     ]
@@ -176,7 +178,9 @@ export function Documents({
   const source = period ? { ...d, payments: transactions } : d;
   const kind =
     r?.price == null
-      ? "Confirmation"
+      ? choice === "Receipt" && transactions.length
+        ? "Receipt"
+        : "Confirmation"
       : choice === "Receipt" && !transactions.length
         ? "Invoice"
         : choice;

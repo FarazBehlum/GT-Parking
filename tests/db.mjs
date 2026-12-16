@@ -14,6 +14,7 @@ for (const f of [
   "supabase/migrations/20261215210352_front_desk.sql",
   "supabase/migrations/20261215211908_monthly_parking.sql",
   "supabase/migrations/20261215214028_reservation_names.sql",
+  "supabase/migrations/20261216021513_reservation_folio.sql",
 ])
   await db.exec(readFileSync(f, "utf8"));
 const call = async (op, p = {}) =>
@@ -685,6 +686,90 @@ await db.query(
 );
 assert.equal((await saved(expiryId)).state, "closed");
 await call("reserve", { ...leaseInput, space: unused[2].id });
+
+const folioId = (await call("reserve", { ...startMonth, space: unused[3].id }))
+  .rental;
+const split = {
+  rental: folioId,
+  revision: (await saved(folioId)).revision,
+  lastReceipt: 0,
+  advance: "yes",
+  parts: JSON.stringify([
+    { method: "Cash", amount: 50 },
+    { method: "Square", amount: 40.25 },
+  ]),
+};
+const receiptsFor = async (id) =>
+  (await read()).payments.filter((p) => p.rental === id);
+await assert.rejects(
+  call("collect", {
+    ...split,
+    parts: JSON.stringify([
+      { method: "Cash", amount: 10 },
+      { method: "Square", amount: 400 },
+    ]),
+  }),
+  /exceeds/,
+);
+assert.equal((await receiptsFor(folioId)).length, 0);
+await call("collect", split);
+await assert.rejects(call("collect", split), /changed/);
+const posted = await receiptsFor(folioId);
+assert.equal(posted.length, 2);
+assert.ok(posted.every((p) => p.is_advance && p.employee));
+assert.equal((await saved(folioId)).price, 400);
+const unknown = (
+  await call("walk", {
+    space: unused[4].id,
+    name: "Flexible parking",
+    terms: "departure",
+  })
+).rental;
+await call("payment", {
+  rental: unknown,
+  advance: "yes",
+  amount: 45,
+  method: "Zelle",
+});
+await assert.rejects(
+  call("price", { rental: unknown, ratePlan: "standard", price: 30 }),
+  /below advances/,
+);
+const countInput = async () => {
+  const result = (
+    await db.query(
+      "select max(id) as last,sum(amount) filter(where method='Cash') as cash,sum(amount) filter(where method='Zelle') as zelle,sum(amount) filter(where method='Square') as square from payments where (created at time zone 'America/New_York')::date=(now() at time zone 'America/New_York')::date",
+    )
+  ).rows[0];
+  return {
+    day: today,
+    lastReceipt: result.last,
+    Cash: Number(result.cash),
+    Zelle: Number(result.zelle),
+    Square: Number(result.square),
+  };
+};
+const close = await countInput();
+await assert.rejects(
+  call("closeDay", { ...close, Cash: close.Cash + 1 }),
+  /difference/,
+);
+await call("closeDay", close);
+await assert.rejects(call("closeDay", close), /Already closed/);
+await call("refund", {
+  original: posted[0].id,
+  amount: 1,
+  reason: "Refund test",
+});
+await assert.rejects(call("closeDay", close), /changed/);
+const recount = await countInput();
+assert.equal(recount.Square, close.Square - 1);
+await call("closeDay", {
+  ...recount,
+  Cash: close.Cash + 1,
+  reason: "Recount variance",
+});
+assert.equal((await read()).closes.length, 2);
 await db.exec("update employees set role='disabled' where id=auth.uid()");
 await assert.rejects(history(before.id), /Employee access required/);
 await assert.rejects(

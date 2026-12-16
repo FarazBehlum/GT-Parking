@@ -1811,3 +1811,115 @@ button.periodRow {
   background: #f0eafa;
   color: #503480;
 }
+
+.cashTabs,
+.folioSummary {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.cashTabs button[aria-pressed="true"] {
+  background: #153543;
+  color: white;
+}
+.folioSummary {
+  background: #f0f5f6;
+  border-left: 3px solid #127766;
+  padding: 14px 16px;
+  margin: 12px 0;
+  justify-content: space-between;
+  font-variant-numeric: tabular-nums;
+}
+.folioSummary p {
+  margin: 0;
+}
+.folioSummary b {
+  color: #123547;
+}
+.extraDays {
+  display: block;
+  padding: 12px;
+  background: #fff4d9;
+  color: #69430a;
+  margin: 12px 0;
+}
+.countDay {
+  max-width: 760px;
+  margin-bottom: 22px;
+}
+.countLine {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  align-items: center;
+  gap: 16px;
+  border-bottom: 1px solid #dae2e6;
+  padding: 12px 0;
+  font-variant-numeric: tabular-nums;
+}
+.countLine output {
+  text-align: right;
+}
+.countDay label,
+.countLine input {
+  min-width: 0;
+  width: 100%;
+}
+.countDay > label {
+  margin: 14px 0;
+}
+.statement a,
+section details summary {
+  display: inline-block;
+  padding: 13px 6px;
+  cursor: pointer;
+  color: #155581;
+  min-height: 44px;
+}
+.statement .row button {
+  text-align: left;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 650px) {
+  .countLine {
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+  .countLine output {
+    grid-column: 1/-1;
+  }
+  .cashTabs button {
+    padding-inline: 7px;
+    font-size: 14px;
+  }
+  section:has(.statement) select {
+    max-width: 65vw;
+  }
+}
+@media print {
+  body:has(.statement) *:not(:has(.statement), .statement, .statement *) {
+    display: none !important;
+  }
+  body:has(.statement),
+  body:has(.statement) *:has(.statement) {
+    display: block !important;
+    position: static !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    width: auto !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+  .statement a {
+    display: none;
+  }
+  .statement .row {
+    break-inside: avoid;
+  }
+  .statement button {
+    border: 0;
+    padding: 0;
+  }
+}

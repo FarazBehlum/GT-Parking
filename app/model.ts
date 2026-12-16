@@ -67,6 +67,7 @@ export type Person = {
   notes: string;
 };
 export type Payment = {
+  is_advance?: boolean;
   billing_month?: number;
   id: number;
   rental: number;
@@ -117,6 +118,16 @@ export type Data = {
   contacts: (Person & { customer: number; authorized: boolean })[];
   rentals: Rental[];
   payments: Payment[];
+  closes?: {
+    id: number;
+    business_day: string;
+    employee: string;
+    created: string;
+    last_receipt: number;
+    expected: Record<string, number>;
+    counted: Record<string, number>;
+    explanation: string | null;
+  }[];
   expenses: {
     id: number;
     day: string;
@@ -165,7 +176,9 @@ export const labels = [
 export function ledger(d: Data) {
   const paid = (r: Rental) => sum(d.payments.filter((p) => p.rental === r.id));
   const balance = (r: Rental) =>
-    r.state === "cancelled" ? 0 : Math.round((r.price - paid(r)) * 100) / 100;
+    r.state === "cancelled" || r.price == null
+      ? 0
+      : Math.round((r.price - paid(r)) * 100) / 100;
   const customer = (id: number) => d.customers.find((c) => c.id === id)!;
   const vehicle = (id: number) => d.vehicles.find((v) => v.id === id);
   const live = d.rentals.filter((r) =>
