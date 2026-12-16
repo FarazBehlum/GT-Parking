@@ -70,6 +70,8 @@ import { Availability } from "./availability";
 import { ChangeLog } from "./history";
 import { ReservationNames, ReservationFields, ProfileFields } from "./editors";
 import { Reports, type ReportSource } from "./reports";
+import { ClipboardCheck } from "lucide-react";
+import { MigrationCenter } from "./migration";
 import { Team } from "./team";
 import { Performance } from "./performance-view";
 import { Inspections } from "./inspections";
@@ -489,6 +491,7 @@ const pages = [
   "Maintenance",
   "Reports",
   "Team",
+  "Migration Center",
 ];
 const icons = [
   Map,
@@ -506,6 +509,7 @@ const icons = [
   Wrench,
   ChartNoAxesCombined,
   UsersRound,
+  ClipboardCheck,
 ];
 
 function FrontDesk({
@@ -1199,11 +1203,11 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
         )}
       </header>
       <nav>
-        {[0, 7, 9, 8, 11, 12, 10, 1, 13, 2, 3, 4, 5, 14, 6].map((i) => {
+        {[0, 7, 9, 8, 11, 12, 10, 1, 13, 2, 3, 4, 5, 14, 15, 6].map((i) => {
           const name = pages[i];
           const Icon = icons[i];
           return (
-            (i !== 6 || admin) &&
+            ((i !== 6 && i !== 15) || admin) &&
             (i !== 14 || supervisor) && (
               <button
                 key={name}
@@ -1234,6 +1238,7 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
             page !== 11 &&
             page !== 12 &&
             page !== 13 &&
+            page !== 15 &&
             page !== 14 && (
               <div className="search">
                 <Search size={18} />
@@ -1247,7 +1252,10 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
               </div>
             )}
         </div>
-        {confirmationResults ? (
+        {admin && (
+          <MigrationCenter key={d.me} actor={me.name} visible={page === 15} />
+        )}
+        {page === 15 ? null : confirmationResults ? (
           <section aria-label="Confirmation lookup">
             <h2>Reservation lookup</h2>
             {confirmationResults.length ? (
@@ -1401,7 +1409,10 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
             {page === 6 && (
               <section>
                 <h2>Employee access</h2>
-                <button onClick={() => P(14)}>Manage team</button>
+                <button onClick={() => P(14)}>Manage team</button>{" "}
+                {admin && (
+                  <button onClick={() => P(15)}>Migration Center</button>
+                )}
               </section>
             )}
             {page === 5 && dates}

@@ -183,3 +183,7 @@ Extends [D-036](#d-036--monthly-discounts). Every approved employee may apply an
 ## D-038 · Elapsed daily parking
 
 Updates [D-026](#d-026--advances-and-extra-days). Keep date-only quotes and count elapsed time from actual check-in at [daily checkout](../README.md#daily-checkout). Charge each started 24-hour period beyond the days already billed at the agreed daily rate. Staff confirm the additional amount without changing the planned departure. A shorter stay does not automatically reduce the agreed charge.
+
+## D-039 · Local occupancy review
+
+The owner chose local handling of real occupancy data and fictional testing. The [physical occupancy review](import.md#physical-occupancy) follows [D-033](#d-033--stay-identity-during-migration) for exact stay IDs. Review disagreements explicitly and preserve prior observations. Neither approval nor a hold writes to live inventory. Future hosted transfers require separate authorization.

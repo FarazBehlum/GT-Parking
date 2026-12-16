@@ -9,6 +9,18 @@ Run **python tools/reconcile.py "export directory" "new private review directory
 - Reconcile positive receipts by method against the original records. Card maps to Square. Investigate duplicate candidates, missing staff, missing methods and mismatched spaces. Totals before review include unresolved candidates.
 - Compare occupied spaces with the stay register. Preserve historical blanks, check previously checked-in reservations for duplicates and confirm monthly anniversaries manually.
 
+## Physical occupancy
+
+Use the [Migration Center](../README.md#migration-center) on a trusted device. The first release reviews one local Parking Spots CSV at a time. The original row 6 headers, unique spaces 1 through 130 and Available or Occupied statuses are required. The tool compares the space list with register entries by exact stay ID. It keeps relevant parking fields and flags in memory. It never sends the review to Supabase.
+
+1. Confirm the export is current. Start with **Listed occupied**, then check the remaining spaces for unexpected vehicles. Use **Source issues** for missing, ambiguous or inconsistent records.
+2. Select a space, observation method and actual status. Record a plate if visible. **Temporarily away** preserves an occupied assignment. An empty observation on an occupied space requires investigation.
+3. Approve a matching check. Explain any discrepancy before approving a resolved observation. Use **Place on hold** with notes for uncertain or blocked spaces. A hold here does not block inventory.
+4. Recheck held spaces. Each recorded observation appends the administrator's displayed name, device timestamp, method, notes and decision. Counts use the latest check per space. Review all holds separately even after reaching 130 checks.
+5. Download the private JSON after recording changes. Verify the file and reopen it on the next session. Use one working copy. Files are unencrypted, editable and not synchronized. Names and device times in a local file are review aids, not verified audit evidence. Unsubmitted form edits are not saved.
+
+Only use fictional records in the demo. The demo simulates an administrator and is not an authenticated workspace. Never commit exports or review files. Approval means the observation was reviewed. Customer identity, payment allocation and final import require separate verification.
+
 ## Agreements and dates
 
 Run **python tools/agreements.py "export directory" "existing private review directory"** with the original manifest. It verifies the eight export hashes and creates agreements.json once. It lists individual source cells, including repeated evidence from different views. Counts of observations are not counts of stays.

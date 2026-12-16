@@ -87,4 +87,6 @@
 
 - R-056. Recheck elapsed 24-hour periods at checkout. Require confirmation of additional daily charges, reject stale approvals, preserve discounts and record changes without collecting a payment automatically.
 
+- R-057. Restrict the [Migration Center](../README.md#migration-center) to admins. Review all 130 physical spaces with optional plates, temporary absence, discrepancy notes, progress and resumable local files. Keep review decisions separate from operational records.
+
 [Setup](../README.md)

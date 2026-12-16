@@ -81,6 +81,12 @@ Open **Inspections** and start or resume the shared round. Choose **Lot walk** o
 
 Inspections never move a booking, change a charge, check out a truck or release a space. Use the regular stay workflow for corrections. Use fictional photos in the demo. Agree on photo access and retention before using real images.
 
+## Migration Center
+
+Admins can open **Migration Center** from the sidebar or Settings. Select **Try fictional data** to practice. For [physical occupancy review](docs/import.md#physical-occupancy), open a Parking Spots CSV or resume a saved JSON file. Compare all 130 spaces with a lot walk, cameras or both.
+
+The review runs in browser memory. Select **Save review file** to keep recorded checks before refreshing, signing out or changing devices. The downloaded file contains private details. Store it securely outside this repository. Reviewing a space never changes availability or creates a stay.
+
 ## Apply Discount
 
 Open a priced stay with an outstanding balance. Under **Reservation folio**, select **Apply Discount**. Choose the invoice for a monthly stay, enter the dollar amount and reason, review the new invoice balance and select **Confirm discount**. All approved employees can do this. For an error, expand **Discounts**, choose **Reverse discount** on the original entry and give a reason. Reversal restores the full discount to that invoice. To correct a partial amount, reverse and apply a new discount.

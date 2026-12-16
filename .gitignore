@@ -11,3 +11,7 @@ next-env.d.ts
 *.csv
 *.xlsx
 supabase/.temp/
+
+# Private occupancy reviews
+GT-occupancy-*.json
+GT-fictional-occupancy-*.json

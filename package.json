@@ -15,12 +15,14 @@
     "date-fns-tz": "^3",
     "lucide-react": "latest",
     "next": "^16",
+    "papaparse": "^5.5.3",
     "pdf-lib": "1.17.1",
     "react": "^19",
     "react-dom": "^19"
   },
   "devDependencies": {
     "@types/node": "^24",
+    "@types/papaparse": "^5.5.3",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "playwright": "latest",
