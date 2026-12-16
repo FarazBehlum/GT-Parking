@@ -811,6 +811,7 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
     c = customer(cid);
   const staff = (id: string) => d.employees.find((e) => e.id === id)?.name;
   function open(action: string) {
+    if (action === "checkout") void reload();
     setInvoiceMonth(undefined);
     if (action === "noShow" || action === "endLease")
       setNoShowRevision(r?.revision || "");
@@ -944,6 +945,7 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
           "checkout",
           "endLease",
           "renew",
+          "checkout",
           "noShow",
           "cancel",
           "reschedule",
@@ -1886,7 +1888,7 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
                   </b>
                 </div>
                 <DiscountPanel key={r.id} r={r} d={d} reload={reload} />
-                <ExtraDays r={r} edit={() => open("reschedule")} />
+                <ExtraDays r={r} />
                 {contract(r) && r.state !== "cancelled" ? (
                   <ContractSummary
                     d={d}
@@ -2130,11 +2132,19 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
                   </label>
                 )}
                 {op === "checkout" && r && (
-                  <p>
-                    <ExtraDays r={r} edit={() => open("reschedule")} />
-                    Space {space} will reopen. The unpaid balance of{" "}
-                    {money(balance(r))} stays on the record.
-                  </p>
+                  <div>
+                    <ExtraDays r={r} checkout />
+                    <p>
+                      Space {space} will reopen. Balance after checkout{" "}
+                      <strong>
+                        {money(
+                          balance(r) +
+                            (r.extra_days || 0) * (r.daily_rate || 0),
+                        )}
+                      </strong>
+                      .
+                    </p>
+                  </div>
                 )}
                 {[
                   "block",

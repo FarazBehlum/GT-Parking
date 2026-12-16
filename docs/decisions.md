@@ -179,3 +179,7 @@ Clarifies [D-035](#d-035--private-corrections). Use one agreed amount per monthl
 ## D-037 · Employee discount permissions
 
 Extends [D-036](#d-036--monthly-discounts). Every approved employee may apply and reverse invoice discounts with a reason. Keep both entries. Limit each discount to the unpaid invoice amount. Keep payment corrections and refunds subject to [D-031](#d-031--employee-permissions). Never record a discount as money received.
+
+## D-038 · Elapsed daily parking
+
+Updates [D-026](#d-026--advances-and-extra-days). Keep date-only quotes and count elapsed time from actual check-in at [daily checkout](../README.md#daily-checkout). Charge each started 24-hour period beyond the days already billed at the agreed daily rate. Staff confirm the additional amount without changing the planned departure. A shorter stay does not automatically reduce the agreed charge.

@@ -21,6 +21,7 @@ for (const f of [
   "supabase/migrations/20261216030429_team_permissions.sql",
   "supabase/migrations/20261216140156_private_implementations.sql",
   "supabase/migrations/20261216153000_folio_discounts.sql",
+  "supabase/migrations/20261216160000_daily_overstay.sql",
 ])
   await db.exec(readFileSync(f, "utf8"));
 const call = async (op, p = {}) =>
@@ -233,7 +234,23 @@ const walk = await call("walk", {
   ratePlan: "credit",
 });
 assert.equal((await saved(walk.rental)).billed_days, 1);
-await call("checkout", { rental: walk.rental });
+{
+ const id=walk.rental;
+ const elapsed=async (seconds)=> (await db.query("select gt_internal.extra_days(r,checked_in+($2::int * interval '1 second')) as days from rentals r where id=$1",[id,seconds])).rows[0].days;
+ assert.deepEqual(await Promise.all([86399,86400,86401,172800,172801].map(elapsed)),[0,0,1,1,2]);
+ await db.query("update rentals set checked_in=now()-interval '25 hours' where id=$1",[id]);
+ const current=await saved(id);
+ assert.equal(current.extra_days,1);
+ await assert.rejects(call("checkout",{rental:id}),/extra days/);
+ await assert.rejects(call("checkout",{rental:id,confirmExtraDays:2,revision:current.revision}),/extra days/);
+ await assert.rejects(call("checkout",{rental:id,confirmExtraDays:1,revision:"stale"}),/extra days/);
+ assert.equal((await saved(id)).state,"active");
+ await call("checkout",{rental:id,confirmExtraDays:1,revision:current.revision});
+ assert.equal((await saved(id)).price,62);
+ assert.equal((await saved(id)).billed_days,2);
+ assert.equal((await saved(id)).extra_days,0);
+ await assert.rejects(call("checkout",{rental:id}),/Invalid action/);
+}
 await call("reserve", {
   ...dates,
   space: 124,

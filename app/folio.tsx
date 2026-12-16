@@ -5,8 +5,6 @@ import {
   type Payment,
   day,
   calendarDate,
-  calendarDays,
-  outDate,
   money,
   ledger,
   bookingNames,
@@ -21,33 +19,61 @@ import {
   call,
 } from "./model";
 
-export function ExtraDays({ r, edit }: { r: Rental; edit: () => void }) {
-  const today = day(new Date());
+export function ExtraDays({
+  r,
+  checkout = false,
+}: {
+  r: Rental;
+  checkout?: boolean;
+}) {
   if (
     r.state !== "active" ||
     !r.daily_rate ||
-    !outDate(r) ||
-    outDate(r) >= today
+    !r.checked_in ||
+    !r.billed_days ||
+    r.lease_type ||
+    r.rate_plan === "monthly"
   )
     return null;
-  const total =
-    calendarDays(day(r.rate_start || r.checked_in || r.arrival), today) *
-    r.daily_rate;
-  const extra = total - r.price;
-  if (extra <= 0) return null;
+  const days = r.extra_days || 0;
+  const cutoff = time(
+    new Date(Date.parse(r.checked_in) + 86400000 * r.billed_days).toISOString(),
+  );
+  const extra = days * r.daily_rate;
+  if (!days)
+    return (
+      <small>
+        Current rate covers parking through {cutoff} ET. Each additional 24-hour
+        period costs {money(r.daily_rate)} once started.
+      </small>
+    );
   return (
-    <span className="extraDays">
+    <div className="extraDays" role="status">
       <strong>
-        Through today · {extra / r.daily_rate} extra{" "}
-        {extra === r.daily_rate ? "day" : "days"} · +{money(extra)}
+        {days} extra {days === 1 ? "day" : "days"} × {money(r.daily_rate)} · +
+        {money(extra)}
       </strong>
       <small>
-        Estimate only. Save revised dates to apply the charge before checkout.
+        Checked in {time(r.checked_in)} ET. The {r.billed_days}-day window ended{" "}
+        {cutoff} ET.
       </small>
-      <button type="button" onClick={edit}>
-        Review extra days
-      </button>
-    </span>
+      {checkout ? (
+        <>
+          <input type="hidden" name="revision" value={r.revision} />
+          <label key={r.revision + ":" + days}>
+            <input
+              type="checkbox"
+              required
+              name="confirmExtraDays"
+              value={days}
+            />{" "}
+            Add {money(extra)} at checkout
+          </label>
+        </>
+      ) : (
+        <small>Review and confirm the additional charge at checkout.</small>
+      )}
+    </div>
   );
 }
 

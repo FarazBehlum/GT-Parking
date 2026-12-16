@@ -85,4 +85,6 @@
 
 - R-055. Support [invoice discounts](../README.md#apply-discount) and full reversals for all approved employees. Preserve the original charge, monthly rate, receipt totals and audit trail. Reduce outstanding amounts and reported charges only for the selected invoice.
 
+- R-056. Recheck elapsed 24-hour periods at checkout. Require confirmation of additional daily charges, reject stale approvals, preserve discounts and record changes without collecting a payment automatically.
+
 [Setup](../README.md)

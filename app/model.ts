@@ -75,6 +75,7 @@ export type Rental = {
   rate_plan?: "standard" | "credit" | "monthly";
   daily_rate?: number;
   billed_days?: number;
+  extra_days?: number;
   rate_start?: string;
   terms: string;
   notes: string;

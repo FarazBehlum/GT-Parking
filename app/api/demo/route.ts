@@ -135,6 +135,20 @@ async function withDiscounts(pending: Promise<PGlite>) {
         "utf8",
       ),
     );
+  if (
+    !(
+      await db.query(
+        "select 1 where to_regprocedure('gt_internal.extra_days(public.rentals,timestamptz)') is not null",
+      )
+    ).rows.length
+  )
+    await db.exec(
+      readFileSync(
+        process.cwd() +
+          "/supabase/migrations/20261216160000_daily_overstay.sql",
+        "utf8",
+      ),
+    );
   return db;
 }
 let ready: Promise<PGlite> | undefined;
