@@ -14,6 +14,7 @@ import {
   type Bay,
 } from "./occupancy";
 
+import { LinkReview } from "./link-review";
 export function MigrationCenter({
   actor,
   visible,
@@ -21,6 +22,36 @@ export function MigrationCenter({
   actor: string;
   visible: boolean;
 }) {
+  const [tab, select] = useState(0);
+  return (
+    <>
+      {visible && (
+        <div className="linkTabs" role="group" aria-label="Migration workflow">
+          {[
+            "Physical occupancy",
+            "Customers & duplicates",
+            "Payment matching",
+          ].map((name, i) => (
+            <button
+              key={name}
+              aria-pressed={i === tab}
+              onClick={() => select(i)}
+            >
+              {name}
+            </button>
+          ))}
+        </div>
+      )}
+      <Occupancy actor={actor} visible={visible && tab === 0} />
+      <LinkReview
+        actor={actor}
+        visible={visible && tab !== 0}
+        payments={tab === 2}
+      />
+    </>
+  );
+}
+function Occupancy({ actor, visible }: { actor: string; visible: boolean }) {
   const [packet, set] = useState<Packet>();
   const [dirty, mark] = useState(false);
   const [error, fail] = useState("");

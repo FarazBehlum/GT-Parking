@@ -89,4 +89,7 @@
 
 - R-057. Restrict the [Migration Center](../README.md#migration-center) to admins. Review all 130 physical spaces with optional plates, temporary absence, discrepancy notes, progress and resumable local files. Keep review decisions separate from operational records.
 
+- R-058. Suggest duplicate identities without automatic merges. Admins verify and explain each customer link while preserving separate reservations.
+- R-059. Match positive historical receipts to verified stays or reservations. Require reasons for manual matches, holds and duplicate exclusions. Count each matched row once and preserve prior decisions in the [private review](import.md#customers-and-historical-payments).
+
 [Setup](../README.md)

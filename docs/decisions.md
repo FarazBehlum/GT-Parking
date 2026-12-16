@@ -187,3 +187,7 @@ Updates [D-026](#d-026--advances-and-extra-days). Keep date-only quotes and coun
 ## D-039 · Local occupancy review
 
 The owner chose local handling of real occupancy data and fictional testing. The [physical occupancy review](import.md#physical-occupancy) follows [D-033](#d-033--stay-identity-during-migration) for exact stay IDs. Review disagreements explicitly and preserve prior observations. Neither approval nor a hold writes to live inventory. Future hosted transfers require separate authorization.
+
+## D-040 · Identity and receipt matching
+
+Extends [D-039](#d-039--local-occupancy-review) with a separate local review shared by the customer and payment tabs. The owner chose suggestions with admin confirmation for each identity link. Admins can link a receipt without a matching ID to a verified stay or reservation with a reason. Retain original identifiers, respect [D-033](#d-033--stay-identity-during-migration) and keep customer decisions separate from money allocation. No automatic posting or merging.

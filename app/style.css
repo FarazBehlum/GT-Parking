@@ -2623,3 +2623,20 @@ section details summary {
 .mcDetail details p{padding:10px 0;border-top:1px solid var(--line)}
 @media(max-width:1100px){.mcGrid{grid-template-columns:minmax(0,1fr)}.mcRows{max-height:33vh}}
 @media(max-width:600px){.migration section{padding:14px}.mcTools{grid-template-columns:minmax(0,1fr)}.migration .mcRow{grid-template-columns:37px minmax(0,1fr) auto;gap:6px}.mcRow svg{display:none}.mcActions button{flex:1;justify-content:center}.mcTop .mcActions{width:100%}.mcDetail h3{scroll-margin-top:145px}}
+
+.linkTabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px}
+.linkTabs button{min-height:44px}
+.linkTabs button[aria-pressed=true]{background:#193541;color:white;border-color:#193541}
+.mcLinks .mcRow{grid-template-columns:minmax(0,1fr) auto 18px}
+.mcLinks .mcRow b{display:block;margin:4px 0}
+.mcLinks .mcRow [data-status=Held],.mcLinks .mcRow [data-status=Duplicate]{color:#873e05}
+.mcLinks .mcRow [data-status=Linked],.mcLinks .mcRow [data-status=Primary],.mcLinks .mcRow [data-status=Matched]{color:#096758}
+.mcLinks .mcDetail>*{min-width:0}
+.mcLinks .linkHint{display:block;width:100%;text-align:left;height:auto;white-space:normal;margin-top:8px;overflow-wrap:anywhere}
+.mcLinks .linkHint[aria-pressed=true]{border-color:#087361;background:#e7f4f2}
+.mcLinks .linkConfirm{display:flex;align-items:center;gap:10px;cursor:pointer}
+.mcLinks .linkConfirm input[type=checkbox]{flex:0 0 20px;width:20px;height:20px;accent-color:#086459}
+.mcLinks .mcSource b,.mcLinks .mcSource small{display:block}
+.mcLinks .mcSource b{margin:4px 0}
+.mcLinks .mcIssue{padding:10px 12px}
+@media(max-width:600px){.mcLinks .mcRow{grid-template-columns:minmax(0,1fr) auto}.linkTabs button{flex:1 1 auto}}

@@ -2,6 +2,8 @@
 
 ## 2026-12-16
 
+- Added local [customer and payment reconciliation](docs/import.md#customers-and-historical-payments) with evidence for duplicate candidates, admin-confirmed links, manual payment matching and resumable decision history.
+
 - Added the admin [Migration Center](README.md#migration-center) with a fictional walkthrough, local CSV checks, occupancy discrepancies and resumable JSON reviews.
 
 - Added [24-hour checkout pricing](README.md#daily-checkout) with server-side confirmation and a mobile preview. Verified exact boundaries and a rolled-back checkout on staging.

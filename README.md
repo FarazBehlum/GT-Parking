@@ -85,6 +85,8 @@ Inspections never move a booking, change a charge, check out a truck or release 
 
 Admins can open **Migration Center** from the sidebar or Settings. Select **Try fictional data** to practice. For [physical occupancy review](docs/import.md#physical-occupancy), open a Parking Spots CSV or resume a saved JSON file. Compare all 130 spaces with a lot walk, cameras or both.
 
+Open **Customers & duplicates** or **Payment matching** to start a [customer and receipt review](docs/import.md#customers-and-historical-payments). Select the supported CSVs together. Choose a primary record, verify each customer link and match individual receipts to a stay or reservation. Save both tabs in one private JSON file. Physical occupancy uses a separate review file.
+
 The review runs in browser memory. Select **Save review file** to keep recorded checks before refreshing, signing out or changing devices. The downloaded file contains private details. Store it securely outside this repository. Reviewing a space never changes availability or creates a stay.
 
 ## Apply Discount

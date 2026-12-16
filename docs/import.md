@@ -21,6 +21,25 @@ Use the [Migration Center](../README.md#migration-center) on a trusted device. T
 
 Only use fictional records in the demo. The demo simulates an administrator and is not an authenticated workspace. Never commit exports or review files. Approval means the observation was reviewed. Customer identity, payment allocation and final import require separate verification.
 
+## Customers and historical payments
+
+Use the admin [Migration Center](../README.md#migration-center). Select the original Customers, Parking Spots, Reservations, Monthly Customers and Payments CSVs together. Each sheet must have its original headers on row 6. You can use a subset, but missing files limit comparisons. Use one export set per review. For a walkthrough, choose **Try fictional data**.
+
+### Customer review
+
+1. Choose **Customers & duplicates**. Select the most complete identity and mark it **Keep as primary**. A source row can be a primary even when the Customers sheet is empty.
+2. Review other rows against the primary. Phone, email, company, name, plate and ID similarities are clues. A company can have multiple drivers, and a vehicle can change owners. Check the evidence and supply a reason before confirming each link.
+3. Keep separate identities as distinct primaries. Place uncertain rows on hold with notes. Review dependent links before changing a primary. Identity decisions never collapse two stays or move payments.
+
+### Payment review
+
+1. In **Payment matching**, check the original date, employee, tender, customer, space and amount. The review uses Total Paid only. Card means Square. Blank, nonpositive or malformed amounts cannot be matched as receipts. Prior payments, running totals, monthly rates and reservation notes are not new payments.
+2. Match the exact stay ID as text, including leading zeros. If no register ID matches, check reservation IDs. Snapshot evidence can help investigate a move but cannot receive a payment. Select a verified destination and explain manual matches and warnings. An invoice exceeding its quoted charge needs a reason. Verify any processor references privately.
+3. For repeated entries, first match the retained payment. Select that matched receipt on the other same-amount row, verify and explain before **Exclude duplicate**. If both payments were legitimate, document the evidence for separate matches. Hold unresolved items.
+4. Review the matched total separately from opening balances. Only the latest decision per payment counts. The matched total is not a collection or permission to repost previously recorded money.
+
+Download the combined private review before leaving and reopen its JSON to resume. Decisions include the displayed reviewer, local device time and history. Only recorded actions are saved. Files are unencrypted and editable. Keep them outside source control. This workflow neither writes to Supabase nor changes the original CSVs.
+
 ## Agreements and dates
 
 Run **python tools/agreements.py "export directory" "existing private review directory"** with the original manifest. It verifies the eight export hashes and creates agreements.json once. It lists individual source cells, including repeated evidence from different views. Counts of observations are not counts of stays.
