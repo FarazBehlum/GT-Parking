@@ -18,6 +18,12 @@ Run **python tools/agreements.py "export directory" "existing private review dir
 - Compare the current period charge and payment separately from the next rate and renewal date. A space match may help investigate dates. It cannot replace an exact ID match. Confirm non-anniversary renewals manually and keep legacy autopay inactive.
 - Keep payment notes separate from verified receipts. A corrected date must not silently change price, balance, spot, availability or confirmation.
 
+### Applying approved dates
+
+Run **python tools/date_copy.py "export directory" "private review directory" "new private copy directory" F23 AH42** with the example cell references replaced by the exact approved cells in agreements.json. The supported columns distinguish reservation departures (F), register departures (AH), snapshot departures (I) and monthly due dates (E). Use only reviewed January year changes. The utility rejects changed inputs, unknown or repeated cells and existing output directories.
+
+The new directory contains eight exports and a manifest tracing the approved edits to the original fingerprints. Only use a complete copy with a manifest. Compare every cell with the originals, then run a fresh review in a different directory. Keep unresolved dates, unpriced stays and conditional balances on hold. The copy does not update derived dashboard totals or post transactions.
+
 ## Opening balances
 
 Run **python tools/balances.py "export directory" "existing private review directory"** to generate balances.md once. The tool rebuilds the manifest and stops if the exports changed. Review the register, occupied snapshot and dashboard independently. Never sum across views. Keep unpriced stays unknown, separate credits from debts and avoid posting historical payments twice.

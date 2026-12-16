@@ -167,3 +167,7 @@ Clarifies [D-032](#d-032--staging-and-migration-review). Match a stay by its uni
 ## D-034 · Historical agreements
 
 Extend [D-033](#d-033--stay-identity-during-migration) by keeping each source observation separate during [agreement review](import.md#agreements-and-dates). A daily quote can corroborate a proposed departure year. It does not authorize billing. Resolve conflicting monthly rates, dates and identity links before scheduling renewals.
+
+## D-035 · Private corrections
+
+Follow [D-034](#d-034--historical-agreements) using an explicit list of approved date cells. Preserve unresolved departure conflicts independently from agreed balances. A difference between a monthly rate and an earlier payment is due only if that rate applies to the paid period.

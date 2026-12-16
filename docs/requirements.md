@@ -79,4 +79,6 @@
 
 - R-052. Preserve original dates and distinguish proposed corrections from confirmed dates. Keep missing prices separate from zero balances and proposed renewal rates separate from paid terms.
 
+- R-053. Apply approved historical date corrections only to a new private export copy. Trace each change to its source cell and verify unrelated values remain unchanged.
+
 [Setup](../README.md)

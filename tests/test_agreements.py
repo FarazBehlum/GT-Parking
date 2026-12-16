@@ -1,12 +1,24 @@
 import sys
+import csv
+import io
 import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 from agreements import inspect, parse, rollover
+from date_copy import correct
 
 
 class AgreementTest(unittest.TestCase):
+    def test_copy(self):
+        raw = b'1,"two, three",,,,"01/02/2025",007\r\n'
+        row = {"cell": "F1", "original": "01/02/2025", "proposed": "2026-01-02"}
+        output = correct(raw, [row])
+        self.assertEqual(next(csv.reader(io.StringIO(output.decode()))),
+                         ["1", "two, three", "", "", "", "01/02/2026", "007"])
+        with self.assertRaises(ValueError):
+            correct(output, [row])
+
     def test_rollover(self):
         self.assertEqual(rollover(parse("12/29/2024"), parse("01/03/2024")), parse("01/03/2025"))
         for end in (None, parse("01/03/2025"), parse("11/01/2024")):
