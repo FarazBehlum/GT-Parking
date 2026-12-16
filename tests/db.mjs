@@ -19,12 +19,20 @@ for (const f of [
   "supabase/migrations/20261216024528_maintenance_incidents.sql",
   "supabase/migrations/20261216025518_performance_snapshot.sql",
   "supabase/migrations/20261216030429_team_permissions.sql",
+  "supabase/migrations/20261216140156_private_implementations.sql",
 ])
   await db.exec(readFileSync(f, "utf8"));
 const call = async (op, p = {}) =>
   (await db.query("select parking($1,$2) as result", [op, JSON.stringify(p)]))
     .rows[0].result;
 const read = () => call("read");
+await db.exec("set role anon");
+await assert.rejects(read(),/permission denied/);
+await db.exec("set role authenticated");
+assert.equal((await read()).spaces.length,130);
+await assert.rejects(db.query("select * from employees"),/permission denied/);
+await db.exec("reset role");
+assert.equal((await db.query("select count(*)::int as n from pg_proc where pronamespace='public'::regnamespace and prosecdef")).rows[0].n,0);
 assert.deepEqual(
   (await read()).spaces.map((x) => x.id),
   Array.from({ length: 130 }, (_, i) => i + 1),

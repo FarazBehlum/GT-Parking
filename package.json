@@ -2,6 +2,7 @@
   "name": "gt-parking",
   "private": true,
   "scripts": {
+    "staging": "node tools/staging.mjs",
     "dev": "next dev --webpack",
     "build": "next build --webpack",
     "start": "next start",

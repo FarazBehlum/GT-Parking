@@ -20,13 +20,13 @@ The [calendar](../README.md#calendar), [reservation editor](../README.md#changin
 
 [Performance reports](../README.md#performance-reports) compare monthly and per-space charges and collections, utilization and current invoice aging.
 
-[Employee permissions](../README.md#employee-access-and-activity) and operational activity review are ready for a separate-account staging test.
+[Employee permissions](../README.md#employee-access-and-activity) and operational activity review passed separate-account staging sign-in checks.
 
 ## Other ideas for review
 
 | Area | Proposed changes |
 | --- | --- |
-| Payments | Define separate fee and credit policies, and decide who may finalize the daily count in production. |
+| Payments | Define fee and credit policies. All approved employees can finalize the daily close. |
 | Later integrations | Evaluate automated messages, Square collection, customer self-service and gate access separately from the initial release. |
 
 ## Open questions before live use
@@ -37,5 +37,5 @@ The [calendar](../README.md#calendar), [reservation editor](../README.md#changin
 
 - Do agreed prices include sales tax?
 - Which spaces are between the workshop and office?
-- Have independent staff, manager, admin and disabled accounts passed the hosted access checks?
-- Have separate staff accounts, concurrent bookings, backup restoration and [historical balance reconciliation](import.md) been tested in staging?
+- How will the team address the leaked-password protection warning before production?
+- Have concurrent bookings, backup restoration and [historical balance reconciliation](import.md) been tested in staging?

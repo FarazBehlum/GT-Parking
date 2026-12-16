@@ -1,5 +1,10 @@
 # Change log
 
+## 2026-12-16
+
+- Verified [hosted staging](README.md#hosted-staging) logins for staff, managers, admins and disabled employees. Disabled public signup and moved elevated implementations out of the public API schema.
+- Added a [private migration review](docs/import.md) with export fingerprints, candidate links and receipt reconciliation. No historical records were imported.
+
 ## 2026-12-15
 
 - Added [Team](README.md#employee-access-and-activity), manager permissions, access history and filtered employee activity. Apply the [team migration](supabase/migrations/20261216030429_team_permissions.sql) after performance reports.

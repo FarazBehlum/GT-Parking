@@ -72,4 +72,7 @@
 - R-047. Allow admins to grant, edit, disable and restore employee access with a recorded reason. Reject stale changes, uninvited IDs and self-edits.
 - R-048. Provide managers and admins with paginated activity by employee, category and date. Preserve access history for admins and keep access-change details out of routine front desk activity.
 
+- R-049. Disable public signup in staging. Test employee permissions using independent sessions, including an account with disabled access.
+- R-050. Keep migration review files private. Trace each candidate to the source export and row, hold uncertain matches and prevent running totals from becoming receipts.
+
 [Setup](../README.md)

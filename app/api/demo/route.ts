@@ -13,6 +13,12 @@ async function init() {
 const cache = globalThis as typeof globalThis & { lot?: Promise<PGlite> };
 async function withOfficeRows(database: Promise<PGlite>) {
   const db = await database;
+  // Hot reload can reuse an already migrated in-memory database.
+  if (
+    (await db.query("select 1 from pg_namespace where nspname='gt_internal'"))
+      .rows.length
+  )
+    return db;
   await db.exec(
     readFileSync(
       process.cwd() + "/supabase/migrations/20261215071844_stay_pricing.sql",
@@ -101,6 +107,13 @@ async function withOfficeRows(database: Promise<PGlite>) {
     readFileSync(
       process.cwd() +
         "/supabase/migrations/20261216030429_team_permissions.sql",
+      "utf8",
+    ),
+  );
+  await db.exec(
+    readFileSync(
+      process.cwd() +
+        "/supabase/migrations/20261216140156_private_implementations.sql",
       "utf8",
     ),
   );

@@ -153,3 +153,9 @@ Open invoices use current balances across all dates, independent of report dates
 The owner chose admin, manager and staff roles. All approved employees may finalize a shared daily close, view Reports and export CSVs. Admins and managers may record refunds and corrections with a reason, replacing the earlier admin-only rule. Only admins edit access and map positions. Disabled is an access state. Preserve historical records when disabling an account.
 
 The demo gives managers and admins a team activity view. Reserve access-change reasons for admins. Separate employee accounts preserve attribution. Access changes require a reason, a current account version and a different administrator from the affected user. See the [permissions table](../README.md#employee-access-and-activity).
+
+## D-032 · Staging and migration review
+
+Use a separate hosted staging project with invite-only access and a local web server. Keep elevated database functions in an unexposed schema behind caller-rights wrappers. Direct table access remains restricted. The [D-031 permissions](../README.md#employee-access-and-activity) passed hosted sign-in checks, including denial of app data to a disabled employee.
+
+Keep real exports and review files outside the repository. A matching stay identifier and space suggest a link for staff review. Never assign a historical space by inference or turn a prior balance into a new receipt. See [migration review](import.md).

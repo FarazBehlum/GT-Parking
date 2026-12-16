@@ -2,7 +2,7 @@
 
 GT Truck Parking is an internal web app for the team managing 130 truck parking spaces in Pompano Beach, Florida. Employees can use a phone or computer to find a space, check in a driver, record payments and close out the stay.
 
-**Current stage — local demo.** The demo uses fictional records. Shared employee access and the transfer of verified historical records still need testing in a hosted environment.
+**Current stage — hosted staging.** The [staging app](#hosted-staging) passed separate employee sign-in checks. The local demo uses fictional records. Historical records are still under [private review](docs/import.md).
 
 ## Monthly parking and leases
 
@@ -209,9 +209,17 @@ Use Node 24, npm and a fresh checkout. Run `npm ci` then `npm test`. Copy .env.e
 
 The demo bypasses sign-in only in development and uses an in-memory PGlite database seeded with fictional records. Restart to reset it. Keep it on loopback. Never enter live records in this mode.
 
+## Hosted staging
+
+Use Node 22.12+ and put the staging project's NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY in the ignored .env.staging.local file with NEXT_PUBLIC_DEMO=false. Run **npm run staging** and visit http://127.0.0.1:3002 on this computer. This uses the shared staging database and a separate build directory. Keep public signup off and gt_internal outside exposed schemas. Never put a service key here.
+
+The first staging admin is already provisioned. Skip bootstrap on existing projects. Compare migration names and SQL with hosted history before deploying updates because hosted version timestamps can differ. Do not replay migrations by timestamp alone.
+
+For a fresh access test, provision disposable accounts for STAFF, MANAGER, ADMIN and DISABLED. Set QA_<ROLE>_EMAIL and QA_<ROLE>_PASSWORD for each in the test process only. Run **node --env-file=.env.staging.local tests/staging.mjs** with the staging server running and Edge installed. Remove test identities and temporary credentials afterward. See [remaining checks](docs/roadmap.md#open-questions-before-live-use).
+
 ## Supabase setup
 
-1. Create an isolated Supabase project. Disable public signups. Apply [the initial migration](supabase/migrations/202612140001_lot.sql), [the office rows migration](supabase/migrations/20261214223631_office_rows.sql), [stay pricing](supabase/migrations/20261215071844_stay_pricing.sql), [date-only stays](supabase/migrations/20261215144951_date_only_stays.sql), [date editing](supabase/migrations/20261215151234_edit_stay_dates.sql), [reservation details and history](supabase/migrations/20261215154153_reservation_details.sql), [company accounts](supabase/migrations/20261215160133_customer_accounts.sql), [front desk](supabase/migrations/20261215210352_front_desk.sql), [monthly parking and leases](supabase/migrations/20261215211908_monthly_parking.sql), [reservation names](supabase/migrations/20261215214028_reservation_names.sql), [reservation folio](supabase/migrations/20261216021513_reservation_folio.sql), [lot inspections](supabase/migrations/20261216023706_lot_inspections.sql), [maintenance and incidents](supabase/migrations/20261216024528_maintenance_incidents.sql), [performance reports](supabase/migrations/20261216025518_performance_snapshot.sql) and [team permissions](supabase/migrations/20261216030429_team_permissions.sql) in order. Skip migrations already applied. Never run demo SQL there.
+1. Create an isolated Supabase project. Disable public signups. Apply [the initial migration](supabase/migrations/202612140001_lot.sql), [the office rows migration](supabase/migrations/20261214223631_office_rows.sql), [stay pricing](supabase/migrations/20261215071844_stay_pricing.sql), [date-only stays](supabase/migrations/20261215144951_date_only_stays.sql), [date editing](supabase/migrations/20261215151234_edit_stay_dates.sql), [reservation details and history](supabase/migrations/20261215154153_reservation_details.sql), [company accounts](supabase/migrations/20261215160133_customer_accounts.sql), [front desk](supabase/migrations/20261215210352_front_desk.sql), [monthly parking and leases](supabase/migrations/20261215211908_monthly_parking.sql), [reservation names](supabase/migrations/20261215214028_reservation_names.sql), [reservation folio](supabase/migrations/20261216021513_reservation_folio.sql), [lot inspections](supabase/migrations/20261216023706_lot_inspections.sql), [maintenance and incidents](supabase/migrations/20261216024528_maintenance_incidents.sql), [performance reports](supabase/migrations/20261216025518_performance_snapshot.sql), [team permissions](supabase/migrations/20261216030429_team_permissions.sql) and [private implementations](supabase/migrations/20261216140156_private_implementations.sql) in order. Skip migrations already applied. Never run demo SQL there.
 2. Create an employee in Supabase Auth. Substitute that user's UUID and name in the bootstrap statement below and run in the SQL editor.
 3. Set NEXT_PUBLIC_DEMO=false, NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY in .env.local or the deployment environment. Keep service keys out of the app. Run `npm run build` and `npm start`.
 4. Sign in as the administrator. Invite other users via Supabase Auth and grant access by UUID in [Team](#employee-access-and-activity). Verify staff cannot edit the layout, correct receipts or change employee roles. Test two concurrent booking attempts in staging before going live.
