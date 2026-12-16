@@ -16,6 +16,7 @@ export type Opening = {
   charge: number;
   paid: number;
   discount: number;
+  discountNote?: string;
   balance: number;
 };
 export type Finding = {
@@ -108,6 +109,13 @@ export function readOpening(data: unknown): Opening[] {
         charge,
         paid,
         discount,
+        discountNote: f.discount
+          ? [
+              f.discount.reason,
+              f.discount.recorded_by,
+              f.discount.recorded_at,
+            ].join(" · ")
+          : undefined,
         balance,
       };
     });
@@ -218,13 +226,40 @@ export function summarize(
       missing.push("Matching occupancy and customer export sets");
   }
   const finance: Finding[] = [];
+  const checksById = new Map<
+    string,
+    { finding: Finding; sources: Finding[]; matched: number }
+  >();
+  const totals = {
+    approved: { due: 0, credit: 0 },
+    unresolved: { due: 0, credit: 0 },
+  };
+  const byKey = new Map(
+    findings.filter((x) => x.tab === 1 || x.tab === 2).map((x) => [x.key, x]),
+  );
+  const approvedIdentity = (key: string) =>
+    byKey.get(key)?.status === "Approved";
   for (const f of opening || []) {
     const matches = stays.filter((s) => s.ref === f.id);
     const stay = matches[0],
       issues: string[] = [];
+    const sources = matches.map((s) => byKey.get(s.key)!);
+    const related = receipts.filter((r) => {
+      const decision = latest.get(r.key);
+      if (decision?.choice === "Matched")
+        return matches.some((s) => s.key === decision.target);
+      return r.ref === f.id && decision?.choice !== "Duplicate";
+    });
+    const receiptTotal = matches.reduce(
+      (sum, s) => sum + (matched.get(s.key) || 0),
+      0,
+    );
     if (matches.length !== 1)
       issues.push(matches.length ? "Ambiguous stay ID" : "Missing stay ID");
     else {
+      if (!receipts.length) issues.push("Payment records not loaded");
+      if (!approvedIdentity(stay.key))
+        issues.push("Stay identity needs approval");
       if (stay.row !== f.row || stay.space !== f.space)
         issues.push("Register row or space differs");
       const contract =
@@ -237,6 +272,11 @@ export function summarize(
                 x.ref === f.id &&
                 x.space === f.space,
             );
+      if (contract && contract !== stay) {
+        sources.push(byKey.get(contract.key)!);
+        if (!approvedIdentity(contract.key))
+          issues.push("Monthly identity needs approval");
+      }
       if (!contract?.amount || cents(contract.amount) !== f.charge)
         issues.push("Check agreed charge against source");
       if (!stay.paid || cents(stay.paid) !== f.paid)
@@ -244,14 +284,30 @@ export function summarize(
       if ((matched.get(stay.key) || 0) !== f.paid)
         issues.push("Matched receipts differ from reviewed payments");
     }
-    finance.push({
+    for (const r of related) {
+      const source = byKey.get(r.key)!;
+      sources.push({
+        ...source,
+        label: [r.key, r.method, (cents(r.amount) / 100).toFixed(2) + " USD"]
+          .filter(Boolean)
+          .join(" · "),
+      });
+    }
+    if (related.some((r) => latest.get(r.key)?.choice !== "Matched"))
+      issues.push("Payment with this stay ID needs review");
+    const finding: Finding = {
       tab: 3,
       key: "folio:" + f.id,
       label: "Space " + (f.space || "—") + " · " + f.id,
       status: issues.length ? "Flagged" : "Approved",
       detail:
         issues.join(" · ") || "Reviewed folio agrees with matched payments",
-    });
+    };
+    finance.push(finding);
+    checksById.set(f.id, { finding, sources, matched: receiptTotal });
+    const group = issues.length ? totals.unresolved : totals.approved;
+    group.due += Math.max(f.balance, 0);
+    group.credit += Math.max(-f.balance, 0);
   }
   for (const s of stays) {
     if (!s.ref || !opening?.some((f) => f.id === s.ref && f.row === s.row)) {
@@ -273,6 +329,8 @@ export function summarize(
   const pending = findings.filter((x) => x.status === "Pending");
   return {
     findings,
+    checksById,
+    totals,
     unresolved,
     pending,
     missing,

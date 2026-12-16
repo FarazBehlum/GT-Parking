@@ -203,3 +203,7 @@ Keep [Live](../README.md#parking-map) as the initial operational map. Date views
 ## D-043 · Compact map controls
 
 Replace the seven-day strip and day shortcuts from [D-042](#d-042--full-day-lot-views) with a single date picker and Live button beside Status to make more room for the map. Keep Live as the default and preserve the full-day calculation for selected dates.
+
+## D-044 · Opening folio checks
+
+Extend [D-041](#d-041--readiness-and-opening-balances) with separate approved and unresolved amounts. Keep reviewed debt visible while staff verify stay and monthly identities, payment records and outstanding receipt questions for that stay ID. Recompute classifications from the latest decisions without changing the reviewed balance. See the [review procedure](import.md#readiness-dashboard).

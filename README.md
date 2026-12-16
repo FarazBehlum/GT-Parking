@@ -91,7 +91,7 @@ The review runs in browser memory. Select **Save review file** to keep recorded 
 
 ### Migration readiness
 
-Under **Migration Center → Readiness**, choose **Try fictional data** or open the saved occupancy JSON, customer and payment JSON, and opening_folios.json from the same export set. The dashboard also reflects decisions recorded in the other tabs. Select a count to filter the queue and a row to inspect the evidence. [Readiness checks](docs/import.md#readiness-dashboard) explain what the totals cover.
+Under **Migration Center → Readiness**, choose **Try fictional data** or open the saved occupancy JSON, customer and payment JSON, and opening_folios.json from the same export set. The dashboard also reflects decisions recorded in the other tabs. Select a count to filter the queue. In **Reviewed opening balances**, select **Approved** or **Unresolved** to see the corresponding records. Open a folio from the queue or select its stay ID in the table to compare charges, discounts, recorded payments and matched receipts. [Readiness checks](docs/import.md#readiness-dashboard) explain what the totals cover.
 
 ## Apply Discount
 

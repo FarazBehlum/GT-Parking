@@ -96,4 +96,6 @@
 
 - R-061. Default to Live. Keep the [custom date and Live controls](decisions.md#d-043--compact-map-controls) beside Status. Support read-only [lot views](../README.md#parking-map) for any selected day, including today. Keep the map, filters, large-touch list, read-only details and daily counts consistent.
 
+- R-062. Split reviewed opening debt and credits by [folio approval](decisions.md#d-044--opening-folio-checks). Show discrepancies, discount documentation and links to supporting records. Keep unreviewed amounts out of totals.
+
 [Setup](../README.md)

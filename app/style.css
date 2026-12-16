@@ -2709,3 +2709,18 @@ section details summary {
 @media(min-width:801px){
 .timedLot aside{padding:15px;overflow:auto;min-height:0;contain:size}
 }
+
+.rdSplit {margin-top:16px;font-variant-numeric:tabular-nums}
+.readiness .rdSplit > * {display:grid;grid-template-columns:1.2fr 1fr 1fr;align-items:center;text-align:right;width:100%;gap:5px;font-size:14px;padding:6px;overflow-wrap:anywhere}
+.rdSplit > div {color:#506478;font-size:13px}
+.rdSplit > * > :first-child {text-align:left}
+.readiness .rdSplit button {border:0;border-top:1px solid #dae3ea;border-radius:0;min-height:44px;white-space:normal}
+.rdSplit button:first-of-type span {color:#096555}
+.rdSplit button:last-child span {color:#864609}
+.readiness .rdSplit button:hover {background:#edf4f6}
+.rdEvidence {width:min(510px,94vw);max-height:88dvh;overflow:auto;border:1px solid #ccdbe3;border-radius:10px;padding:18px;color:#183343;overflow-wrap:anywhere}
+.rdEvidence::backdrop {background:#102a3980}
+.rdEvidence dl > div {display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid #dae3ea}
+.rdEvidence dd {margin:0;font-weight:650;font-variant-numeric:tabular-nums}
+.rdEvidence .rdQueue {max-height:none}
+.rdEvidence .rdQueue small {display:block}

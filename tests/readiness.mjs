@@ -23,15 +23,13 @@ try {
     await dash.waitFor();
   };
   const upload = async (...files) =>
-    page
-      .getByLabel("Readiness files")
-      .setInputFiles(
-        files.map((obj, i) => ({
-          name: "file" + i + ".json",
-          mimeType: "application/json",
-          buffer: Buffer.from(JSON.stringify(obj)),
-        })),
-      );
+    page.getByLabel("Readiness files").setInputFiles(
+      files.map((obj, i) => ({
+        name: "file" + i + ".json",
+        mimeType: "application/json",
+        buffer: Buffer.from(JSON.stringify(obj)),
+      })),
+    );
   await page.goto("http://127.0.0.1:3001", { timeout: 90000 });
   await click("Migration Center");
   await open();
@@ -43,13 +41,25 @@ try {
   if (process.env.QA_SCREEN)
     await page.screenshot({ path: process.env.QA_SCREEN });
   const queue = dash.locator(".rdQueue button");
-  await queue.filter({ hasText: "Payment 8" }).click();
+  const split = dash.locator(".rdSplit button");
+  assert.match(await split.last().innerText(), /\$30\.00/);
+  await split.last().click();
+  await queue.filter({ hasText: "0007" }).first().press("Enter");
+  const detail = dash.getByRole("dialog");
+  await detail.getByText(/Payment with this stay ID/).waitFor();
+  await detail.getByRole("button", { name: /Payment 8/ }).click();
   await page.getByRole("heading", { name: "Payment 8", exact: true }).waitFor();
   await page.locator(".mcLinks .mcDetail select").selectOption("Payment 7");
   await page.getByRole("checkbox").check();
   await page.locator(".mcLinks textarea").fill("QA_ONLY_177");
   await click("Exclude duplicate");
   await open();
+  assert.match(await split.first().innerText(), /\$30\.00/);
+  await split.first().click();
+  assert.equal(await queue.count(), 1);
+  await queue.first().click();
+  await detail.getByText(/Reviewed folio agrees/).waitFor();
+  await page.keyboard.press("Escape");
   await dash.locator(".rdStats button").filter({ hasText: "Excluded" }).click();
   assert.equal(await queue.count(), 1);
   assert.match(await queue.first().innerText(), /Payment 8/);
@@ -115,6 +125,10 @@ try {
     .first()
     .waitFor();
   await dash.locator(".rdMoney").getByText("$10.00").waitFor();
+  await dash.getByRole("button", { name: "QA_ONLY_177", exact: true }).click();
+  await detail.getByText(/Discount .*Test/).waitFor();
+  assert.ok(await detail.evaluate((el) => el.scrollWidth <= el.clientWidth));
+  await detail.getByRole("button", { name: "Close" }).click();
   assert(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= innerWidth,
@@ -162,6 +176,11 @@ try {
     .filter({ hasText: "Missing stay ID" })
     .last()
     .waitFor();
+  await dash
+    .getByText(/Stay identity needs approval/)
+    .first()
+    .waitFor();
+  assert.match(await split.last().innerText(), /\$45\.00[\s\S]*\$10\.00/);
   assert.deepEqual(errors, []);
   assert.deepEqual(leaks, []);
   console.log(

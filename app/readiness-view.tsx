@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { ChevronRight, FileUp } from "lucide-react";
 import { money } from "./model";
 import { sample, resume, type Packet } from "./occupancy";
@@ -35,7 +35,18 @@ export function Readiness({
     (packet && review && packet.fictional !== review.fictional) ||
     (!!balances && !review && packet?.fictional);
   const isDemo = packet?.fictional || review?.fictional;
-  const report = summarize(packet, review, balances);
+  const report = useMemo(
+    () => summarize(packet, review, balances),
+    [packet, review, balances],
+  );
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [selected, select] = useState("");
+  const folio = balances?.find((f) => f.id === selected);
+  const evidence = report.checksById.get(selected);
+  function inspect(id: string) {
+    select(id);
+    dialog.current?.showModal();
+  }
   const { findings, unresolved, pending, missing } = report;
   const approved = findings.filter((x) => x.status === "Approved").length;
   const excluded = findings.filter((x) => x.status === "Excluded").length;
@@ -60,6 +71,7 @@ export function Readiness({
   const empty = !packet && !review && !balances;
   function reset() {
     fail("");
+    select("");
     choose("Discrepancies");
     scope(-1);
     search("");
@@ -203,9 +215,7 @@ export function Readiness({
     scope(i);
     search("");
     requestAnimationFrame(() =>
-      document
-        .getElementById("review-queue")
-        ?.scrollIntoView({ block: "start" }),
+      document.getElementById("review-queue")?.focus(),
     );
   }
   return (
@@ -356,12 +366,38 @@ export function Readiness({
               <strong>{usd(report.due)}</strong>
               <small>
                 {balances
-                  ? balances.length + " reviewed folios · Amount due"
+                  ? balances.length +
+                    (balances.length === 1
+                      ? " reviewed folio"
+                      : " reviewed folios") +
+                    " · Amount due"
                   : "Open the reviewed folio file to see amounts due."}
               </small>
-              <p>
-                Customer credits <b>{usd(report.credit)}</b>
-              </p>
+              {balances && (
+                <div className="rdSplit">
+                  <div>
+                    <span>Folio check</span>
+                    <span>Due</span>
+                    <span>Credit</span>
+                  </div>
+                  {(["approved", "unresolved"] as const).map((key) => {
+                    const value = report.totals[key];
+                    const ok = key === "approved";
+                    return (
+                      <button
+                        key={key}
+                        onClick={() =>
+                          focusRows(ok ? "Approved" : "Discrepancies", 3)
+                        }
+                      >
+                        <span>{ok ? "Approved" : "Unresolved"}</span>
+                        <b>{usd(value.due)}</b>
+                        <b>{usd(value.credit)}</b>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
               <p>
                 Matched receipts{" "}
                 <b>
@@ -373,13 +409,13 @@ export function Readiness({
                 </b>
               </p>
               <small>
-                Credits are separate. Matched receipts verify payments already
-                recorded and are never deducted twice.
+                Amounts due include unresolved folios. Credits stay separate.
+                Matched receipts are for comparison only.
               </small>
             </section>
           </div>
           {!empty && (
-            <section id="review-queue">
+            <section id="review-queue" tabIndex={-1} aria-label="Review queue">
               <div className="mcTop">
                 <h3>Review queue · {subset.length}</h3>
                 <div className="mcActions">
@@ -428,12 +464,15 @@ export function Readiness({
                       x.tab === 3 && x.key.startsWith("Stay ")
                         ? go(1, x.key)
                         : x.tab === 3
-                          ? ledger.current?.scrollIntoView({ block: "center" })
+                          ? inspect(x.key.slice("folio:".length))
                           : go(x.tab, x.key)
                     }
                   >
                     <span>
-                      <b>{x.label}</b>
+                      <b>
+                        {x.tab === 3 ? "Folio · " : ""}
+                        {x.label}
+                      </b>
                       <small>{x.detail}</small>
                     </span>
                     <span className={"rd" + x.status}>{x.status}</span>
@@ -443,6 +482,79 @@ export function Readiness({
               </div>
             </section>
           )}
+          <dialog
+            className="rdEvidence"
+            ref={dialog}
+            aria-labelledby="folio-title"
+            onClose={() => select("")}
+          >
+            <div className="mcTop">
+              <h3 id="folio-title">Opening folio · {selected}</h3>
+              <button onClick={() => dialog.current?.close()}>Close</button>
+            </div>
+            {folio && evidence && (
+              <>
+                <p>
+                  Space {folio.space || "—"} · Register row {folio.row}
+                </p>
+                <p
+                  className={
+                    evidence.finding.status === "Flagged" ? "rdMissing" : ""
+                  }
+                >
+                  <b>{evidence.finding.status}</b> · {evidence.finding.detail}
+                </p>
+                <dl>
+                  {[
+                    ["Agreed", usd(folio.charge)],
+                    ["Discount", usd(folio.discount)],
+                    ["Recorded paid", usd(folio.paid)],
+                    [
+                      folio.balance < 0 ? "Customer credit" : "Amount due",
+                      usd(Math.abs(folio.balance)),
+                    ],
+                    [
+                      "Matched receipts",
+                      usd(
+                        review?.records.some((r) => r.kind === "Payment")
+                          ? evidence.matched
+                          : undefined,
+                      ),
+                    ],
+                  ].map(([label, value]) => (
+                    <div key={label}>
+                      <dt>{label}</dt>
+                      <dd>{value}</dd>
+                    </div>
+                  ))}
+                </dl>
+                {folio.discountNote && <p>Discount · {folio.discountNote}</p>}
+                <h3>Supporting records</h3>
+                {!evidence.sources.length && (
+                  <p>
+                    Check the stay ID and load the matching customer and payment
+                    review.
+                  </p>
+                )}
+                <div className="rdQueue">
+                  {evidence.sources.map((source) => (
+                    <button
+                      key={source.key}
+                      onClick={() => go(source.tab, source.key)}
+                    >
+                      <span>
+                        <b>{source.label}</b>
+                        <small>
+                          {source.status} · {source.detail}
+                        </small>
+                      </span>
+                      <ChevronRight size={16} />
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
+          </dialog>
           <section ref={ledger}>
             <h3>Opening folios</h3>
             {balances ? (
@@ -453,6 +565,7 @@ export function Readiness({
                       {[
                         "Stay ID",
                         "Space",
+                        "Check",
                         "Agreed",
                         "Discount",
                         "Paid",
@@ -465,8 +578,11 @@ export function Readiness({
                   <tbody>
                     {balances.map((f) => (
                       <tr key={f.id}>
-                        <td>{f.id}</td>
+                        <td>
+                          <button onClick={() => inspect(f.id)}>{f.id}</button>
+                        </td>
                         <td>{f.space}</td>
+                        <td>{report.checksById.get(f.id)?.finding.status}</td>
                         <td>{usd(f.charge)}</td>
                         <td>{usd(f.discount)}</td>
                         <td>{usd(f.paid)}</td>
@@ -476,7 +592,7 @@ export function Readiness({
                   </tbody>
                   <tfoot>
                     <tr>
-                      <th colSpan={2}>Reviewed totals</th>
+                      <th colSpan={3}>Reviewed totals</th>
                       {(["charge", "discount", "paid"] as const).map(
                         (field) => (
                           <th key={field}>
@@ -486,7 +602,11 @@ export function Readiness({
                           </th>
                         ),
                       )}
-                      <th>{usd(report.due)} due</th>
+                      <th>
+                        {usd(report.due)} due
+                        <br />
+                        {usd(report.credit)} credit
+                      </th>
                     </tr>
                   </tfoot>
                 </table>

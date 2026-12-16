@@ -2,6 +2,8 @@
 
 ## 2026-12-16
 
+- Split [opening balances](README.md#migration-readiness) into approved and unresolved debt and credits. Added folio details with discount records and links to identity and payment reviews.
+
 - Moved the [parking map](README.md#parking-map) date picker and Live button beside Status and removed the seven-day strip and day shortcuts.
 
 - Added [map dates and seven-day occupancy](README.md#parking-map) with read-only space details, daily arrivals and departures, historical placement and a [timeline migration](supabase/migrations/20261216170000_lot_timeline.sql).
