@@ -33,6 +33,7 @@ import {
   Wallet,
   Receipt,
   Settings,
+  ChartNoAxesCombined,
   ChartColumn,
   Search,
   X,
@@ -67,6 +68,7 @@ import { Availability } from "./availability";
 import { ChangeLog } from "./history";
 import { ReservationNames, ReservationFields, ProfileFields } from "./editors";
 import { Reports, type ReportSource } from "./reports";
+import { Performance } from "./performance-view";
 import { Inspections } from "./inspections";
 import { ReservationCalendar } from "./calendar";
 import { Lot } from "./lot";
@@ -477,6 +479,7 @@ const pages = [
   "Monthly & leases",
   "Inspections",
   "Maintenance",
+  "Reports",
 ];
 const icons = [
   Map,
@@ -492,6 +495,7 @@ const icons = [
   CalendarClock,
   ListChecks,
   Wrench,
+  ChartNoAxesCombined,
 ];
 
 function FrontDesk({
@@ -1176,7 +1180,7 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
         )}
       </header>
       <nav>
-        {[0, 7, 9, 8, 11, 12, 10, 1, 2, 3, 4, 5, 6].map((i) => {
+        {[0, 7, 9, 8, 11, 12, 10, 1, 13, 2, 3, 4, 5, 6].map((i) => {
           const name = pages[i];
           const Icon = icons[i];
           return (
@@ -1206,7 +1210,7 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
       <main>
         <div className="heading">
           <h1>{page === 12 ? "Maintenance & incidents" : pages[page]}</h1>
-          {page !== 7 && page !== 11 && page !== 12 && (
+          {page !== 7 && page !== 11 && page !== 12 && page !== 13 && (
             <div className="search">
               <Search size={18} />
               <input
@@ -1228,6 +1232,8 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
               <p role="status">No stay found for this confirmation number.</p>
             )}
           </section>
+        ) : page === 13 ? (
+          <Performance d={d} show={show} />
         ) : page === 12 ? (
           <Reports
             d={d}
@@ -1455,7 +1461,8 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
                           </div>
                         </dl>
                         <div className="links">
-                          <button onClick={() => P(4)}>Payment history</button>
+                          <button onClick={() => P(4)}>Payment history</button>{" "}
+                          <button onClick={() => P(13)}>View reports</button>
                           <button onClick={() => P(5)}>Expenses</button>
                         </div>
                       </section>

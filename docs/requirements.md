@@ -64,4 +64,8 @@
 - R-041. Support urgent and overdue work, follow-up dates, documented updates and reopening. Reject stale updates.
 - R-042. Block a free space for a repair only by explicit employee choice. Require a verified repair and resolution to reopen it. Protect existing assignments and unrelated blocks.
 
+- R-043. Show agreed charges and net receipts side by side by month and space. Include expenses, net cash, receipt methods and private CSV exports. Preserve original payment attribution for adjustments.
+- R-044. Show checked-in and leased utilization separately. Account for moves, early lease releases, daylight saving changes and partial periods. Link space activity to confirmations.
+- R-045. Break current outstanding balances down by invoice age, with access to each stay and a count of unpriced stays.
+
 [Setup](../README.md)

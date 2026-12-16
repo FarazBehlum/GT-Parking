@@ -17,6 +17,7 @@ for (const f of [
   "supabase/migrations/20261216021513_reservation_folio.sql",
   "supabase/migrations/20261216023706_lot_inspections.sql",
   "supabase/migrations/20261216024528_maintenance_incidents.sql",
+  "supabase/migrations/20261216025518_performance_snapshot.sql",
 ])
   await db.exec(readFileSync(f, "utf8"));
 const call = async (op, p = {}) =>
@@ -900,7 +901,16 @@ assert.equal(
   (await read()).spaces.find((s) => s.id === repair.space).blocked,
   null,
 );
+const snapshot = async () =>
+  (await db.query("select lot_performance('performance') as data")).rows[0]
+    .data;
+const performanceData = await snapshot();
+const spaceMove = performanceData.moves.find((m) => m.rental === a.rental);
+assert.ok(spaceMove && spaceMove.previous !== 5);
+assert.equal(performanceData.receiptSpaces[pay.record], spaceMove.previous);
+assert.equal(performanceData.payments.length, (await read()).payments.length);
 await db.exec("update employees set role='disabled' where id=auth.uid()");
+await assert.rejects(snapshot(), /Employee access/);
 await assert.rejects(report("Read"), /Employee access/);
 await assert.rejects(
   report("Photo", { id: held[1].entries[0].id }),

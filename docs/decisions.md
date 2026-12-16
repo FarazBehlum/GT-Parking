@@ -139,3 +139,11 @@ Staff use both walks and camera reviews. An empty spot assigned to a checked-in 
 ## D-029 · Maintenance and incident access
 
 All approved employees may read incident details and photos. Repair work can link to an incident while keeping its own status and history. An explicit repair hold uses the existing availability check. Staff must record the resolution and confirm the repair check before releasing that hold. Other blocks remain separate. Reopening a report requires a note and leaves availability unchanged. Retention of photos and historical incident records remains open.
+
+## D-030 · Reporting basis
+
+Show agreed charges and net receipts side by side. Use the space assigned at each parking period’s start for the full agreed charge. Exclude cancelled stays and no-shows from charges. Include retained payments and advances in receipts. Use the original payment’s space for refunds and corrections. Fall back to the recorded assignment if earlier history is unavailable. Net cash deducts dated expenses. This report measures cash activity and agreed prices without estimating accrual income or taxes.
+
+Use elapsed Eastern time through the refresh timestamp. Split checked-in hours at recorded moves. Temporary absences still count as checked in. Measure leased hours separately until the earlier of release and contract end. Include every numbered space in the denominator, even while blocked. Incomplete records can understate utilization.
+
+Open invoices use current balances across all dates, independent of report dates. Age each unpaid installment from its own due date. Unpriced and cancelled stays contribute no receivable.

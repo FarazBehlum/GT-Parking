@@ -17,11 +17,13 @@ export async function call(op: string, p: Input = {}) {
         })
       ).json()
     : await client!.rpc(
-        op.startsWith("report")
-          ? "lot_reports"
-          : op.startsWith("inspection")
-            ? "inspect_lot"
-            : "parking",
+        op === "performance"
+          ? "lot_performance"
+          : op.startsWith("report")
+            ? "lot_reports"
+            : op.startsWith("inspection")
+              ? "inspect_lot"
+              : "parking",
         { op, p },
       );
   if (error) throw Error(error.message || error);

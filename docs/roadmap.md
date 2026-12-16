@@ -18,12 +18,14 @@ The [calendar](../README.md#calendar), [reservation editor](../README.md#changin
 
 [Maintenance and incidents](../README.md#maintenance-and-incidents) link repair work to inspection findings and support explicit space holds and verified releases.
 
+[Performance reports](../README.md#performance-reports) compare monthly and per-space charges and collections, utilization and current invoice aging.
+
 ## Other ideas for review
 
 | Area | Proposed changes |
 | --- | --- |
 | Payments | Define separate fee and credit policies, and decide who may finalize the daily count in production. |
-| Reporting and permissions | Review receivables, revenue by space and employee activity. Define manager permissions for corrections. |
+| Employee permissions | Review employee activity and define manager permissions for corrections and report exports. |
 | Later integrations | Evaluate automated messages, Square collection, customer self-service and gate access separately from the initial release. |
 
 ## Open questions before live use

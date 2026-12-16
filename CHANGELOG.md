@@ -2,6 +2,8 @@
 
 ## 2026-12-15
 
+- Added [performance reports](README.md#performance-reports) for monthly and space activity, checked-in and leased hours, current invoice aging and CSV downloads. Apply the [performance migration](supabase/migrations/20261216025518_performance_snapshot.sql) after maintenance and incidents.
+
 - Added [maintenance and incident reports](README.md#maintenance-and-incidents), linked repairs, follow-up history and verified releases. Apply the [maintenance migration](supabase/migrations/20261216024528_maintenance_incidents.sql) after lot inspections.
 
 - Added [lot walks and manual camera inspections](README.md#lot-inspections), temporary absences, photo evidence and issue history. Apply the [lot inspections migration](supabase/migrations/20261216023706_lot_inspections.sql) after the reservation folio.
