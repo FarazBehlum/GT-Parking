@@ -1,5 +1,14 @@
-import { useState, useLayoutEffect, useRef } from "react";
-import { Data, Space, labels, ledger } from "./model";
+import { useMemo, useState, useLayoutEffect, useRef } from "react";
+import { LotDates, DateSpace } from "./lot-dates";
+import { lotDay, dayLabels, dateShift } from "./lot-day";
+import {
+  Data,
+  Space,
+  labels as liveLabels,
+  ledger,
+  day,
+  calendarDate,
+} from "./model";
 import {
   Plus,
   Minus,
@@ -34,7 +43,7 @@ export function Lot({
   editing: boolean;
 }) {
   const [list, L] = useState(false);
-  const symbols = ["○", "R", "✓", "◷", "!", "×", "L"];
+  const liveSymbols = ["○", "R", "✓", "◷", "!", "×", "L"];
   const [zoom, Z] = useState(0.8),
     [filter, F] = useState(-1);
   const viewport = useRef<HTMLDivElement>(null);
@@ -50,7 +59,7 @@ export function Lot({
       h = v.clientHeight - 12;
     // Fit the full lot vertically and use the available desktop width.
     // Cap the stretch on ultrawide displays. Text retains its own proportions.
-    const factor = Math.min(2, Math.max(1, (w * 1480) / (h * 1520)));
+    const factor = Math.min(2.25, Math.max(1, (w * 1480) / (h * 1520)));
     setWide(factor);
     Z(Math.min(w / (1520 * factor), h / 1480));
     setArea("");
@@ -144,7 +153,41 @@ export function Lot({
     window.addEventListener("keydown", escape);
     return () => window.removeEventListener("keydown", escape);
   }, [expanded]);
-  const { status, active } = ledger(d);
+  const [selected, setDate] = useState("");
+  const [detail, inspect] = useState<number>();
+  const date = editing ? "" : selected;
+  const today = day(new Date());
+  const week = useMemo(
+    () =>
+      editing
+        ? []
+        : Array.from({ length: 7 }, (_, i) =>
+            lotDay(d, dateShift(today, i), today),
+          ),
+    [d, today, editing],
+  );
+  const view = useMemo(
+    () =>
+      date ? week.find((v) => v.date === date) || lotDay(d, date, today) : null,
+    [week, date, d, today],
+  );
+  const { status: liveStatus, active } = ledger(d);
+  const status = (s: Space) =>
+    view ? view.spaces.get(s.id)!.state : liveStatus(s);
+  const labels = view ? dayLabels : liveLabels;
+  const symbols = view
+    ? ["○", "R", "P", "?", "!", "×", "L", "M", "?"]
+    : liveSymbols;
+  function chooseDate(value: string) {
+    if (!date || !value || value < today !== date < today) F(-1);
+    inspect(undefined);
+    setDate(value);
+  }
+  function openBay(s: Space) {
+    if (view) inspect(s.id);
+    else select(s);
+  }
+
   const counts = labels.map(
     (_, i) => d.spaces.filter((s) => status(s) === i).length,
   );
@@ -154,7 +197,26 @@ export function Lot({
     if (next >= 0 && !list) fit();
   }
   return (
-    <div className={expanded ? "lot expanded" : "lot"}>
+    <div
+      className={
+        "lot" +
+        (expanded ? " expanded" : "") +
+        (editing ? "" : " timedLot") +
+        (view ? " datedLot" : "")
+      }
+    >
+      {!editing && (
+        <LotDates date={date} today={today} week={week} choose={chooseDate} />
+      )}
+      {view && detail && (
+        <DateSpace
+          data={d}
+          id={detail}
+          view={view}
+          close={() => inspect(undefined)}
+        />
+      )}
+
       <div className="mapControls">
         <label className="statusPick">
           Status
@@ -233,7 +295,7 @@ export function Lot({
             <button
               className={"s" + status(s)}
               key={s.id}
-              onClick={() => select(s)}
+              onClick={() => openBay(s)}
             >
               #{s.id} {labels[status(s)]}
             </button>
@@ -463,7 +525,7 @@ export function Lot({
                   }}
                   aria-label={"Space " + s.id + " " + labels[i]}
                   title={labels[i]}
-                  onClick={() => select(s)}
+                  onClick={() => openBay(s)}
                 >
                   {i !== 0 && <span>{symbols[i]}</span>}
                   {s.id}
@@ -474,16 +536,54 @@ export function Lot({
         </div>
       )}
       <aside>
-        <h2>{editing ? "Edit layout" : "Lot overview"}</h2>
+        <h2>
+          {editing
+            ? "Edit layout"
+            : view
+              ? view.past
+                ? "Recorded occupancy"
+                : "Projected occupancy"
+              : "Lot overview"}
+        </h2>
+        {view && (
+          <div className="lotDayTitle" role="status">
+            {calendarDate(view.date)}
+            <small>
+              {view.past ? "History" : "Full-day projection"} · Read only
+            </small>
+          </div>
+        )}
         <div className="occupancy">
-          <strong className="big">{Math.round(active.length / 1.3)}%</strong>
-          <span>{active.length} of 130 occupied</span>
+          <strong className="big">
+            {view
+              ? view.past && !view.used && view.spaces.size === counts[8]
+                ? "—"
+                : view.percent + "%"
+              : Math.round(active.length / 1.3) + "%"}
+          </strong>
+          <span>
+            {view
+              ? view.used + " of 130 " + (view.past ? "recorded" : "committed")
+              : active.length + " of 130 occupied"}
+          </span>
         </div>
         <div className="strip">
           {counts.map((n, i) => (
             <i key={i} className={"s" + i} style={{ flex: n }} />
           ))}
         </div>
+        {view && (
+          <div className="lotTraffic">
+            <span>
+              <b>{view.arrivals}</b>{" "}
+              {view.arrivals === 1 ? "Arrival" : "Arrivals"}
+            </span>
+            <span>
+              <b>{view.departures}</b>{" "}
+              {view.departures === 1 ? "Departure" : "Departures"}
+            </span>
+          </div>
+        )}
         <div className="filters">
           {labels.map((l, i) => (
             <button
@@ -503,6 +603,13 @@ export function Lot({
           <button className="resetFilter" onClick={() => F(-1)}>
             Clear status filter
           </button>
+        )}
+        {view && (
+          <small>
+            {view.past
+              ? "Unknown means there is no record of occupancy or a block."
+              : "Includes reservations and continuing stays. Unconfirmed renewals are excluded."}
+          </small>
         )}
         {editing && <p>Select a space to adjust its position.</p>}
         {!list && (

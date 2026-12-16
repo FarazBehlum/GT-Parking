@@ -116,6 +116,12 @@ export type DeskItem = {
   note: string;
 };
 export type Data = {
+  timeline?: {
+    at: string;
+    action: "move" | "block" | "unblock";
+    rental: number | null;
+    space: number | string | null;
+  }[];
   desk: DeskItem[];
   activity: {
     id: number;

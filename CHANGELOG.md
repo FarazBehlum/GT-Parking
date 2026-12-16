@@ -2,6 +2,8 @@
 
 ## 2026-12-16
 
+- Added [map dates and seven-day occupancy](README.md#parking-map) with read-only space details, daily arrivals and departures, historical placement and a [timeline migration](supabase/migrations/20261216170000_lot_timeline.sql).
+
 - Added [Migration readiness](README.md#migration-readiness) with review queues, progress by area, validated folios and separate credit and payment totals.
 
 - Added local [customer and payment reconciliation](docs/import.md#customers-and-historical-payments) with evidence for duplicate candidates, admin-confirmed links, manual payment matching and resumable decision history.

@@ -2665,3 +2665,57 @@ section details summary {
 .rdTable :is(th,td){padding:12px 10px;text-align:right;border-bottom:1px solid #dae3ea}
 .rdTable :is(th,td):first-child{text-align:left}
 @media(max-width:850px){.rdGrid{display:block}.rdStats{grid-template-columns:repeat(2,minmax(0,1fr))}.readiness .rdStats button{padding:10px}.readiness .mcActions :is(select,input[type=search]){width:100%}}
+
+/* Keep the timeline inside the expanded map as well as the normal view. */
+.timedLot {grid-template-rows:auto auto 1fr}
+.timedLot.expanded {grid-template-rows:auto auto minmax(0,1fr)}
+.timedLot aside {grid-area:2/2/4/3}
+.lotDates {grid-column:1/-1;display:flex;align-items:center;gap:14px;padding:8px 12px;border-bottom:1px solid #d8e3e7;min-width:0}
+.lotNav,.lotWeek {display:flex;align-items:center;gap:4px;min-width:0}
+.lotNav {flex:none}
+.lotDates button,.lotNav input[type=date]{margin:0;min-height:44px;font-size:14px}
+.lotNav button{min-width:44px;justify-content:center;padding:0 9px}
+.lotNav input[type=date]{width:147px;padding:6px 8px;font-variant-numeric:tabular-nums}
+.lotNav button[aria-pressed=true]{background:#163846;color:white;border-color:#163846}
+.lotWeek{flex:1;gap:5px}
+.lotWeek b{font-size:13px;white-space:nowrap;margin:0 6px 0 0;color:#203a47}
+.lotWeek b small{font-size:12px}
+.lotWeek button{flex:1;position:relative;flex-direction:column;justify-content:center;gap:1px;min-width:51px;padding:4px 2px 6px;border-radius:5px;overflow:hidden;font-size:12px;font-weight:500;font-variant-numeric:tabular-nums;background:#f6f9fa;border:1px solid #dbe5e9}
+.lotWeek strong{font-size:15px}
+.lotWeek i{position:absolute;left:0;bottom:0;height:3px;background:#167565}
+.lotWeek button:is(:hover,[aria-pressed=true]){background:#ddf2ed;border-color:#107562;color:#06493e}
+.lotDayTitle{font-weight:700;color:#114c52;margin:0 0 9px}
+.datedLot aside h2{margin-bottom:6px}
+.lotTraffic{display:flex;flex-wrap:wrap;gap:12px;padding:2px 0 10px;font-size:13px;color:#364f60}
+.datedLot .filters .row{padding:8px 4px;min-height:44px}
+.datedLot aside>button{margin-top:10px}
+.datedLot aside>small{padding:9px 0;font-size:12px}
+.datedLot .s7{background:#694995;color:white}
+.datedLot .s8{background:#e2e8ec;color:#405664;box-shadow:inset 0 0 0 1px #b0bfc9}
+.dateSpace{width:min(410px,94vw);max-height:85dvh;overflow:auto;overflow-wrap:anywhere;border:1px solid #c4d2da;border-radius:10px;padding:20px;color:#183343}
+.dateSpace>div{display:flex;align-items:center;justify-content:space-between}
+.dateSpace h2{margin:0}
+.dateSpace section{padding:14px}
+.dateSpace p{margin:9px 0;line-height:1.4}
+@media(min-width:801px){
+.timedLot:not(.expanded) .viewport{height:calc(100dvh - 286px);min-height:550px}
+.timedLot aside{padding:15px;overflow:auto;min-height:0;contain:size}
+}
+@media(max-width:1130px){
+.lotDates{flex-wrap:wrap;gap:8px}
+.lotWeek{flex:1 0 100%}
+}
+@media(max-width:800px){
+.lotDates{padding:8px}
+.lotWeek{overflow-x:auto;padding:3px;max-width:100%}
+.lotWeek b{display:none}
+.lotWeek button{min-width:48px;font-size:11px}
+.lotNav{width:100%;justify-content:space-between}
+.lotNav input[type=date]{flex:1;min-width:0;width:100%;font-size:13px;padding:4px}
+.lotNav button{padding:0 6px;font-size:13px}
+.lotNav button svg{width:16px}
+}
+@media(max-width:380px){.lotNav{flex-wrap:wrap}.lotNav input[type=date]{min-width:124px}}
+
+.mobileForecast{display:none}
+@media(max-width:800px){.mobileForecast{display:block;width:100%;font-size:12px;font-weight:600}.lotWeek{gap:3px}.lotWeek button{min-width:44px}}

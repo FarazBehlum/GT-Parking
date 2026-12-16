@@ -22,6 +22,7 @@ for (const f of [
   "supabase/migrations/20261216140156_private_implementations.sql",
   "supabase/migrations/20261216153000_folio_discounts.sql",
   "supabase/migrations/20261216160000_daily_overstay.sql",
+  "supabase/migrations/20261216170000_lot_timeline.sql",
 ])
   await db.exec(readFileSync(f, "utf8"));
 const call = async (op, p = {}) =>
@@ -964,6 +965,10 @@ const performanceData = await snapshot();
 const spaceMove = performanceData.moves.find((m) => m.rental === a.rental);
 assert.ok(spaceMove && spaceMove.previous !== 5);
 assert.equal(performanceData.receiptSpaces[pay.record], spaceMove.previous);
+const placement=(await read()).timeline.find(x=>x.action==="move"&&x.rental===spaceMove.rental);
+assert.equal(placement.space,spaceMove.previous);
+assert.deepEqual(Object.keys(placement).sort(),["action","at","rental","space"]);
+
 assert.equal(performanceData.payments.length, (await read()).payments.length);
 const activityLog = async (query = {}) =>
   (
@@ -1067,5 +1072,6 @@ await assert.rejects(
   /Employee access/,
 );
 await assert.rejects(call("discount",{rental:agreement,amount:5,month:1,reason:"Forbidden"}),/Employee access/);
+await assert.rejects(db.query("select gt_internal.lot_timeline()"),/Employee access/);
 console.log("Database checks passed");
 await db.close();

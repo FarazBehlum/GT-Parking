@@ -1354,7 +1354,12 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
         ) : (
           <>
             {(page === 0 || page === 6) && (
-              <Lot d={d} editing={page === 6} select={(x) => choose(x.id)} />
+              <Lot
+                key={page}
+                d={d}
+                editing={page === 6}
+                select={(x) => choose(x.id)}
+              />
             )}
             {page === 7 && (
               <>

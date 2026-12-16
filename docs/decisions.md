@@ -195,3 +195,7 @@ Extends [D-039](#d-039--local-occupancy-review) with a separate local review sha
 ## D-041 · Readiness and opening balances
 
 Extend [D-040](#d-040--identity-and-receipt-matching) with a consolidated local review. Use the latest decision for each source item. Exclude confirmed duplicates from receipts and keep customer credits separate from opening debt. Count flagged or held rows once each. Readiness describes the loaded evidence and never triggers an import.
+
+## D-042 · Full-day lot views
+
+Keep [Live](../README.md#parking-map) as the initial operational map. Date views are read-only. Count distinct committed spaces over a full Eastern calendar day separately from instantaneous occupancy. Summarize today and the next six days. Use recorded history for past placement and label gaps unknown. A projection does not guarantee availability or change the elapsed billing rule in [D-038](#d-038--elapsed-daily-parking).
