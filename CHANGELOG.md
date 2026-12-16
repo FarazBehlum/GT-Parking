@@ -2,6 +2,8 @@
 
 ## 2026-12-16
 
+- Added a [private agreement review](docs/import.md#agreements-and-dates) for unpriced stays, monthly terms, conflicting departures and year changes. The review checks input fingerprints and leaves original exports unchanged.
+
 - Added [opening balance checks](docs/import.md#opening-balances) with identity matching independent of space changes. Verified concurrent booking rejection and cold-copy recovery on local PostgreSQL using fictional data.
 
 - Verified [hosted staging](README.md#hosted-staging) logins for staff, managers, admins and disabled employees. Disabled public signup and moved elevated implementations out of the public API schema.

@@ -77,4 +77,6 @@
 
 - R-051. Retain one confirmation per stay across space changes. Hold ambiguous legacy identities and reconcile opening balances independently of duplicate receipt candidates.
 
+- R-052. Preserve original dates and distinguish proposed corrections from confirmed dates. Keep missing prices separate from zero balances and proposed renewal rates separate from paid terms.
+
 [Setup](../README.md)

@@ -9,6 +9,15 @@ Run **python tools/reconcile.py "export directory" "new private review directory
 - Reconcile positive receipts by method against the original records. Card maps to Square. Investigate duplicate candidates, missing staff, missing methods and mismatched spaces. Totals before review include unresolved candidates.
 - Compare occupied spaces with the stay register. Preserve historical blanks, check previously checked-in reservations for duplicates and confirm monthly anniversaries manually.
 
+## Agreements and dates
+
+Run **python tools/agreements.py "export directory" "existing private review directory"** with the original manifest. It verifies the eight export hashes and creates agreements.json once. It lists individual source cells, including repeated evidence from different views. Counts of observations are not counts of stays.
+
+- Compare December arrivals with earlier January dates in the same year. The review proposes the following January and checks standard daily quotes as supporting evidence. Confirm corrections before applying them to a private copy. Keep original cells and source hashes for comparison.
+- Check an unpriced entry against the occupied list. A stale ID in an available space does not establish occupancy. Missing rates stay unknown until staff agree a price. Do not infer a free stay, payment or new charge.
+- Compare the current period charge and payment separately from the next rate and renewal date. A space match may help investigate dates. It cannot replace an exact ID match. Confirm non-anniversary renewals manually and keep legacy autopay inactive.
+- Keep payment notes separate from verified receipts. A corrected date must not silently change price, balance, spot, availability or confirmation.
+
 ## Opening balances
 
 Run **python tools/balances.py "export directory" "existing private review directory"** to generate balances.md once. The tool rebuilds the manifest and stops if the exports changed. Review the register, occupied snapshot and dashboard independently. Never sum across views. Keep unpriced stays unknown, separate credits from debts and avoid posting historical payments twice.

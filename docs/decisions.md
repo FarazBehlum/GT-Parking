@@ -163,3 +163,7 @@ Keep real exports and review files outside the repository. A matching stay ident
 ## D-033 · Stay identity during migration
 
 Clarifies [D-032](#d-032--staging-and-migration-review). Match a stay by its unique ID, even if a payment shows a different space. Keep assignment conflicts for review. The app confirmation follows the rental ID across moves. Payment records reference that same rental. Verify the number of collections independently from the number of parking days.
+
+## D-034 · Historical agreements
+
+Extend [D-033](#d-033--stay-identity-during-migration) by keeping each source observation separate during [agreement review](import.md#agreements-and-dates). A daily quote can corroborate a proposed departure year. It does not authorize billing. Resolve conflicting monthly rates, dates and identity links before scheduling renewals.

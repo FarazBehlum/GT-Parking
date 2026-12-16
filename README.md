@@ -2,7 +2,7 @@
 
 GT Truck Parking is an internal web app for the team managing 130 truck parking spaces in Pompano Beach, Florida. Employees can use a phone or computer to find a space, check in a driver, record payments and close out the stay.
 
-**Current stage — hosted staging.** The [staging app](#hosted-staging) passed separate employee sign-in checks. The local demo uses fictional records. [Opening balances](docs/import.md#opening-balances) are under private review. Local booking concurrency and recovery tests passed with fictional records.
+**Current stage — hosted staging.** The [staging app](#hosted-staging) passed separate employee sign-in checks. The local demo uses fictional records. [Opening balances](docs/import.md#opening-balances) and [historical agreements](docs/import.md#agreements-and-dates) are under private review. Local booking concurrency and recovery tests passed with fictional records.
 
 ## Monthly parking and leases
 
