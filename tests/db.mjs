@@ -15,6 +15,7 @@ for (const f of [
   "supabase/migrations/20261215211908_monthly_parking.sql",
   "supabase/migrations/20261215214028_reservation_names.sql",
   "supabase/migrations/20261216021513_reservation_folio.sql",
+  "supabase/migrations/20261216023706_lot_inspections.sql",
 ])
   await db.exec(readFileSync(f, "utf8"));
 const call = async (op, p = {}) =>
@@ -770,7 +771,69 @@ await call("closeDay", {
   reason: "Recount variance",
 });
 assert.equal((await read()).closes.length, 2);
+const inspect = async (action, p = {}) =>
+  (
+    await db.query("select inspect_lot($1,$2) as data", [
+      "inspection" + action,
+      JSON.stringify(p),
+    ])
+  ).rows[0].data;
+const sweep = await inspect("Start");
+await assert.rejects(inspect("Start"), /already open/);
+const observation = (status, seen) => {
+  const row = sweep.spaces.find((e) => e.expected.status === status);
+  return {
+    round: sweep.active,
+    source: "Lot walk",
+    space: row.space,
+    expected: JSON.stringify(row.expected),
+    seen,
+  };
+};
+const away = observation("Checked in", "Empty");
+await assert.rejects(inspect("Save", { ...away, expected: "{}" }), /changed/);
+const firstCheck = (await inspect("Save", away)).checks[0];
+assert.equal(firstCheck.observation, "Temporarily away");
+assert.equal(firstCheck.flagged, false);
+assert.equal((await saved(firstCheck.expected.rental)).state, "active");
+await assert.rejects(inspect("Save", away), /already checked/);
+const leasedCheck = await inspect("Save", observation("Leased", "Empty"));
+assert.equal(leasedCheck.checks[0].flagged, false);
+const unexpected = observation("No current assignment", "Vehicle present");
+const issueRow = (
+  await inspect("Save", {
+    ...unexpected,
+    source: "Camera",
+    identifier: "TEST",
+    photo: "data:image/jpeg;base64,/9j/AA==",
+  })
+).checks[0];
+assert.ok(issueRow.flagged && issueRow.attached && !issueRow.photo);
+assert.equal(
+  await inspect("Photo", { id: issueRow.id }),
+  "data:image/jpeg;base64,/9j/AA==",
+);
+await assert.rejects(
+  inspect("Finish", { round: sweep.active, count: 3 }),
+  /skipped/,
+);
+await inspect("Finish", {
+  round: sweep.active,
+  count: 3,
+  note: "Partial test",
+});
+assert.equal((await inspect("Read")).checks.length, 1);
+await inspect("Resolve", { id: issueRow.id, note: "Verified with office" });
+await assert.rejects(
+  inspect("Resolve", { id: issueRow.id, note: "Repeat" }),
+  /no longer/,
+);
+assert.equal(
+  (await inspect("Read", { round: sweep.active })).checks[0].resolution,
+  "Verified with office",
+);
 await db.exec("update employees set role='disabled' where id=auth.uid()");
+await assert.rejects(inspect("Read"), /Employee access/);
 await assert.rejects(history(before.id), /Employee access required/);
 await assert.rejects(
   call("handover", { note: "Forbidden" }),

@@ -2,6 +2,8 @@
 
 ## 2026-12-15
 
+- Added [lot walks and manual camera inspections](README.md#lot-inspections), temporary absences, photo evidence and issue history. Apply the [lot inspections migration](supabase/migrations/20261216023706_lot_inspections.sql) after the reservation folio.
+
 - Added [reservation folios, outstanding balances and shared daily reconciliation](README.md#reservation-folio-and-daily-close). Apply the [folio migration](supabase/migrations/20261216021513_reservation_folio.sql) after reservation names.
 
 - Separated the reservation contact and optional company name on stays and customer documents. Apply the [reservation names migration](supabase/migrations/20261215214028_reservation_names.sql) before hosted use.

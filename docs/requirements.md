@@ -57,4 +57,7 @@
 - R-036. Reconcile one shared Eastern day by method using signed receipts. Require an explanation for differences and another count after late entries. Retain prior counts.
 - R-037. Track outstanding invoices across open and closed stays. Show monthly deadlines, exclude cancelled and unpriced stays from amounts due, and support manual drafts and filtered customer statements.
 
+- R-038. Support shared lot inspections by walk and manual camera review. Store the expected assignment, observation, employee, timestamp and optional vehicle identifier, note and photo. Prevent duplicate checks and reject stale assignments.
+- R-039. Keep temporarily absent trucks and empty leased spaces held without discrepancies. Preserve the original observation and record resolution details separately. Require a reason for skipped spaces and carry unresolved issues across rounds.
+
 [Setup](../README.md)

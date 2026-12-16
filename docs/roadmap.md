@@ -14,16 +14,20 @@ The [calendar](../README.md#calendar), [reservation editor](../README.md#changin
 
 [Reservation folios and daily close](../README.md#reservation-folio-and-daily-close) cover advances, split receipts, confirmed extensions, employee activity and outstanding invoices.
 
+[Lot inspections](../README.md#lot-inspections) support manual camera checks, lot walks, issue resolution and inspection history.
+
 ## Other ideas for review
 
 | Area | Proposed changes |
 | --- | --- |
 | Payments | Define separate fee and credit policies, and decide who may finalize the daily count in production. |
-| Lot inspections | Compare trucks on site with recorded occupancy and flag discrepancies for review. |
+| Maintenance and incidents | Link reported damage and repair follow-up to spaces and inspection observations. |
 | Reporting and permissions | Review receivables, revenue by space and employee activity. Define manager permissions for corrections. |
 | Later integrations | Evaluate automated messages, Square collection, customer self-service and gate access separately from the initial release. |
 
 ## Open questions before live use
+
+- Who may view inspection photos and how long should they be retained?
 
 - How should staff settle a lease that ends early if a credit or refund is agreed?
 

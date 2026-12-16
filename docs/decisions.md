@@ -131,3 +131,7 @@ A deposit pays toward parking. Partial payments and changes of tender keep the a
 ## D-027 · Shared daily close
 
 Combine all employees by Eastern calendar day and retain employee attribution per receipt. Count cash collected after refunds, excluding opening cash and expenses. Reconcile Zelle and Square separately. The demo lets an approved employee record the count and preserves earlier counts if new receipts arrive. Confirm close permissions before live use.
+
+## D-028 · Lot inspections
+
+Staff use both walks and camera reviews. An empty spot assigned to a checked-in truck means temporarily away unless staff explicitly request review. Empty leased spaces are expected under D-024. Neither absence changes billing or availability. The demo uses a single shared round, one saved observation per space and documented partial completion. Confirm photo retention and access before live use.

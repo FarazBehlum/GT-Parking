@@ -16,7 +16,10 @@ export async function call(op: string, p: Input = {}) {
           body: JSON.stringify({ op, p }),
         })
       ).json()
-    : await client!.rpc("parking", { op, p });
+    : await client!.rpc(
+        op.startsWith("inspection") ? "inspect_lot" : "parking",
+        { op, p },
+      );
   if (error) throw Error(error.message || error);
   return data;
 }

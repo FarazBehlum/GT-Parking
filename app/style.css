@@ -1923,3 +1923,150 @@ section details summary {
     padding: 0;
   }
 }
+
+.inspections {
+  max-width: 980px;
+  margin: 0 auto;
+}
+.inspections section,
+.inspectionRecord {
+  margin: 12px 0;
+}
+.inspections [role="status"]:not(:empty) {
+  padding: 10px 0;
+  color: #12624f;
+  font-weight: 600;
+}
+.inspections summary {
+  padding: 14px 0;
+  cursor: pointer;
+}
+.inspections details {
+  border-top: 1px solid #ccd9de;
+}
+.roundHead,
+.bayIdentity,
+.checkFields {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+.roundHead > div,
+.checkFields label {
+  flex: 1;
+  min-width: 190px;
+}
+.roundHead progress {
+  width: 100%;
+  accent-color: #127766;
+  height: 12px;
+}
+.inspections label,
+.inspections select,
+.inspections input {
+  max-width: 100%;
+  min-width: 0;
+}
+.roundHead label {
+  margin: 0;
+}
+.bayIdentity h2 {
+  font-size: 34px;
+  font-variant-numeric: tabular-nums;
+  color: #153543;
+  margin: 0;
+}
+.bayIdentity {
+  margin-bottom: 14px;
+}
+.bayIdentity strong {
+  font-size: 18px;
+}
+.inspections small {
+  line-height: 1.5;
+}
+.bayCheck fieldset {
+  border: none;
+  padding: 0;
+  margin: 16px 0 6px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
+  gap: 8px;
+  min-width: 0;
+}
+.bayCheck legend {
+  font-weight: 700;
+  padding: 0 0 8px;
+}
+.bayCheck fieldset label {
+  cursor: pointer;
+  border: 1px solid #b6c9d1;
+  border-radius: 6px;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 50px;
+  padding: 8px;
+  margin: 0;
+}
+.bayCheck fieldset label:has(:checked) {
+  background: #e5f5f2;
+  border-color: #127766;
+  color: #0a5149;
+}
+.bayCheck input[type="radio"] {
+  width: 20px;
+  height: 20px;
+  min-height: 0;
+  accent-color: #127766;
+  margin: 0;
+  flex: none;
+}
+.inspectionRecord img {
+  display: block;
+  max-width: 100%;
+  max-height: 420px;
+  margin: 10px 0;
+}
+.inspectionRecord > div,
+.inspectionRecord > strong {
+  display: block;
+  margin: 10px 0;
+}
+.inspectionRecord > strong {
+  color: #994011;
+}
+.inspections .row[aria-pressed="true"] {
+  background: #e5f5f2;
+}
+.inspections .cashTabs button:last-child[aria-label] {
+  margin-left: auto;
+}
+@media (max-width: 680px) {
+  .inspections section,
+  .inspectionRecord {
+    padding: 14px;
+  }
+  .inspections .cashTabs {
+    gap: 4px;
+  }
+  .inspections .cashTabs button {
+    margin: 0;
+  }
+  .inspections .roundHead,
+  .checkFields {
+    gap: 6px;
+  }
+  .bayCheck fieldset {
+    grid-template-columns: 1fr 1fr;
+  }
+  .bayCheck fieldset label {
+    font-size: 14px;
+  }
+  .inspections .primary,
+  .roundHead label,
+  .checkFields label {
+    width: 100%;
+  }
+}

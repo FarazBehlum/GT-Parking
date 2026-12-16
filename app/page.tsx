@@ -19,6 +19,7 @@ import {
 import { GroupBooking } from "./group";
 import { useEffect, useState, FormEvent } from "react";
 import {
+  ListChecks,
   CalendarClock,
   Truck,
   Map,
@@ -64,6 +65,7 @@ import {
 import { Availability } from "./availability";
 import { ChangeLog } from "./history";
 import { ReservationNames, ReservationFields, ProfileFields } from "./editors";
+import { Inspections } from "./inspections";
 import { ReservationCalendar } from "./calendar";
 import { Lot } from "./lot";
 import { Documents } from "./documents";
@@ -471,6 +473,7 @@ const pages = [
   "Front desk",
   "Calendar",
   "Monthly & leases",
+  "Inspections",
 ];
 const icons = [
   Map,
@@ -484,6 +487,7 @@ const icons = [
   ClipboardList,
   CalendarRange,
   CalendarClock,
+  ListChecks,
 ];
 
 function FrontDesk({
@@ -1161,7 +1165,7 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
         )}
       </header>
       <nav>
-        {[0, 7, 9, 8, 10, 1, 2, 3, 4, 5, 6].map((i) => {
+        {[0, 7, 9, 8, 11, 10, 1, 2, 3, 4, 5, 6].map((i) => {
           const name = pages[i];
           const Icon = icons[i];
           return (
@@ -1190,7 +1194,7 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
       <main>
         <div className="heading">
           <h1>{pages[page]}</h1>
-          {page !== 7 && (
+          {page !== 7 && page !== 11 && (
             <div className="search">
               <Search size={18} />
               <input
@@ -1212,6 +1216,8 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
               <p role="status">No stay found for this confirmation number.</p>
             )}
           </section>
+        ) : page === 11 ? (
+          <Inspections d={d} show={show} />
         ) : page === 10 ? (
           <Contracts
             d={d}
