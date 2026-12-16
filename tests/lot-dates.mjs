@@ -79,9 +79,18 @@ try {
     );
   await button("Live").waitFor();
   assert.equal(await button("Live").getAttribute("aria-pressed"), "true");
-  assert.equal(await pick.inputValue(), today);
-  assert.equal(await p.locator(".lotWeek button").count(), 7);
-  await button("Previous day").click();
+  assert.equal(await pick.inputValue(), "");
+  assert.equal(await p.locator(".lotWeek").count(), 0);
+  const sameRow = async () => {
+    const status = await p.getByLabel("Filter by parking status").boundingBox();
+    const field = await pick.boundingBox();
+    assert.ok(
+      Math.abs(status.y - field.y) < 2 && status.x + status.width <= field.x,
+    );
+    assert.ok(field.height >= 44);
+  };
+  await sameRow();
+  await pick.fill(date(-1));
   await check(1, "Daily / weekly");
   await check(2, "Daily / weekly");
   await check(3, "Unknown");
@@ -93,9 +102,9 @@ try {
   await check(1, "Daily / weekly");
   await check(2, "Unknown");
   await check(9, "Daily / weekly");
-  await button("Today").click();
+  await pick.fill(today);
   await check(8, "Monthly");
-  await button("Next day").click();
+  await pick.fill(date(1));
   await check(2, "Daily / weekly");
   await check(3, "Reserved");
   await check(5, "Leased");
@@ -105,12 +114,13 @@ try {
   await check(10, "Blocked");
   await check(11, "Daily / weekly");
   if (process.env.LOT_SHOT) await p.screenshot({ path: process.env.LOT_SHOT });
-  await p.locator(".lotWeek button").nth(2).click();
+  await pick.fill(date(2));
   assert.equal(await pick.inputValue(), date(2));
   await check(2, "Available");
   await check(3, "Reserved");
   await check(5, "Available");
   await p.setViewportSize({ width: 390, height: 844 });
+  await sameRow();
   await button("List").click();
   await p.getByLabel("Filter by parking status").selectOption("1");
   assert.equal(await p.locator(".spaces button").count(), 1);
@@ -121,7 +131,8 @@ try {
   assert.equal(await p.locator(".spaces button").count(), 130);
   await button("Map").click();
   await button("Expand map").click();
-  await p.locator(".lotWeek button").last().click();
+  await sameRow();
+  await pick.fill(date(6));
   assert.equal(await pick.inputValue(), date(6));
   await p.keyboard.press("Escape");
   assert.ok(
@@ -130,7 +141,7 @@ try {
   assert.deepEqual(errors, []);
   assert.deepEqual(writes, []);
   console.log(
-    "Live map, Eastern date navigation, moves, leases, holds, 7-day forecast, filters and read-only phone list passed",
+    "Live map, Eastern date navigation, moves, leases, holds, compact date controls, filters and read-only phone list passed",
   );
 } finally {
   await browser.close();

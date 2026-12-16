@@ -94,6 +94,6 @@
 
 - R-060. Consolidate approved, unresolved, pending and excluded review items with links to supporting evidence. Validate reviewed opening balances independently of matched receipts. Show missing inputs and credits explicitly. Keep the [dashboard](import.md#readiness-dashboard) admin-only and local.
 
-- R-061. Default to Live. Support past and future [lot views](../README.md#parking-map), Today, day navigation and a clickable seven-day forecast. Keep the map, filters, large-touch list, read-only details and daily counts consistent.
+- R-061. Default to Live. Keep the [custom date and Live controls](decisions.md#d-043--compact-map-controls) beside Status. Support read-only [lot views](../README.md#parking-map) for any selected day, including today. Keep the map, filters, large-touch list, read-only details and daily counts consistent.
 
 [Setup](../README.md)

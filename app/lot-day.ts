@@ -18,10 +18,6 @@ export const dayLabels = [
   "Monthly",
   "Unknown",
 ];
-export const dateShift = (date: string, n: number) =>
-  new Date(Date.parse(date + "T12:00:00Z") + n * 86400000)
-    .toISOString()
-    .slice(0, 10);
 export type Segment = {
   r: Rental;
   start: number;

@@ -1,10 +1,7 @@
 import { useEffect, useRef } from "react";
-import { ChevronLeft, ChevronRight, X } from "lucide-react";
-import { formatInTimeZone } from "date-fns-tz";
+import { X } from "lucide-react";
 import {
   calendarDate,
-  stamp,
-  zone,
   bookingNames,
   ledger,
   money,
@@ -12,100 +9,34 @@ import {
   day,
   type Data,
 } from "./model";
-import { dateShift, dayLabels, type DayView } from "./lot-day";
+import { dayLabels, type DayView } from "./lot-day";
 
 export function LotDates({
-  today,
   date,
-  week,
   choose,
 }: {
-  today: string;
   date: string;
-  week: DayView[];
-  choose: (v: string) => void;
+  choose: (date: string) => void;
 }) {
-  const base = date || today;
   return (
-    <div className="lotDates">
-      <div className="lotNav" role="group" aria-label="Lot date navigation">
-        <button aria-pressed={!date} onClick={() => choose("")}>
-          Live
-        </button>
-        <button
-          aria-label="Previous day"
-          disabled={base <= "1000-01-01"}
-          onClick={() => choose(dateShift(base, -1))}
-        >
-          <ChevronLeft size={17} />
-        </button>
-        <input
-          type="date"
-          aria-label="Lot date"
-          value={base}
-          min="1000-01-01"
-          max="9998-12-31"
-          onChange={(e) => {
-            if (e.target.validity.valid && e.target.value)
-              choose(e.target.value);
-          }}
-        />
-        <button
-          aria-label="Next day"
-          disabled={base >= "9998-12-31"}
-          onClick={() => choose(dateShift(base, 1))}
-        >
-          <ChevronRight size={17} />
-        </button>
-        <button onClick={() => choose(today)} aria-pressed={date === today}>
-          Today
-        </button>
-      </div>
-      <small className="mobileForecast">
-        7-day forecast · Eastern time{date ? " · Read only" : ""}
-      </small>
-      <div
-        className="lotWeek"
-        role="group"
-        aria-label="7-day occupancy forecast"
-      >
-        <b>
-          7-day forecast<small>Full day · ET</small>
-        </b>
-        {week.map((v) => (
-          <button
-            key={v.date}
-            aria-pressed={v.date === date}
-            aria-label={
-              calendarDate(v.date) +
-              ", " +
-              v.percent +
-              "% forecast, " +
-              v.used +
-              " spaces"
-            }
-            title={
-              v.used +
-              " spaces · " +
-              v.arrivals +
-              " arrivals · " +
-              v.departures +
-              " departures"
-            }
-            onClick={() => choose(v.date)}
-          >
-            <span>
-              {formatInTimeZone(stamp(v.date + "T12:00"), zone, "EEE d")}
-            </span>
-            <strong>{v.percent}%</strong>
-            <i aria-hidden="true" style={{ width: v.percent + "%" }} />
-          </button>
-        ))}
-      </div>
+    <div className="lotNav" role="group" aria-label="Lot date navigation">
+      <input
+        type="date"
+        aria-label="Lot date"
+        title="View a full day in Eastern time"
+        value={date}
+        min="1000-01-01"
+        max="9998-12-31"
+        onChange={(e) => {
+          if (e.target.validity.valid) choose(e.target.value);
+        }}
+      />
+      <button aria-pressed={!date} onClick={() => choose("")}>
+        Live
+      </button>
     </div>
   );
 }
-
 export function DateSpace({
   data,
   view,
@@ -194,7 +125,7 @@ export function DateSpace({
       {bay.renewal && (
         <p>
           Monthly renewal unconfirmed · {confirmationNumber(bay.renewal.id)}.
-          Excluded from the forecast until renewed.
+          Excluded from occupancy until renewed.
         </p>
       )}
       {next && (

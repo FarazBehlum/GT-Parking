@@ -1,6 +1,6 @@
 import { useMemo, useState, useLayoutEffect, useRef } from "react";
 import { LotDates, DateSpace } from "./lot-dates";
-import { lotDay, dayLabels, dateShift } from "./lot-day";
+import { lotDay, dayLabels } from "./lot-day";
 import {
   Data,
   Space,
@@ -157,19 +157,9 @@ export function Lot({
   const [detail, inspect] = useState<number>();
   const date = editing ? "" : selected;
   const today = day(new Date());
-  const week = useMemo(
-    () =>
-      editing
-        ? []
-        : Array.from({ length: 7 }, (_, i) =>
-            lotDay(d, dateShift(today, i), today),
-          ),
-    [d, today, editing],
-  );
   const view = useMemo(
-    () =>
-      date ? week.find((v) => v.date === date) || lotDay(d, date, today) : null,
-    [week, date, d, today],
+    () => (date ? lotDay(d, date, today) : null),
+    [date, d, today],
   );
   const { status: liveStatus, active } = ledger(d);
   const status = (s: Space) =>
@@ -205,9 +195,6 @@ export function Lot({
         (view ? " datedLot" : "")
       }
     >
-      {!editing && (
-        <LotDates date={date} today={today} week={week} choose={chooseDate} />
-      )}
       {view && detail && (
         <DateSpace
           data={d}
@@ -218,21 +205,24 @@ export function Lot({
       )}
 
       <div className="mapControls">
-        <label className="statusPick">
-          Status
-          <select
-            aria-label="Filter by parking status"
-            value={filter}
-            onChange={(event) => changeStatus(Number(event.target.value))}
-          >
-            <option value={-1}>All spaces ({d.spaces.length})</option>
-            {labels.map((label, i) => (
-              <option key={label} value={i}>
-                {label} ({counts[i]})
-              </option>
-            ))}
-          </select>
-        </label>
+        <div className="lotSelectors">
+          <label className="statusPick">
+            <span>Status</span>
+            <select
+              aria-label="Filter by parking status"
+              value={filter}
+              onChange={(event) => changeStatus(Number(event.target.value))}
+            >
+              <option value={-1}>All spaces ({d.spaces.length})</option>
+              {labels.map((label, i) => (
+                <option key={label} value={i}>
+                  {label} ({counts[i]})
+                </option>
+              ))}
+            </select>
+          </label>
+          {!editing && <LotDates date={date} choose={chooseDate} />}
+        </div>
         <div className="toolbar">
           {!list && (
             <select
@@ -241,7 +231,7 @@ export function Lot({
               value={area}
               onChange={(e) => jump(e.target.value)}
             >
-              <option value="">Jump to area</option>
+              <option value="">Area</option>
               {zones.map(([first, last, label], i) => (
                 <option key={first} value={i}>
                   {label} · {first}–{last}

@@ -189,7 +189,7 @@ The live map shows existing assignments with their dates. Use Availability to bo
 
 ## Parking map
 
-**Live** is the default and retains the operational map and payment colors. Use the arrows, **Today**, a date or any of the seven forecast buttons to see the whole Eastern day. Return to Live for changes. **Today** includes earlier activity and scheduled arrivals. Forecast buttons always cover today through six days ahead.
+**Live** opens the map with current assignments and payment colors. Choose a date beside **Status** for a read-only view of that Eastern calendar day. Selecting today includes earlier activity and scheduled arrivals. Select **Live** to resume updates.
 
 The daily percentage counts distinct spaces used or committed at any point that day, divided by 130. Two stays using one space count once. A move can use two spaces on the same day. Select a space for a read-only list of its stays and current account balances. Conflicting time windows are flagged. Arrival and departure counts exclude leases.
 

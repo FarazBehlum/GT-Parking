@@ -198,4 +198,8 @@ Extend [D-040](#d-040--identity-and-receipt-matching) with a consolidated local 
 
 ## D-042 · Full-day lot views
 
-Keep [Live](../README.md#parking-map) as the initial operational map. Date views are read-only. Count distinct committed spaces over a full Eastern calendar day separately from instantaneous occupancy. Summarize today and the next six days. Use recorded history for past placement and label gaps unknown. A projection does not guarantee availability or change the elapsed billing rule in [D-038](#d-038--elapsed-daily-parking).
+Keep [Live](../README.md#parking-map) as the initial operational map. Date views are read-only. Count distinct committed spaces over a full Eastern calendar day separately from instantaneous occupancy. Summarize today and the next six days (superseded by [D-043](#d-043--compact-map-controls)). Use recorded history for past placement and label gaps unknown. A projection does not guarantee availability or change the elapsed billing rule in [D-038](#d-038--elapsed-daily-parking).
+
+## D-043 · Compact map controls
+
+Replace the seven-day strip and day shortcuts from [D-042](#d-042--full-day-lot-views) with a single date picker and Live button beside Status to make more room for the map. Keep Live as the default and preserve the full-day calculation for selected dates.

@@ -2,6 +2,8 @@
 
 ## 2026-12-16
 
+- Moved the [parking map](README.md#parking-map) date picker and Live button beside Status and removed the seven-day strip and day shortcuts.
+
 - Added [map dates and seven-day occupancy](README.md#parking-map) with read-only space details, daily arrivals and departures, historical placement and a [timeline migration](supabase/migrations/20261216170000_lot_timeline.sql).
 
 - Added [Migration readiness](README.md#migration-readiness) with review queues, progress by area, validated folios and separate credit and payment totals.
