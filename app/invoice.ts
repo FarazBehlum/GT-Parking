@@ -1,3 +1,4 @@
+import { discountTotal } from "./model";
 import { PDFDocument, StandardFonts, rgb, type PDFPage } from "pdf-lib";
 import { logo } from "./brand";
 import {
@@ -417,7 +418,7 @@ export async function createDocument(
     text(money(p.amount), 572, y, 10, true, ink, true);
     y += 21;
   }
-  if (y > 550) {
+  if (y > (discountTotal(r) ? 505 : 550)) {
     finish();
     start();
     y = 196;
@@ -430,7 +431,7 @@ export async function createDocument(
     monthIndex === undefined && r.months?.length
       ? r.months.find(
           (month, index) =>
-            Math.round(month.amount * 100) >
+            Math.round((month.amount - discountTotal(r, index)) * 100) >
             payments
               .filter((p) => (p.billing_month || 1) === index + 1)
               .reduce((total, p) => total + Math.round(p.amount * 100), 0),
@@ -472,9 +473,15 @@ export async function createDocument(
   }
   if (priced) {
     total(
-      kind === "Invoice" ? "Invoice total" : "Agreed total",
+      kind === "Invoice" && !discountTotal(r)
+        ? "Invoice total"
+        : "Agreed total",
       money(r.price),
     );
+    if (discountTotal(r)) {
+      total("Discount", "-" + money(discountTotal(r)));
+      total("After discount", money(r.price - discountTotal(r)));
+    }
     total("Net payments", money(net));
     if (due === 0) total("Balance due", money(0));
   } else if (payments.length) total("Net advance", money(net));

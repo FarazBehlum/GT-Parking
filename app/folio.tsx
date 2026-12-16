@@ -12,6 +12,8 @@ import {
   bookingNames,
   billingPeriods,
   installmentBalance,
+  discountTotal,
+  type Discount,
   invoiceNumber,
   confirmationNumber,
   sum,
@@ -460,6 +462,217 @@ function Outstanding({ d, show, match }: Props) {
             </button>
           ))}
         </>
+      )}
+    </section>
+  );
+}
+
+export function DiscountPanel({
+  r,
+  d,
+  reload,
+}: {
+  r: Rental;
+  d: Data;
+  reload: () => Promise<void>;
+}) {
+  const [mode, setMode] = useState<{ original?: Discount; revision: string }>();
+  const [index, select] = useState(0);
+  const [value, change] = useState("");
+  const [reason, explain] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [message, note] = useState("");
+  const [error, warn] = useState("");
+  const entries = r.discounts || [];
+  const periods = billingPeriods(r);
+  const open = periods.findIndex((_, i) => installmentBalance(d, r, i) > 0);
+  const active = r.price != null && r.state !== "cancelled";
+  const original = mode?.original;
+  function start(item?: Discount) {
+    select(item ? item.month - 1 : open);
+    change("");
+    explain("");
+    note("");
+    warn("");
+    setMode({ original: item, revision: r.revision });
+  }
+  const due = periods[index] ? installmentBalance(d, r, index) : 0;
+  const amount = original ? -original.amount : Number(value);
+  const valid =
+    original ||
+    (amount > 0 && amount <= due && /^\d+(\.\d{1,2})?$/.test(value));
+  const stale = mode && r.revision !== mode.revision;
+  if (!entries.length && (!active || open < 0) && !message && !mode)
+    return null;
+  return (
+    <section className="discountPanel" aria-label="Folio discounts">
+      {entries.length > 0 && (
+        <details>
+          <summary>Discounts · {money(discountTotal(r))}</summary>
+          {entries
+            .slice()
+            .reverse()
+            .map((item) => {
+              const reversed = entries.some((x) => x.original === item.id);
+              return (
+                <div className="discountEntry" key={item.id}>
+                  <strong>
+                    {item.original
+                      ? "Reversal"
+                      : reversed
+                        ? "Reversed discount"
+                        : "Discount"}{" "}
+                    · {money(Math.abs(item.amount))}
+                  </strong>
+                  <small>
+                    {invoiceNumber(r.id, item.month - 1)} · {item.actor} ·{" "}
+                    {time(item.created)}
+                  </small>
+                  <span>{item.reason}</span>
+                  {active && !mode && !item.original && !reversed && (
+                    <button type="button" onClick={() => start(item)}>
+                      Reverse discount
+                    </button>
+                  )}
+                </div>
+              );
+            })}
+        </details>
+      )}
+      {message && <p role="status">{message}</p>}
+      {!mode && active && open >= 0 && (
+        <button type="button" onClick={() => start()}>
+          Apply Discount
+        </button>
+      )}
+      {mode && (
+        <form
+          onSubmit={async (event) => {
+            event.preventDefault();
+            if (!valid || busy || stale || !reason.trim()) return;
+            setBusy(true);
+            warn("");
+            try {
+              await call(original ? "reverseDiscount" : "discount", {
+                rental: r.id,
+                revision: mode.revision,
+                reason: reason.trim(),
+                ...(original
+                  ? { original: original.id }
+                  : { month: index + 1, amount: value }),
+              });
+              await reload();
+              setMode(undefined);
+              note(
+                original
+                  ? "Discount reversed."
+                  : money(amount) + " discount applied.",
+              );
+            } catch (e) {
+              warn((e as Error).message);
+            } finally {
+              setBusy(false);
+            }
+          }}
+        >
+          <strong>
+            {original
+              ? "Reverse " + money(original.amount) + " discount"
+              : "Apply Discount"}
+          </strong>
+          {!original && periods.length > 1 ? (
+            <label>
+              Invoice
+              <select
+                value={index}
+                disabled={busy}
+                onChange={(e) => {
+                  select(Number(e.target.value));
+                  change("");
+                }}
+              >
+                {periods.map((period, i) => (
+                  <option
+                    key={i}
+                    value={i}
+                    disabled={installmentBalance(d, r, i) <= 0}
+                  >
+                    {invoiceNumber(r.id, i)} · {calendarDate(period.start)} ·{" "}
+                    {money(installmentBalance(d, r, i))} due
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : (
+            <small>
+              {invoiceNumber(r.id, index)} · {money(due)} due
+            </small>
+          )}
+          {!original && (
+            <label>
+              Discount amount ($)
+              <input
+                autoFocus
+                type="number"
+                inputMode="decimal"
+                min="0.01"
+                step="0.01"
+                max={due}
+                required
+                disabled={busy}
+                value={value}
+                onChange={(e) => change(e.target.value)}
+              />
+            </label>
+          )}
+          <label>
+            {original ? "Reason for reversal" : "Reason for discount"}
+            <input
+              autoFocus={!!original}
+              required
+              maxLength={300}
+              disabled={busy}
+              value={reason}
+              onChange={(e) => explain(e.target.value)}
+            />
+          </label>
+          <output aria-live="polite">
+            {valid
+              ? "New invoice balance " + money(due - amount)
+              : "Enter up to " + money(due)}
+          </output>
+          <small>
+            {original
+              ? "The amount will be added back to this invoice."
+              : "The agreed rate and payment history will stay the same."}
+          </small>
+          {(stale || error) && (
+            <p role="alert">
+              {stale
+                ? "Stay changed. Cancel and review the current balance."
+                : error}
+            </p>
+          )}
+          <div>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => setMode(undefined)}
+            >
+              Cancel
+            </button>{" "}
+            <button
+              className="primary"
+              disabled={busy || !!stale || !valid || !reason.trim()}
+            >
+              {busy
+                ? "Saving…"
+                : original
+                  ? "Confirm reversal"
+                  : "Confirm discount"}
+            </button>
+          </div>
+        </form>
       )}
     </section>
   );

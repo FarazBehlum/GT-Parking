@@ -83,4 +83,6 @@
 
 - R-054. Keep a monthly shortfall open until covered. A discount must record its amount, reason, employee and timestamp without increasing receipts.
 
+- R-055. Support [invoice discounts](../README.md#apply-discount) and full reversals for all approved employees. Preserve the original charge, monthly rate, receipt totals and audit trail. Reduce outstanding amounts and reported charges only for the selected invoice.
+
 [Setup](../README.md)

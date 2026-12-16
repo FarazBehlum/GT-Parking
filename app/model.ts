@@ -40,7 +40,18 @@ export type Space = {
   repair?: number;
 };
 export type Month = { start: string; end: string; due: string; amount: number };
+export type Discount = {
+  id: number;
+  month: number;
+  amount: number;
+  original: number | null;
+  reason: string;
+  actor: string;
+  employee: string;
+  created: string;
+};
 export type Rental = {
+  discounts?: Discount[];
   booking_name?: string;
   company_name?: string;
   lease_type?: "term";
@@ -185,12 +196,18 @@ export const labels = [
   "Blocked",
   "Leased",
 ];
+export const discountTotal = (r: Rental, index?: number) =>
+  sum(
+    (r.discounts || []).filter(
+      (x) => index === undefined || x.month === index + 1,
+    ),
+  );
 export function ledger(d: Data) {
   const paid = (r: Rental) => sum(d.payments.filter((p) => p.rental === r.id));
   const balance = (r: Rental) =>
     r.state === "cancelled" || r.price == null
       ? 0
-      : Math.round((r.price - paid(r)) * 100) / 100;
+      : Math.round((r.price - discountTotal(r) - paid(r)) * 100) / 100;
   const customer = (id: number) => d.customers.find((c) => c.id === id)!;
   const vehicle = (id: number) => d.vehicles.find((v) => v.id === id);
   const live = d.rentals.filter((r) =>
@@ -275,6 +292,7 @@ export function billingPeriods(r: Rental): Month[] {
 export const installmentBalance = (d: Data, r: Rental, index: number) =>
   Math.round(
     (billingPeriods(r)[index].amount -
+      discountTotal(r, index) -
       sum(
         d.payments.filter(
           (p) => p.rental === r.id && (p.billing_month || 1) === index + 1,

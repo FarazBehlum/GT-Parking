@@ -1,3 +1,4 @@
+import { discountTotal } from "./model";
 import { useState } from "react";
 import { Building2, UserRound, ChevronRight } from "lucide-react";
 import { ledger, money, type Data, type Rental, type Person } from "./model";
@@ -35,7 +36,7 @@ function accounts(d: Data) {
     const net = paid.get(s.id) || 0;
     a.paid += net;
     if (s.price == null) a.pending++;
-    else a.due += Math.round(s.price * 100) - net;
+    else a.due += Math.round((s.price - discountTotal(s)) * 100) - net;
   }
   return map;
 }

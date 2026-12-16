@@ -2,6 +2,8 @@
 
 ## 2026-12-16
 
+- Added [Apply Discount](README.md#apply-discount) and reversal with per-invoice limits, change history and PDF totals. Applied the [migration](supabase/migrations/20261216153000_folio_discounts.sql) to staging and verified with a rolled-back test.
+
 - Added [opening folio review](docs/import.md#reviewed-opening-folios) for agreed monthly amounts, partial payments and documented discounts.
 
 - Added [approved date corrections](docs/import.md#applying-approved-dates) with source verification, a separate output directory and an audit record.

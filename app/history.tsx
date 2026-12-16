@@ -29,8 +29,11 @@ type Entry = {
   };
   reason?: string;
   legacy: boolean;
+  discount?: { month: number; amount: number };
 };
 export const actions: Record<string, string> = {
+  discount: "Discount applied",
+  reverseDiscount: "Discount reversed",
   reserve: "Reservation created",
   walk: "Walk-in checked in",
   move: "Space changed",
@@ -237,7 +240,14 @@ export function ChangeLog({
                   <time dateTime={e.at}>{timestamp(e.at)}</time>
                   {e.legacy ? " · Historical" : ""}
                 </p>
-                <Differences entry={e} d={d} />
+                {e.discount ? (
+                  <p>
+                    Invoice {e.discount.month} ·{" "}
+                    {money(Math.abs(e.discount.amount))}
+                  </p>
+                ) : (
+                  <Differences entry={e} d={d} />
+                )}
                 {e.reason && (
                   <p>
                     <b>Reason</b> · {e.reason}

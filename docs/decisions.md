@@ -175,3 +175,7 @@ Follow [D-034](#d-034--historical-agreements) using an explicit list of approved
 ## D-036 · Monthly discounts
 
 Clarifies [D-035](#d-035--private-corrections). Use one agreed amount per monthly period. A partial payment leaves the difference due until another payment or an explicit discount covers it. Preserve the agreed rate, payment history and discount record independently. Never infer a discount from a paid label.
+
+## D-037 · Employee discount permissions
+
+Extends [D-036](#d-036--monthly-discounts). Every approved employee may apply and reverse invoice discounts with a reason. Keep both entries. Limit each discount to the unpaid invoice amount. Keep payment corrections and refunds subject to [D-031](#d-031--employee-permissions). Never record a discount as money received.

@@ -1,5 +1,6 @@
 "use client";
-import { PaymentsDesk, ExtraDays } from "./folio";
+import { discountTotal } from "./model";
+import { PaymentsDesk, ExtraDays, DiscountPanel } from "./folio";
 import {
   Contracts,
   ContractSummary,
@@ -289,7 +290,7 @@ function EditDates({
   const total = original.daily_rate
     ? days * original.daily_rate
     : original.price;
-  const received = paid(stay);
+  const received = paid(stay) + discountTotal(stay);
   const changed = arrival !== initialDate || departure !== outDate(original);
   const stale =
     original.state !== stay.state ||
@@ -403,8 +404,13 @@ function EditDates({
                 New total <strong>{money(total)}</strong>
               </output>
               <output>
-                Paid <span>{money(received)}</span>
+                Paid <span>{money(paid(stay))}</span>
               </output>
+              {discountTotal(stay) > 0 && (
+                <output>
+                  Discount <span>{money(discountTotal(stay))}</span>
+                </output>
+              )}
               <output aria-live="polite">
                 {total >= received ? "Balance due" : "Excess payment"}{" "}
                 <strong>{money(Math.abs(total - received))}</strong>
@@ -1879,6 +1885,7 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
                         : "Balance " + money(balance(r))}
                   </b>
                 </div>
+                <DiscountPanel key={r.id} r={r} d={d} reload={reload} />
                 <ExtraDays r={r} edit={() => open("reschedule")} />
                 {contract(r) && r.state !== "cancelled" ? (
                   <ContractSummary

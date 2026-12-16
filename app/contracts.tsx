@@ -1,3 +1,4 @@
+import { discountTotal } from "./model";
 import { useState } from "react";
 import {
   type Data,
@@ -188,7 +189,11 @@ export function ContractSummary({
                   : ""
               }
             >
-              {amount > 0 ? money(amount) : "Paid"}
+              {amount > 0
+                ? money(amount)
+                : discountTotal(r, i)
+                  ? "Settled"
+                  : "Paid"}
               <small>
                 {amount > 0
                   ? "Due " + calendarDate(period.due)

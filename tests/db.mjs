@@ -20,6 +20,7 @@ for (const f of [
   "supabase/migrations/20261216025518_performance_snapshot.sql",
   "supabase/migrations/20261216030429_team_permissions.sql",
   "supabase/migrations/20261216140156_private_implementations.sql",
+  "supabase/migrations/20261216153000_folio_discounts.sql",
 ])
   await db.exec(readFileSync(f, "utf8"));
 const call = async (op, p = {}) =>
@@ -85,6 +86,27 @@ const data = {
   departure: new Date(Date.now() + 7200000),
 };
 const a = await call("reserve", data);
+{
+ const stay=async()=> (await read()).rentals.find(x=>x.id===a.rental);
+ const adjust=async(op,extra={})=>call(op,{rental:a.rental,revision:(await stay()).revision,reason:"Customer concession",month:1,amount:15,...extra});
+ await db.exec("set demo.actor='00000000-0000-0000-0000-000000000002'");
+ const revision=(await stay()).revision;
+ await assert.rejects(adjust("discount",{reason:"   "}),/reason/);
+ await assert.rejects(adjust("discount",{amount:0.001}),/positive/);
+ await assert.rejects(adjust("discount",{month:2}),/invoice/);
+ await adjust("discount");
+ await assert.rejects(adjust("discount",{revision}),/changed/);
+ await assert.rejects(adjust("discount",{amount:76}),/balance/);
+ await assert.rejects(call("payment",{rental:a.rental,method:"Cash",amount:90}),/balance/);
+ assert.equal((await stay()).price,90);
+ const log=await call("history",{rental:a.rental});
+ assert.equal(log[0].discount.amount,15);
+ assert.equal(log[0].actor,"Sam Demo");
+ await adjust("reverseDiscount",{original:1});
+ await assert.rejects(adjust("reverseDiscount",{original:1}),/active discount/);
+ assert.equal((await stay()).discounts[1].amount,-15);
+ await db.exec("set demo.actor='00000000-0000-0000-0000-000000000001'");
+}
 const adjacent = await call("reserve", {
   ...data,
   arrival: data.departure,
@@ -638,6 +660,14 @@ await assert.rejects(
   call("details", { rental: agreement, ratePlan: "monthly", price: 1000 }),
   /fixed/,
 );
+{
+ const apply=async(amount)=>call("discount",{rental:agreement,revision:(await saved(agreement)).revision,amount,month:2,reason:"Monthly concession"});
+ await assert.rejects(apply(15.01),/balance/);
+ await apply(15);
+ assert.equal((await saved(agreement)).months[1].amount,425);
+ await assert.rejects(call("payment",{rental:agreement,billingMonth:2,amount:1,method:"Cash"}),/balance/);
+ await call("payment",{rental:agreement,billingMonth:3,amount:1,method:"Cash"});
+}
 const leaseInput = {
   ...startMonth,
   space: unused[1].id,
@@ -1019,5 +1049,6 @@ await assert.rejects(
   call("handover", { note: "Forbidden" }),
   /Employee access/,
 );
+await assert.rejects(call("discount",{rental:agreement,amount:5,month:1,reason:"Forbidden"}),/Employee access/);
 console.log("Database checks passed");
 await db.close();

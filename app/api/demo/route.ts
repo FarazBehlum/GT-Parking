@@ -119,6 +119,24 @@ async function withOfficeRows(database: Promise<PGlite>) {
   );
   return db;
 }
+async function withDiscounts(pending: Promise<PGlite>) {
+  const db = await pending;
+  if (
+    !(
+      await db.query(
+        "select 1 from information_schema.columns where table_schema='public' and table_name='rentals' and column_name='discounts'",
+      )
+    ).rows.length
+  )
+    await db.exec(
+      readFileSync(
+        process.cwd() +
+          "/supabase/migrations/20261216153000_folio_discounts.sql",
+        "utf8",
+      ),
+    );
+  return db;
+}
 let ready: Promise<PGlite> | undefined;
 export async function POST(req: Request) {
   if (
@@ -130,7 +148,9 @@ export async function POST(req: Request) {
     return new Response(null, { status: 404 });
   try {
     const { op, p } = await req.json();
-    const db = await (ready ??= withOfficeRows((cache.lot ??= init())));
+    const db = await (ready ??= withDiscounts(
+      withOfficeRows((cache.lot ??= init())),
+    ));
     const result = await db.query(
       op === "teamActivity"
         ? "select team_activity($1,$2) as data"

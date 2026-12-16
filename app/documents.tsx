@@ -1,3 +1,4 @@
+import { discountTotal } from "./model";
 import { useState, useEffect } from "react";
 import {
   Download,
@@ -48,7 +49,13 @@ function TextDraft({
         calendarDate(start) +
         (end === start ? "" : end ? " - " + calendarDate(end) : " · Open stay"),
       stay.price != null
-        ? "Total " + money(stay.price) + " | Paid " + money(paid)
+        ? "Total " +
+          money(stay.price - discountTotal(stay)) +
+          (discountTotal(stay)
+            ? " after " + money(discountTotal(stay)) + " discount"
+            : "") +
+          " | Paid " +
+          money(paid)
         : paid
           ? "Net advance " + money(paid)
           : "",
@@ -167,6 +174,7 @@ export function Documents({
       ? {
           ...r,
           price: period.amount,
+          discounts: r.discounts?.filter((x) => x.month === index + 1),
           monthly_start: period.start,
           terms: period.due === period.start ? "advance" : "departure",
           arrival: period.start + "T12:00:00Z",
