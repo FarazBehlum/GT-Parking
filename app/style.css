@@ -2640,3 +2640,28 @@ section details summary {
 .mcLinks .mcSource b{margin:4px 0}
 .mcLinks .mcIssue{padding:10px 12px}
 @media(max-width:600px){.mcLinks .mcRow{grid-template-columns:minmax(0,1fr) auto}.linkTabs button{flex:1 1 auto}}
+
+.readiness h3{font-size:17px;margin-bottom:12px}
+.readiness section{scroll-margin-top:115px}
+.readiness .rdHeadline{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.rdStats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:16px 0;gap:10px}
+.readiness .rdStats button{align-items:flex-start;flex-direction:column;padding:12px 16px;text-align:left;background:#f5f8f9;border:1px solid #d6e1e4;opacity:1;gap:3px}
+.readiness .rdStats button:hover:enabled{border-color:#177365}
+.rdStats strong,.rdMoney>strong{font-size:28px;line-height:1.2;color:#193541}
+.rdStats button:first-child strong,.rdApproved{color:#086957}
+.rdStats button:nth-child(2) strong,.rdHeld,.rdFlagged{color:#90420c}
+.readiness .rdMissing{background:#fff3df;color:#733e08;padding:10px 12px;margin:10px 0;font-size:14px}
+.rdGrid{display:grid;grid-template-columns:1.1fr 1fr;gap:14px}
+.readiness .rdArea,.readiness .rdQueue button{border:0;border-top:1px solid #dce5e8;border-radius:0;justify-content:space-between;width:100%;text-align:left;padding:11px 6px;overflow-wrap:anywhere;height:auto;white-space:normal}
+.rdArea span,.rdQueue span:first-child{flex:1;min-width:0}
+.rdArea progress{display:block;width:100%;height:8px;margin-top:5px;accent-color:#107564}
+.rdQueue{max-height:400px;overflow-y:auto}
+.rdQueue button:focus-visible{outline-offset:-3px}
+.readiness .rdMoney>strong{display:block;font-size:34px;margin-top:20px}
+.readiness .rdMoney p{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:12px 0;border-top:1px solid #dae3ea;margin-top:14px}
+.readiness .mcActions :is(select,input[type=search]){margin:0;width:auto;max-width:100%}
+.rdTable{overflow-x:auto;margin:10px 0}
+.rdTable table{width:100%;border-collapse:collapse;white-space:nowrap}
+.rdTable :is(th,td){padding:12px 10px;text-align:right;border-bottom:1px solid #dae3ea}
+.rdTable :is(th,td):first-child{text-align:left}
+@media(max-width:850px){.rdGrid{display:block}.rdStats{grid-template-columns:repeat(2,minmax(0,1fr))}.readiness .rdStats button{padding:10px}.readiness .mcActions :is(select,input[type=search]){width:100%}}

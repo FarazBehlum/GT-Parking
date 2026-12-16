@@ -70,6 +70,11 @@ function Card({ r }: { r: SourceRow }) {
 }
 
 export function LinkReview({
+  file,
+  set,
+  dirty,
+  mark,
+  jump,
   actor,
   visible,
   payments,
@@ -77,9 +82,12 @@ export function LinkReview({
   actor: string;
   visible: boolean;
   payments: boolean;
+  file?: ReviewFile;
+  set: (f?: ReviewFile) => void;
+  dirty: boolean;
+  mark: (v: boolean) => void;
+  jump: string;
 }) {
-  const [file, set] = useState<ReviewFile>();
-  const [dirty, mark] = useState(false);
   const [query, search] = useState("");
   const [filter, show] = useState("All records");
   const [selected, pick] = useState("");
@@ -100,9 +108,13 @@ export function LinkReview({
   useEffect(() => {
     search("");
     show("All records");
-    pick("");
+    pick(jump);
+    if (jump)
+      requestAnimationFrame(() =>
+        detail.current?.scrollIntoView({ block: "center" }),
+      );
     say("");
-  }, [payments]);
+  }, [payments, jump]);
   if (!visible) return null;
   function replace(next?: ReviewFile) {
     if (

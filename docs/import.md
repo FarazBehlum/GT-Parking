@@ -40,6 +40,18 @@ Use the admin [Migration Center](../README.md#migration-center). Select the orig
 
 Download the combined private review before leaving and reopen its JSON to resume. Decisions include the displayed reviewer, local device time and history. Only recorded actions are saved. Files are unencrypted and editable. Keep them outside source control. This workflow neither writes to Supabase nor changes the original CSVs.
 
+## Readiness dashboard
+
+Use the admin [readiness screen](../README.md#migration-readiness) on a trusted device. Load the saved occupancy and links reviews from the same export set and the [reviewed opening folios](#reviewed-opening-folios). Open all three JSON files together when possible. Replacing a customer review clears previously paired folios unless you supply them again. Clear the fictional example before reviewing private files.
+
+- Approved counts include approved physical spaces, primary and linked customer rows, matched payment rows and reviewed folios that pass the comparison checks. These counts are review items, not unique customers or vehicles.
+- Discrepancies include holds and unresolved flags. Pending items still need a first decision. Excluded items are confirmed duplicate receipts. Progress counts approved and excluded items as resolved.
+- Click a count and filter the queue by area or search text. Reopen the affected source row to change a decision. For mismatched amounts, verify source evidence and regenerate the private opening review. A new decision supersedes the previous one for counting purposes.
+- Opening amounts come from reviewed folios only. Recalculate each agreed charge less a documented discount and payments. Sum positive balances and show credits separately. Matched receipts are supporting evidence and are never deducted again. Missing files must not be interpreted as zero debt.
+- Review missing inputs, mismatched occupied records, unpriced stays, ambiguous IDs and payment differences. Confirm the source set and later transactions independently. Local file checks cannot establish that every record is current. Readiness is a review aid, never authorization to post or launch.
+
+Save changed occupancy and link reviews in their own tabs before leaving. The dashboard recomputes its status locally and does not modify the files or Supabase.
+
 ## Agreements and dates
 
 Run **python tools/agreements.py "export directory" "existing private review directory"** with the original manifest. It verifies the eight export hashes and creates agreements.json once. It lists individual source cells, including repeated evidence from different views. Counts of observations are not counts of stays.

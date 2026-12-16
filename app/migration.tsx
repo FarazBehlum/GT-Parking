@@ -14,6 +14,9 @@ import {
   type Bay,
 } from "./occupancy";
 
+import { Readiness } from "./readiness-view";
+import type { ReviewFile } from "./reconcile";
+import type { Opening } from "./readiness";
 import { LinkReview } from "./link-review";
 export function MigrationCenter({
   actor,
@@ -23,6 +26,18 @@ export function MigrationCenter({
   visible: boolean;
 }) {
   const [tab, select] = useState(0);
+  const [packet, setPacket] = useState<Packet>();
+  const [links, setLinks] = useState<ReviewFile>();
+  const [balances, setBalances] = useState<Opening[]>();
+  const [lotDirty, markLot] = useState(false);
+  const [linkDirty, markLinks] = useState(false);
+  const [jump, focus] = useState("");
+  const [version, reset] = useState(0);
+  function go(i: number, key = "") {
+    focus(key);
+    select(i);
+  }
+
   return (
     <>
       {visible && (
@@ -31,29 +46,76 @@ export function MigrationCenter({
             "Physical occupancy",
             "Customers & duplicates",
             "Payment matching",
+            "Readiness",
           ].map((name, i) => (
-            <button
-              key={name}
-              aria-pressed={i === tab}
-              onClick={() => select(i)}
-            >
+            <button key={name} aria-pressed={i === tab} onClick={() => go(i)}>
               {name}
             </button>
           ))}
         </div>
       )}
-      <Occupancy actor={actor} visible={visible && tab === 0} />
+      {visible && tab === 3 && (
+        <Readiness
+          packet={packet}
+          review={links}
+          balances={balances}
+          dirty={lotDirty || linkDirty}
+          go={go}
+          load={(lot, rows, folios) => {
+            setPacket(lot);
+            setLinks(rows);
+            setBalances(folios);
+            if (packet !== lot) markLot(false);
+            if (links !== rows) markLinks(false);
+            reset((n) => n + 1);
+          }}
+        />
+      )}
+      <Occupancy
+        key={"lot" + version}
+        actor={actor}
+        visible={visible && tab === 0}
+        packet={packet}
+        set={setPacket}
+        dirty={lotDirty}
+        mark={markLot}
+        jump={tab === 0 ? jump : ""}
+      />
       <LinkReview
         actor={actor}
-        visible={visible && tab !== 0}
+        key={"links" + version}
+        visible={visible && (tab === 1 || tab === 2)}
+        file={links}
+        set={(next) => {
+          if (links?.records !== next?.records && (links || next?.fictional))
+            setBalances(undefined);
+          setLinks(next);
+        }}
+        dirty={linkDirty}
+        mark={markLinks}
+        jump={tab === 1 || tab === 2 ? jump : ""}
         payments={tab === 2}
       />
     </>
   );
 }
-function Occupancy({ actor, visible }: { actor: string; visible: boolean }) {
-  const [packet, set] = useState<Packet>();
-  const [dirty, mark] = useState(false);
+function Occupancy({
+  actor,
+  visible,
+  packet,
+  set,
+  dirty,
+  mark,
+  jump,
+}: {
+  actor: string;
+  visible: boolean;
+  packet?: Packet;
+  set: (p?: Packet) => void;
+  dirty: boolean;
+  mark: (v: boolean) => void;
+  jump: string;
+}) {
   const [error, fail] = useState("");
   const [filter, filterBy] = useState("All spaces");
   const [query, search] = useState("");
@@ -62,6 +124,16 @@ function Occupancy({ actor, visible }: { actor: string; visible: boolean }) {
   const [loading, busy] = useState(false);
   const file = useRef<HTMLInputElement>(null);
   const review = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (jump) {
+      filterBy("All spaces");
+      search("");
+      select(Number(jump));
+      requestAnimationFrame(() =>
+        review.current?.scrollIntoView({ block: "center" }),
+      );
+    }
+  }, [jump]);
   useEffect(() => {
     if (!dirty) return;
     const warn = (e: BeforeUnloadEvent) => {

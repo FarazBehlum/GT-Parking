@@ -191,3 +191,7 @@ The owner chose local handling of real occupancy data and fictional testing. The
 ## D-040 · Identity and receipt matching
 
 Extends [D-039](#d-039--local-occupancy-review) with a separate local review shared by the customer and payment tabs. The owner chose suggestions with admin confirmation for each identity link. Admins can link a receipt without a matching ID to a verified stay or reservation with a reason. Retain original identifiers, respect [D-033](#d-033--stay-identity-during-migration) and keep customer decisions separate from money allocation. No automatic posting or merging.
+
+## D-041 · Readiness and opening balances
+
+Extend [D-040](#d-040--identity-and-receipt-matching) with a consolidated local review. Use the latest decision for each source item. Exclude confirmed duplicates from receipts and keep customer credits separate from opening debt. Count flagged or held rows once each. Readiness describes the loaded evidence and never triggers an import.

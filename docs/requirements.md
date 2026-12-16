@@ -92,4 +92,6 @@
 - R-058. Suggest duplicate identities without automatic merges. Admins verify and explain each customer link while preserving separate reservations.
 - R-059. Match positive historical receipts to verified stays or reservations. Require reasons for manual matches, holds and duplicate exclusions. Count each matched row once and preserve prior decisions in the [private review](import.md#customers-and-historical-payments).
 
+- R-060. Consolidate approved, unresolved, pending and excluded review items with links to supporting evidence. Validate reviewed opening balances independently of matched receipts. Show missing inputs and credits explicitly. Keep the [dashboard](import.md#readiness-dashboard) admin-only and local.
+
 [Setup](../README.md)

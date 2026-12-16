@@ -2,6 +2,8 @@
 
 ## 2026-12-16
 
+- Added [Migration readiness](README.md#migration-readiness) with review queues, progress by area, validated folios and separate credit and payment totals.
+
 - Added local [customer and payment reconciliation](docs/import.md#customers-and-historical-payments) with evidence for duplicate candidates, admin-confirmed links, manual payment matching and resumable decision history.
 
 - Added the admin [Migration Center](README.md#migration-center) with a fictional walkthrough, local CSV checks, occupancy discrepancies and resumable JSON reviews.

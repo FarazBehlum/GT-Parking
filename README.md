@@ -89,6 +89,10 @@ Open **Customers & duplicates** or **Payment matching** to start a [customer and
 
 The review runs in browser memory. Select **Save review file** to keep recorded checks before refreshing, signing out or changing devices. The downloaded file contains private details. Store it securely outside this repository. Reviewing a space never changes availability or creates a stay.
 
+### Migration readiness
+
+Under **Migration Center → Readiness**, choose **Try fictional data** or open the saved occupancy JSON, customer and payment JSON, and opening_folios.json from the same export set. The dashboard also reflects decisions recorded in the other tabs. Select a count to filter the queue and a row to inspect the evidence. [Readiness checks](docs/import.md#readiness-dashboard) explain what the totals cover.
+
 ## Apply Discount
 
 Open a priced stay with an outstanding balance. Under **Reservation folio**, select **Apply Discount**. Choose the invoice for a monthly stay, enter the dollar amount and reason, review the new invoice balance and select **Confirm discount**. All approved employees can do this. For an error, expand **Discounts**, choose **Reverse discount** on the original entry and give a reason. Reversal restores the full discount to that invoice. To correct a partial amount, reverse and apply a new discount.
