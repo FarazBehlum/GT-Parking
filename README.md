@@ -34,6 +34,24 @@ Select the agreed rate when booking. Daily rates are $30 for cash or Zelle and $
 
 Recording a payment keeps the quoted rate. Credit card bookings default to manual Square entry.
 
+## Employee access and activity
+
+Each person signs in with an individual Supabase Auth account. Admins open **Team → Grant access** after inviting a user through Supabase Auth. Enter the user UUID once. For an existing employee, choose **Edit access**, set the role and enter a reason. Disabled accounts retain their history. An admin cannot change their own access.
+
+| Task | Staff | Manager | Admin |
+| --- | --- | --- | --- |
+| Manage stays, agreed rates with reasons, customers and drivers | Yes | Yes | Yes |
+| Record payments and expenses, finalize daily close | Yes | Yes | Yes |
+| Use Reports and export CSV | Yes | Yes | Yes |
+| Inspect the lot and manage maintenance and incidents | Yes | Yes | Yes |
+| Record refunds and corrections with reasons | No | Yes | Yes |
+| Review team activity | No | Yes | Yes |
+| Edit the map layout, manage accounts and review access changes | No | No | Yes |
+
+**Team → Activity** filters recorded actions by employee, category and Eastern date range. Choose a confirmation to review the full stay history. Admins can filter **Access** to review who changed an account, the previous and new role, and the reason. The front desk still has recent operational events for all approved staff. This activity history covers recorded business actions. It does not track screen views, attendance or session duration.
+
+The database checks access on requests. Role changes refresh the workspace on its next data refresh. Disabling access in GT Parking leaves the underlying Auth account in place.
+
 ## Performance reports
 
 Open **Reports** or choose **View reports** on the Dashboard. The default is this month through the latest refresh in Eastern time. Choose up to 36 calendar months.
@@ -170,7 +188,7 @@ A truck stays on the map until an employee checks it out, even after its departu
 
 - **Customers and vehicles.** Search by confirmation number, space, name, phone or plate. Reuse contacts and vehicles for returning customers and companies.
 - **Reservations and stays.** Book a numbered space, check in a walk-in without a fixed departure, extend a stay or move a vehicle while keeping its payment history.
-- **Payments and expenses.** Record cash, Zelle and manual Square receipts against a stay. Track partial payments, balances, expenses and receipts. Administrators can record refunds and corrections with a reason.
+- **Payments and expenses.** Record cash, Zelle and manual Square receipts against a stay. Track partial payments, balances, expenses and receipts. Admins and managers can record refunds and corrections with a reason.
 - **Reporting.** Review occupancy, departures and receipts by payment method. Net cash is recorded receipts after adjustments less recorded expenses. Unpaid balances are shown separately.
 
 ## Technology and roadmap
@@ -193,10 +211,10 @@ The demo bypasses sign-in only in development and uses an in-memory PGlite datab
 
 ## Supabase setup
 
-1. Create an isolated Supabase project. Disable public signups. Apply [the initial migration](supabase/migrations/202612140001_lot.sql), [the office rows migration](supabase/migrations/20261214223631_office_rows.sql), [stay pricing](supabase/migrations/20261215071844_stay_pricing.sql), [date-only stays](supabase/migrations/20261215144951_date_only_stays.sql), [date editing](supabase/migrations/20261215151234_edit_stay_dates.sql), [reservation details and history](supabase/migrations/20261215154153_reservation_details.sql), [company accounts](supabase/migrations/20261215160133_customer_accounts.sql), [front desk](supabase/migrations/20261215210352_front_desk.sql), [monthly parking and leases](supabase/migrations/20261215211908_monthly_parking.sql), [reservation names](supabase/migrations/20261215214028_reservation_names.sql), [reservation folio](supabase/migrations/20261216021513_reservation_folio.sql), [lot inspections](supabase/migrations/20261216023706_lot_inspections.sql), [maintenance and incidents](supabase/migrations/20261216024528_maintenance_incidents.sql) and [performance reports](supabase/migrations/20261216025518_performance_snapshot.sql) in order. Skip migrations already applied. Never run demo SQL there.
+1. Create an isolated Supabase project. Disable public signups. Apply [the initial migration](supabase/migrations/202612140001_lot.sql), [the office rows migration](supabase/migrations/20261214223631_office_rows.sql), [stay pricing](supabase/migrations/20261215071844_stay_pricing.sql), [date-only stays](supabase/migrations/20261215144951_date_only_stays.sql), [date editing](supabase/migrations/20261215151234_edit_stay_dates.sql), [reservation details and history](supabase/migrations/20261215154153_reservation_details.sql), [company accounts](supabase/migrations/20261215160133_customer_accounts.sql), [front desk](supabase/migrations/20261215210352_front_desk.sql), [monthly parking and leases](supabase/migrations/20261215211908_monthly_parking.sql), [reservation names](supabase/migrations/20261215214028_reservation_names.sql), [reservation folio](supabase/migrations/20261216021513_reservation_folio.sql), [lot inspections](supabase/migrations/20261216023706_lot_inspections.sql), [maintenance and incidents](supabase/migrations/20261216024528_maintenance_incidents.sql), [performance reports](supabase/migrations/20261216025518_performance_snapshot.sql) and [team permissions](supabase/migrations/20261216030429_team_permissions.sql) in order. Skip migrations already applied. Never run demo SQL there.
 2. Create an employee in Supabase Auth. Substitute that user's UUID and name in the bootstrap statement below and run in the SQL editor.
 3. Set NEXT_PUBLIC_DEMO=false, NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY in .env.local or the deployment environment. Keep service keys out of the app. Run `npm run build` and `npm start`.
-4. Sign in as the administrator. Invite other users via Supabase Auth and grant access by UUID in Settings. Verify staff cannot edit the layout, correct receipts or change employee roles. Test two concurrent booking attempts in staging before going live.
+4. Sign in as the administrator. Invite other users via Supabase Auth and grant access by UUID in [Team](#employee-access-and-activity). Verify staff cannot edit the layout, correct receipts or change employee roles. Test two concurrent booking attempts in staging before going live.
 
 ```sql
 insert into public.employees (id,name,role) values ('REPLACE_WITH_AUTH_UUID','First administrator','admin');

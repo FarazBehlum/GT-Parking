@@ -2465,3 +2465,109 @@ section details summary {
   position: absolute;
   top: calc(100% + 5px);
 }
+
+.team {
+  max-width: 1050px;
+  margin: 0 auto;
+}
+.team h2 {
+  font-size: 20px;
+  margin: 0 0 12px;
+}
+.team .rangeBar {
+  justify-content: space-between;
+}
+.team .rangeBar label {
+  max-width: 100%;
+  min-width: 0;
+}
+.team > .cashTabs .primary {
+  margin-left: auto;
+}
+.team form {
+  max-width: 560px;
+}
+.team form label {
+  margin: 16px 0;
+}
+.teamHint {
+  border-left: 3px solid #147564;
+  background: #eef6f5;
+  padding: 12px;
+}
+.member,
+.teamEvent,
+.roleDescription {
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(0, 1fr) minmax(110px, 1fr) minmax(0, 1.3fr);
+  padding: 14px 0;
+  gap: 12px;
+  border-top: 1px solid #dae3ea;
+}
+.member > div:last-child {
+  text-align: right;
+}
+.team small {
+  line-height: 1.5;
+}
+.teamRole {
+  justify-self: start;
+  padding: 5px 10px;
+  border-radius: 5px;
+  background: #eef2f7;
+  color: #30495b;
+  font-size: 14px;
+}
+.teamRole.manager {
+  color: #08594e;
+  background: #dff2ee;
+}
+.teamRole.admin {
+  background: #e6edf9;
+  color: #174b92;
+}
+.teamRole.disabled {
+  color: #923719;
+  background: #fff1eb;
+}
+.teamEvent {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr) auto;
+}
+.teamEvent p {
+  margin: 6px 0 0;
+}
+.roleDescription {
+  grid-template-columns: 100px 1fr;
+}
+@media (max-width: 720px) {
+  .team section {
+    padding: 14px;
+  }
+  .team > .cashTabs {
+    gap: 4px;
+  }
+  .team > .cashTabs button {
+    margin: 0;
+    padding-inline: 7px;
+    font-size: 13px;
+  }
+  .member {
+    grid-template-columns: 1fr auto;
+  }
+  .member > div:last-child {
+    grid-column: 1/-1;
+    text-align: left;
+  }
+  .teamEvent,
+  .roleDescription {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+  .teamEvent button {
+    justify-self: start;
+  }
+  .team .rangeBar label {
+    width: 100%;
+  }
+}

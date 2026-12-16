@@ -2,6 +2,8 @@
 
 ## 2026-12-15
 
+- Added [Team](README.md#employee-access-and-activity), manager permissions, access history and filtered employee activity. Apply the [team migration](supabase/migrations/20261216030429_team_permissions.sql) after performance reports.
+
 - Added [performance reports](README.md#performance-reports) for monthly and space activity, checked-in and leased hours, current invoice aging and CSV downloads. Apply the [performance migration](supabase/migrations/20261216025518_performance_snapshot.sql) after maintenance and incidents.
 
 - Added [maintenance and incident reports](README.md#maintenance-and-incidents), linked repairs, follow-up history and verified releases. Apply the [maintenance migration](supabase/migrations/20261216024528_maintenance_incidents.sql) after lot inspections.

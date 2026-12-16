@@ -5,7 +5,7 @@
 - R-001. Show 130 unique numbered spaces with relative, admin-editable positions. Match the preliminary lot sketch and label the lower-right building as the office. Place 117–123 and 124–130 in two left-to-right rows in front of the office, with 117–123 closer to it. Confirm positions on site before relying on them.
 - R-002. Separate reservations from parked trucks. Support walk-ins, moves, extensions, cancellations, blocking and explicit checkout. One active truck per bay, even after expected departure.
 - R-003. Reuse customers, companies, contacts and vehicles. Keep walk-in details optional beyond the customer name and payment terms.
-- R-004. Track agreed amounts independently of individual receipts. Preserve administrator adjustment reasons and employee attribution. Report net cash, balances, occupancy and departures separately.
+- R-004. Track agreed amounts independently of individual receipts. Preserve admin and manager adjustment reasons and employee attribution. Report net cash, balances, occupancy and departures separately.
 - R-005. Restrict database access to approved employees. Keep private exports outside version control. Reconcile source keys before importing.
 - R-006. Keep gate access, reminders and automatic Square collection outside the initial release. Future workers can consume audited events using an idempotent event ID. Reconcile provider references before adding automated receipts.
 
@@ -67,5 +67,9 @@
 - R-043. Show agreed charges and net receipts side by side by month and space. Include expenses, net cash, receipt methods and private CSV exports. Preserve original payment attribution for adjustments.
 - R-044. Show checked-in and leased utilization separately. Account for moves, early lease releases, daylight saving changes and partial periods. Link space activity to confirmations.
 - R-045. Break current outstanding balances down by invoice age, with access to each stay and a count of unpriced stays.
+
+- R-046. Enforce [role permissions](../README.md#employee-access-and-activity) in the database and interface. All approved employees retain daily close, Reports and CSV access. Managers and admins can correct and refund payments.
+- R-047. Allow admins to grant, edit, disable and restore employee access with a recorded reason. Reject stale changes, uninvited IDs and self-edits.
+- R-048. Provide managers and admins with paginated activity by employee, category and date. Preserve access history for admins and keep access-change details out of routine front desk activity.
 
 [Setup](../README.md)

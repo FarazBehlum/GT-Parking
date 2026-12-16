@@ -17,13 +17,15 @@ export async function call(op: string, p: Input = {}) {
         })
       ).json()
     : await client!.rpc(
-        op === "performance"
-          ? "lot_performance"
-          : op.startsWith("report")
-            ? "lot_reports"
-            : op.startsWith("inspection")
-              ? "inspect_lot"
-              : "parking",
+        op === "teamActivity"
+          ? "team_activity"
+          : op === "performance"
+            ? "lot_performance"
+            : op.startsWith("report")
+              ? "lot_reports"
+              : op.startsWith("inspection")
+                ? "inspect_lot"
+                : "parking",
         { op, p },
       );
   if (error) throw Error(error.message || error);
@@ -113,7 +115,7 @@ export type Data = {
     record: number | null;
   }[];
   me: string;
-  employees: { id: string; name: string; role: string }[];
+  employees: { id: string; name: string; role: string; version: number }[];
   spaces: Space[];
   customers: Person[];
   vehicles: {

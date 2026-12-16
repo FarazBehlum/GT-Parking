@@ -18,6 +18,7 @@ for (const f of [
   "supabase/migrations/20261216023706_lot_inspections.sql",
   "supabase/migrations/20261216024528_maintenance_incidents.sql",
   "supabase/migrations/20261216025518_performance_snapshot.sql",
+  "supabase/migrations/20261216030429_team_permissions.sql",
 ])
   await db.exec(readFileSync(f, "utf8"));
 const call = async (op, p = {}) =>
@@ -909,6 +910,94 @@ const spaceMove = performanceData.moves.find((m) => m.rental === a.rental);
 assert.ok(spaceMove && spaceMove.previous !== 5);
 assert.equal(performanceData.receiptSpaces[pay.record], spaceMove.previous);
 assert.equal(performanceData.payments.length, (await read()).payments.length);
+const activityLog = async (query = {}) =>
+  (
+    await db.query("select team_activity('teamActivity',$1) as data", [
+      JSON.stringify({ from: today, to: today, ...query }),
+    ])
+  ).rows[0].data;
+const sam = {
+  id: "00000000-0000-0000-0000-000000000002",
+  name: "Sam Demo",
+  role: "manager",
+  version: 1,
+  reason: "Shift supervisor",
+};
+await assert.rejects(
+  call("employee", { ...sam, id: (await read()).me }),
+  /own access/,
+);
+await assert.rejects(call("employee", { ...sam, reason: "" }), /reason/);
+await db.exec(staff);
+await db.exec("update employees set role='staff' where id=auth.uid()");
+await assert.rejects(call("employee", sam), /Admin/);
+await assert.rejects(activityLog(), /Supervisor/);
+await snapshot();
+await assert.rejects(
+  call("refund", { original: pay.record, amount: 1, reason: "test" }),
+  /manager/,
+);
+await assert.rejects(
+  call("correction", { original: pay.record, amount: 1, reason: "test" }),
+  /manager/,
+);
+await assert.rejects(call("closeDay", await countInput()), /Already closed/);
+await db.exec(admin);
+const newStaff = {
+  id: "00000000-0000-0000-0000-000000000003",
+  name: "Training employee",
+  version: 0,
+  role: "staff",
+  reason: "Training access",
+};
+await assert.rejects(call("employee", newStaff), /Invite/);
+await db.query("insert into auth.users(id) values ($1)", [newStaff.id]);
+await db.exec("set demo.actor='00000000-0000-0000-0000-000000000003'");
+await assert.rejects(read(), /Employee access/);
+await db.exec(admin);
+await call("employee", newStaff);
+await db.exec("set demo.actor='00000000-0000-0000-0000-000000000003'");
+assert.equal((await read()).me, newStaff.id);
+await db.exec(admin);
+await call("employee", sam);
+await assert.rejects(call("employee", sam), /changed/);
+const accessEvents = await activityLog({
+  category: "Access",
+  employee: sam.id,
+});
+assert.equal(accessEvents.rows[0].reason, sam.reason);
+assert.match(accessEvents.rows[0].summary, /staff.*manager/);
+assert.ok(!(await read()).activity.some((e) => e.action === "employee"));
+await db.exec(staff);
+await snapshot();
+await inspect("Read");
+await report("Read");
+assert.equal((await activityLog({ category: "Access" })).total, 0);
+assert.ok((await activityLog({ category: "Lot" })).total > 0);
+await assert.rejects(call("layout", { space: 1 }), /Admin/);
+await assert.rejects(call("employee", { ...sam, role: "admin" }), /Admin/);
+await call("refund", {
+  original: pay.record,
+  amount: 1,
+  reason: "Authorized refund",
+});
+await call("correction", {
+  original: pay.record,
+  amount: 1,
+  reason: "Authorized correction",
+});
+await assert.rejects(
+  call("refund", { original: pay.record, amount: 1 }),
+  /reason/,
+);
+await db.exec(admin);
+await call("employee", { ...sam, version: 2, role: "disabled" });
+await db.exec(staff);
+await assert.rejects(read(), /Employee access/);
+await assert.rejects(activityLog(), /Supervisor/);
+await db.exec(admin);
+await call("employee", { ...sam, version: 3, role: "staff" });
+assert.equal((await read()).employees.find((e) => e.id === sam.id).version, 4);
 await db.exec("update employees set role='disabled' where id=auth.uid()");
 await assert.rejects(snapshot(), /Employee access/);
 await assert.rejects(report("Read"), /Employee access/);

@@ -33,6 +33,7 @@ import {
   Wallet,
   Receipt,
   Settings,
+  UsersRound,
   ChartNoAxesCombined,
   ChartColumn,
   Search,
@@ -68,6 +69,7 @@ import { Availability } from "./availability";
 import { ChangeLog } from "./history";
 import { ReservationNames, ReservationFields, ProfileFields } from "./editors";
 import { Reports, type ReportSource } from "./reports";
+import { Team } from "./team";
 import { Performance } from "./performance-view";
 import { Inspections } from "./inspections";
 import { ReservationCalendar } from "./calendar";
@@ -480,6 +482,7 @@ const pages = [
   "Inspections",
   "Maintenance",
   "Reports",
+  "Team",
 ];
 const icons = [
   Map,
@@ -496,6 +499,7 @@ const icons = [
   ListChecks,
   Wrench,
   ChartNoAxesCombined,
+  UsersRound,
 ];
 
 function FrontDesk({
@@ -685,7 +689,7 @@ const names: Record<string, string> = {
   block: "Block space",
   unblock: "Reopen space",
   layout: "Save position",
-  employee: "Set employee access",
+
   expense: "Record expense",
   customer: "Add customer",
   vehicle: "Add vehicle",
@@ -756,7 +760,13 @@ export default function Page() {
         <p role="alert">{error}</p>
       </main>
     );
-  return <Office d={d} reload={load} />;
+  return (
+    <Office
+      key={d.me + ":" + d.employees.find((e) => e.id === d.me)?.role}
+      d={d}
+      reload={load}
+    />
+  );
 }
 function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
   useEffect(() => {
@@ -788,7 +798,8 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
   const { customer, vehicle, paid, balance, status, active, live, late, fits } =
     ledger(d);
   const me = d.employees.find((e) => e.id === d.me)!,
-    admin = me.role === "admin";
+    admin = me.role === "admin",
+    supervisor = admin || me.role === "manager";
   const r = d.rentals.find((r) => r.id === id),
     s = d.spaces[space - 1],
     c = customer(cid);
@@ -1120,7 +1131,7 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
             </small>
           </span>
           <b>{money(a.amount)}</b>
-          {admin && a.amount > 0 && (
+          {supervisor && a.amount > 0 && (
             <button
               onClick={() => {
                 A(a.id);
@@ -1180,11 +1191,12 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
         )}
       </header>
       <nav>
-        {[0, 7, 9, 8, 11, 12, 10, 1, 13, 2, 3, 4, 5, 6].map((i) => {
+        {[0, 7, 9, 8, 11, 12, 10, 1, 13, 2, 3, 4, 5, 14, 6].map((i) => {
           const name = pages[i];
           const Icon = icons[i];
           return (
-            (i !== 6 || admin) && (
+            (i !== 6 || admin) &&
+            (i !== 14 || supervisor) && (
               <button
                 key={name}
                 title={name}
@@ -1210,18 +1222,22 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
       <main>
         <div className="heading">
           <h1>{page === 12 ? "Maintenance & incidents" : pages[page]}</h1>
-          {page !== 7 && page !== 11 && page !== 12 && page !== 13 && (
-            <div className="search">
-              <Search size={18} />
-              <input
-                aria-label="Search by confirmation, space, name, phone or plate"
-                type="search"
-                placeholder="Confirmation, space, name…"
-                value={q}
-                onChange={(e) => Q(e.target.value)}
-              />
-            </div>
-          )}
+          {page !== 7 &&
+            page !== 11 &&
+            page !== 12 &&
+            page !== 13 &&
+            page !== 14 && (
+              <div className="search">
+                <Search size={18} />
+                <input
+                  aria-label="Search by confirmation, space, name, phone or plate"
+                  type="search"
+                  placeholder="Confirmation, space, name…"
+                  value={q}
+                  onChange={(e) => Q(e.target.value)}
+                />
+              </div>
+            )}
         </div>
         {confirmationResults ? (
           <section aria-label="Confirmation lookup">
@@ -1232,6 +1248,8 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
               <p role="status">No stay found for this confirmation number.</p>
             )}
           </section>
+        ) : page === 14 && supervisor ? (
+          <Team d={d} reload={reload} show={show} admin={admin} />
         ) : page === 13 ? (
           <Performance d={d} show={show} />
         ) : page === 12 ? (
@@ -1375,12 +1393,7 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
             {page === 6 && (
               <section>
                 <h2>Employee access</h2>
-                {d.employees.map((e) => (
-                  <p key={e.id}>
-                    {e.name} · {e.role} · {e.id}
-                  </p>
-                ))}
-                {btn("employee")}
+                <button onClick={() => P(14)}>Manage team</button>
               </section>
             )}
             {page === 5 && dates}
@@ -2139,20 +2152,6 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
                         accept="image/jpeg,image/png"
                         name="receipt"
                       />
-                    </label>
-                  </>
-                )}
-                {op === "employee" && (
-                  <>
-                    {field("id", "Supabase Auth user UUID", true)}
-                    {field("name", "Employee name", true)}
-                    <label>
-                      Role
-                      <select name="role">
-                        <option>staff</option>
-                        <option>admin</option>
-                        <option>disabled</option>
-                      </select>
                     </label>
                   </>
                 )}

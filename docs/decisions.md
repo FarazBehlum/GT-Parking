@@ -130,7 +130,7 @@ A deposit pays toward parking. Partial payments and changes of tender keep the a
 
 ## D-027 · Shared daily close
 
-Combine all employees by Eastern calendar day and retain employee attribution per receipt. Count cash collected after refunds, excluding opening cash and expenses. Reconcile Zelle and Square separately. The demo lets an approved employee record the count and preserves earlier counts if new receipts arrive. Confirm close permissions before live use.
+Combine all employees by Eastern calendar day and retain employee attribution per receipt. Count cash collected after refunds, excluding opening cash and expenses. Reconcile Zelle and Square separately. The demo lets an approved employee record the count and preserves earlier counts if new receipts arrive. Close permissions confirmed in [D-031](#d-031--employee-permissions).
 
 ## D-028 · Lot inspections
 
@@ -147,3 +147,9 @@ Show agreed charges and net receipts side by side. Use the space assigned at eac
 Use elapsed Eastern time through the refresh timestamp. Split checked-in hours at recorded moves. Temporary absences still count as checked in. Measure leased hours separately until the earlier of release and contract end. Include every numbered space in the denominator, even while blocked. Incomplete records can understate utilization.
 
 Open invoices use current balances across all dates, independent of report dates. Age each unpaid installment from its own due date. Unpriced and cancelled stays contribute no receivable.
+
+## D-031 · Employee permissions
+
+The owner chose admin, manager and staff roles. All approved employees may finalize a shared daily close, view Reports and export CSVs. Admins and managers may record refunds and corrections with a reason, replacing the earlier admin-only rule. Only admins edit access and map positions. Disabled is an access state. Preserve historical records when disabling an account.
+
+The demo gives managers and admins a team activity view. Reserve access-change reasons for admins. Separate employee accounts preserve attribution. Access changes require a reason, a current account version and a different administrator from the affected user. See the [permissions table](../README.md#employee-access-and-activity).
