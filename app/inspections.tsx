@@ -50,7 +50,7 @@ type Board = {
   checks: Entry[];
 };
 
-async function compress(file: File) {
+export async function compress(file: File) {
   const image = await createImageBitmap(file);
   const scale = Math.min(1, 960 / Math.max(image.width, image.height));
   const canvas = document.createElement("canvas");
@@ -84,10 +84,12 @@ function Assignment({ expected: e }: { expected: Expected }) {
 }
 
 export function Inspections({
+  report,
   d,
   show,
 }: {
   d: Data;
+  report: (source: { space: number; check: number; rental?: number }) => void;
   show: (r: Rental) => void;
 }) {
   const heading = useRef<HTMLHeadingElement>(null);
@@ -189,6 +191,13 @@ export function Inspections({
         </small>
         <Assignment expected={c.expected} />
         {c.note && <p>{c.note}</p>}
+        <button
+          onClick={() =>
+            report({ space: c.space, check: c.id, rental: c.expected.rental })
+          }
+        >
+          Report issue
+        </button>
         {rental && <button onClick={() => show(rental)}>Open stay</button>}
         {c.attached &&
           (photo?.id === c.id ? (

@@ -60,4 +60,8 @@
 - R-038. Support shared lot inspections by walk and manual camera review. Store the expected assignment, observation, employee, timestamp and optional vehicle identifier, note and photo. Prevent duplicate checks and reject stale assignments.
 - R-039. Keep temporarily absent trucks and empty leased spaces held without discrepancies. Preserve the original observation and record resolution details separately. Require a reason for skipped spaces and carry unresolved issues across rounds.
 
+- R-040. Record incidents and repairs at numbered spaces or shared areas. Link stays, inspection observations and related repairs. Allow approved employees to view notes, photos, status, assignment and dated resolution history.
+- R-041. Support urgent and overdue work, follow-up dates, documented updates and reopening. Reject stale updates.
+- R-042. Block a free space for a repair only by explicit employee choice. Require a verified repair and resolution to reopen it. Protect existing assignments and unrelated blocks.
+
 [Setup](../README.md)

@@ -135,3 +135,7 @@ Combine all employees by Eastern calendar day and retain employee attribution pe
 ## D-028 · Lot inspections
 
 Staff use both walks and camera reviews. An empty spot assigned to a checked-in truck means temporarily away unless staff explicitly request review. Empty leased spaces are expected under D-024. Neither absence changes billing or availability. The demo uses a single shared round, one saved observation per space and documented partial completion. Confirm photo retention and access before live use.
+
+## D-029 · Maintenance and incident access
+
+All approved employees may read incident details and photos. Repair work can link to an incident while keeping its own status and history. An explicit repair hold uses the existing availability check. Staff must record the resolution and confirm the repair check before releasing that hold. Other blocks remain separate. Reopening a report requires a note and leaves availability unchanged. Retention of photos and historical incident records remains open.

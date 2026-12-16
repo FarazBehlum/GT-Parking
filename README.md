@@ -34,6 +34,15 @@ Select the agreed rate when booking. Daily rates are $30 for cash or Zelle and $
 
 Recording a payment keeps the quoted rate. Credit card bookings default to manual Square entry.
 
+## Maintenance and incidents
+
+Open **Maintenance** to report an incident or start a repair. Staff can also choose **Report issue** from a numbered space or inspection, or **Report incident** from a stay. Linked inspections show the original observation and any photo. A report leaves the inspection, stay and bill unchanged.
+
+- Record the date, location, title and description. For a gate, office, workshop or other shared location, choose **Common area**. Add the customer, urgency, employee, follow-up date or photo as needed. All approved employees can read reports and photos. Use fictional details and images in the demo.
+- Use **Create linked repair** on an incident to track the work separately. Each report keeps a dated activity history with the employee, notes, status and assignment. Use **Awaiting check** when the work is ready to verify.
+- Select **Block space** only for a free numbered space. Existing assignments and blocks are protected. To release a repair hold, open the repair from the map or Maintenance, choose **Resolved**, describe the work and confirm the repair check. Reopening a report does not automatically block a space.
+- Review urgent, overdue and blocked work from the active list. Search resolved reports to reopen an issue with a new note.
+
 ## Lot inspections
 
 Open **Inspections** and start or resume the shared round. Choose **Lot walk** or **Camera** for each check. Camera means an employee is reviewing footage manually. The app does not connect to cameras.
@@ -175,7 +184,7 @@ The demo bypasses sign-in only in development and uses an in-memory PGlite datab
 
 ## Supabase setup
 
-1. Create an isolated Supabase project. Disable public signups. Apply [the initial migration](supabase/migrations/202612140001_lot.sql), [the office rows migration](supabase/migrations/20261214223631_office_rows.sql), [stay pricing](supabase/migrations/20261215071844_stay_pricing.sql), [date-only stays](supabase/migrations/20261215144951_date_only_stays.sql), [date editing](supabase/migrations/20261215151234_edit_stay_dates.sql), [reservation details and history](supabase/migrations/20261215154153_reservation_details.sql), [company accounts](supabase/migrations/20261215160133_customer_accounts.sql), [front desk](supabase/migrations/20261215210352_front_desk.sql), [monthly parking and leases](supabase/migrations/20261215211908_monthly_parking.sql), [reservation names](supabase/migrations/20261215214028_reservation_names.sql), [reservation folio](supabase/migrations/20261216021513_reservation_folio.sql) and [lot inspections](supabase/migrations/20261216023706_lot_inspections.sql) in order. Skip migrations already applied. Never run demo SQL there.
+1. Create an isolated Supabase project. Disable public signups. Apply [the initial migration](supabase/migrations/202612140001_lot.sql), [the office rows migration](supabase/migrations/20261214223631_office_rows.sql), [stay pricing](supabase/migrations/20261215071844_stay_pricing.sql), [date-only stays](supabase/migrations/20261215144951_date_only_stays.sql), [date editing](supabase/migrations/20261215151234_edit_stay_dates.sql), [reservation details and history](supabase/migrations/20261215154153_reservation_details.sql), [company accounts](supabase/migrations/20261215160133_customer_accounts.sql), [front desk](supabase/migrations/20261215210352_front_desk.sql), [monthly parking and leases](supabase/migrations/20261215211908_monthly_parking.sql), [reservation names](supabase/migrations/20261215214028_reservation_names.sql), [reservation folio](supabase/migrations/20261216021513_reservation_folio.sql), [lot inspections](supabase/migrations/20261216023706_lot_inspections.sql) and [maintenance and incidents](supabase/migrations/20261216024528_maintenance_incidents.sql) in order. Skip migrations already applied. Never run demo SQL there.
 2. Create an employee in Supabase Auth. Substitute that user's UUID and name in the bootstrap statement below and run in the SQL editor.
 3. Set NEXT_PUBLIC_DEMO=false, NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY in .env.local or the deployment environment. Keep service keys out of the app. Run `npm run build` and `npm start`.
 4. Sign in as the administrator. Invite other users via Supabase Auth and grant access by UUID in Settings. Verify staff cannot edit the layout, correct receipts or change employee roles. Test two concurrent booking attempts in staging before going live.

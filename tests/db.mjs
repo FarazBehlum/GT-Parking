@@ -16,6 +16,7 @@ for (const f of [
   "supabase/migrations/20261215214028_reservation_names.sql",
   "supabase/migrations/20261216021513_reservation_folio.sql",
   "supabase/migrations/20261216023706_lot_inspections.sql",
+  "supabase/migrations/20261216024528_maintenance_incidents.sql",
 ])
   await db.exec(readFileSync(f, "utf8"));
 const call = async (op, p = {}) =>
@@ -832,7 +833,79 @@ assert.equal(
   (await inspect("Read", { round: sweep.active })).checks[0].resolution,
   "Verified with office",
 );
+const report = async (action, p = {}) =>
+  (
+    await db.query("select lot_reports($1,$2) as data", [
+      "report" + action,
+      JSON.stringify(p),
+    ])
+  ).rows[0].data;
+const ticket = {
+  kind: "Incident",
+  occurred: today,
+  space: issueRow.space,
+  inspection: issueRow.id,
+  title: "Damaged sign",
+  note: "Sign bent",
+  photo: "data:image/jpeg;base64,/9j/AA==",
+};
+const incident = await report("Create", ticket);
+const repair = {
+  kind: "Maintenance",
+  occurred: today,
+  space: unused[5].id,
+  title: "Replace sign",
+  note: "Needs repair",
+  parent: incident.id,
+  hold: "block",
+};
+await assert.rejects(
+  report("Create", { ...repair, space: away.space }),
+  /assignments/,
+);
+assert.equal((await report("Read")).length, 1);
+const job = await report("Create", repair);
+const held = await report("Read");
+assert.ok(held[0].held);
+assert.equal(held[0].parent, incident.id);
+assert.equal(held[1].observation.identifier, "TEST");
+assert.equal(held[1].entries[0].photo, undefined);
+assert.equal(
+  await report("Photo", { id: held[1].entries[0].id }),
+  ticket.photo,
+);
+await assert.rejects(call("unblock", { space: repair.space }), /repair_hold/);
+await assert.rejects(
+  call("reserve", { ...startMonth, space: repair.space }),
+  /unavailable/,
+);
+const done = {
+  id: job.id,
+  revision: held[0].entries[0].id,
+  status: "Resolved",
+  note: "Checked new sign",
+  hold: "release",
+};
+await assert.rejects(report("Update", done), /Verify/);
+await db.exec("set demo.actor='00000000-0000-0000-0000-000000000002'");
+assert.equal(
+  await report("Photo", { id: held[1].entries[0].id }),
+  ticket.photo,
+);
+await report("Update", { ...done, verified: "on" });
+await db.exec("set demo.actor='00000000-0000-0000-0000-000000000001'");
+await assert.rejects(report("Update", { ...done, verified: "on" }), /changed/);
+assert.equal((await report("Read"))[0].entries.length, 2);
+assert.equal(
+  (await read()).spaces.find((s) => s.id === repair.space).blocked,
+  null,
+);
 await db.exec("update employees set role='disabled' where id=auth.uid()");
+await assert.rejects(report("Read"), /Employee access/);
+await assert.rejects(
+  report("Photo", { id: held[1].entries[0].id }),
+  /Employee access/,
+);
 await assert.rejects(inspect("Read"), /Employee access/);
 await assert.rejects(history(before.id), /Employee access required/);
 await assert.rejects(

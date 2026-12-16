@@ -17,7 +17,11 @@ export async function call(op: string, p: Input = {}) {
         })
       ).json()
     : await client!.rpc(
-        op.startsWith("inspection") ? "inspect_lot" : "parking",
+        op.startsWith("report")
+          ? "lot_reports"
+          : op.startsWith("inspection")
+            ? "inspect_lot"
+            : "parking",
         { op, p },
       );
   if (error) throw Error(error.message || error);
@@ -29,6 +33,7 @@ export type Space = {
   y: number;
   angle: number;
   blocked: string;
+  repair?: number;
 };
 export type Month = { start: string; end: string; due: string; amount: number };
 export type Rental = {

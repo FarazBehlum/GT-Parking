@@ -83,6 +83,13 @@ async function withOfficeRows(database: Promise<PGlite>) {
       "utf8",
     ),
   );
+  await db.exec(
+    readFileSync(
+      process.cwd() +
+        "/supabase/migrations/20261216024528_maintenance_incidents.sql",
+      "utf8",
+    ),
+  );
   return db;
 }
 let ready: Promise<PGlite> | undefined;
@@ -98,9 +105,11 @@ export async function POST(req: Request) {
     const { op, p } = await req.json();
     const db = await (ready ??= withOfficeRows((cache.lot ??= init())));
     const result = await db.query(
-      op.startsWith("inspection")
-        ? "select inspect_lot($1,$2) as data"
-        : "select parking($1,$2) as data",
+      op.startsWith("report")
+        ? "select lot_reports($1,$2) as data"
+        : op.startsWith("inspection")
+          ? "select inspect_lot($1,$2) as data"
+          : "select parking($1,$2) as data",
       [op, JSON.stringify(p)],
     );
     return Response.json(result.rows[0]);

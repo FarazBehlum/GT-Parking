@@ -19,6 +19,7 @@ import {
 import { GroupBooking } from "./group";
 import { useEffect, useState, FormEvent } from "react";
 import {
+  Wrench,
   ListChecks,
   CalendarClock,
   Truck,
@@ -65,6 +66,7 @@ import {
 import { Availability } from "./availability";
 import { ChangeLog } from "./history";
 import { ReservationNames, ReservationFields, ProfileFields } from "./editors";
+import { Reports, type ReportSource } from "./reports";
 import { Inspections } from "./inspections";
 import { ReservationCalendar } from "./calendar";
 import { Lot } from "./lot";
@@ -474,6 +476,7 @@ const pages = [
   "Calendar",
   "Monthly & leases",
   "Inspections",
+  "Maintenance",
 ];
 const icons = [
   Map,
@@ -488,6 +491,7 @@ const icons = [
   CalendarRange,
   CalendarClock,
   ListChecks,
+  Wrench,
 ];
 
 function FrontDesk({
@@ -809,6 +813,13 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
             ? "walk"
             : "reserve",
     );
+  }
+  const [source, setSource] = useState<ReportSource>();
+  function report(from: ReportSource) {
+    open("");
+    Q("");
+    setSource(from);
+    P(12);
   }
   function show(r: Rental) {
     I(r.id);
@@ -1165,7 +1176,7 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
         )}
       </header>
       <nav>
-        {[0, 7, 9, 8, 11, 10, 1, 2, 3, 4, 5, 6].map((i) => {
+        {[0, 7, 9, 8, 11, 12, 10, 1, 2, 3, 4, 5, 6].map((i) => {
           const name = pages[i];
           const Icon = icons[i];
           return (
@@ -1180,6 +1191,7 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
                   setContractPlan(undefined);
                   setWaiting(undefined);
                   setBookFor(0);
+                  setSource(undefined);
                   P(i);
                   Q("");
                 }}
@@ -1193,8 +1205,8 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
       </nav>
       <main>
         <div className="heading">
-          <h1>{pages[page]}</h1>
-          {page !== 7 && page !== 11 && (
+          <h1>{page === 12 ? "Maintenance & incidents" : pages[page]}</h1>
+          {page !== 7 && page !== 11 && page !== 12 && (
             <div className="search">
               <Search size={18} />
               <input
@@ -1216,8 +1228,16 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
               <p role="status">No stay found for this confirmation number.</p>
             )}
           </section>
+        ) : page === 12 ? (
+          <Reports
+            d={d}
+            source={source}
+            key={JSON.stringify(source)}
+            show={show}
+            reload={reload}
+          />
         ) : page === 11 ? (
-          <Inspections d={d} show={show} />
+          <Inspections d={d} show={show} report={report} />
         ) : page === 10 ? (
           <Contracts
             d={d}
@@ -1626,8 +1646,17 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
                   {labels[status(s)]} {s.blocked}
                 </p>
                 {assigned.length > 0 && rows(assigned)}
+                <button onClick={() => report({ space: s.id })}>
+                  Report issue
+                </button>
                 {s.blocked ? (
-                  btn("unblock")
+                  s.repair ? (
+                    <button onClick={() => report({ id: s.repair })}>
+                      Review repair #{s.repair}
+                    </button>
+                  ) : (
+                    btn("unblock")
+                  )
                 ) : (
                   <>
                     {assigned.length ? (
@@ -1845,6 +1874,13 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
                   rateLine(r) && <p>{rateLine(r)}</p>
                 )}
                 <button onClick={() => open("history")}>Change log</button>
+                {page !== 12 && (
+                  <button
+                    onClick={() => report({ space: r.space, rental: r.id })}
+                  >
+                    Report incident
+                  </button>
+                )}
                 {r.state !== "cancelled" && (
                   <button onClick={() => open("documents")}>
                     Invoices & receipts

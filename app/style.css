@@ -2070,3 +2070,133 @@ section details summary {
     width: 100%;
   }
 }
+
+.caseDesk {
+  max-width: 1050px;
+  margin: auto;
+}
+.caseDesk .cashTabs button:last-child {
+  margin-left: auto;
+}
+.caseMetrics,
+.caseGrid {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.caseMetrics {
+  background: #163541;
+  color: #fff;
+  padding: 20px;
+  border-radius: 10px;
+  margin-top: 16px;
+}
+.caseMetrics div {
+  padding-left: 14px;
+  border-left: 2px solid #89c5c1;
+}
+.caseMetrics b {
+  display: block;
+  font-size: 24px;
+  font-variant-numeric: tabular-nums;
+}
+.caseGrid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 16px;
+}
+.caseDesk input,
+.caseDesk select,
+.caseDesk label {
+  min-width: 0;
+  max-width: 100%;
+}
+.caseDesk textarea {
+  display: block;
+  width: 100%;
+  font: inherit;
+  font-weight: 400;
+  border: 1px solid #b6c9d1;
+  padding: 12px;
+  border-radius: 6px;
+  margin-top: 5px;
+  resize: vertical;
+}
+.caseDesk textarea:focus-visible {
+  outline: 3px solid #fa9839;
+  outline-offset: 2px;
+}
+.caseDesk .caseRow {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr 22px;
+  gap: 12px;
+  align-items: center;
+}
+.caseRow span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.caseNote {
+  padding: 14px 0;
+  border-top: 1px solid #dae2e6;
+}
+.caseNote img {
+  display: block;
+  max-width: 100%;
+  max-height: 440px;
+}
+.caseNote p {
+  white-space: pre-wrap;
+  margin: 8px 0;
+}
+.caseDesk .attention {
+  color: #aa3325;
+}
+.caseDesk .holdNotice {
+  background: #fff4d9;
+  color: #69430a;
+  padding: 12px;
+  margin: 16px 0;
+  border-left: 3px solid #e4a630;
+}
+.caseDesk .holdNotice label {
+  margin: 0;
+}
+.caseDesk form .primary {
+  margin-top: 16px;
+}
+.caseDesk small {
+  line-height: 1.55;
+}
+@media (max-width: 680px) {
+  .caseDesk section {
+    padding: 14px;
+  }
+  .caseDesk .cashTabs {
+    gap: 4px;
+  }
+  .caseDesk .cashTabs button {
+    margin: 0;
+  }
+  .caseMetrics {
+    padding: 12px;
+    gap: 6px;
+    font-size: 13px;
+  }
+  .caseMetrics div {
+    padding-left: 6px;
+  }
+  .caseGrid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+  .caseDesk .caseRow {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 18px;
+    gap: 6px;
+  }
+  .caseRow span:first-child {
+    grid-column: 1/-1;
+  }
+  .caseDesk form .primary {
+    width: 100%;
+  }
+}
