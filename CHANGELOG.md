@@ -2,6 +2,8 @@
 
 ## 2026-12-16
 
+- Added [opening folio review](docs/import.md#reviewed-opening-folios) for agreed monthly amounts, partial payments and documented discounts.
+
 - Added [approved date corrections](docs/import.md#applying-approved-dates) with source verification, a separate output directory and an audit record.
 
 - Added a [private agreement review](docs/import.md#agreements-and-dates) for unpriced stays, monthly terms, conflicting departures and year changes. The review checks input fingerprints and leaves original exports unchanged.

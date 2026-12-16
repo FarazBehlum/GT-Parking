@@ -7,9 +7,23 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 from agreements import inspect, parse, rollover
 from date_copy import correct
+from opening_folios import folio
 
 
 class AgreementTest(unittest.TestCase):
+    def test_discount(self):
+        self.assertEqual(folio("300", "265")["balance"], "35.00")
+        discount = dict(amount="35", reason="Agreed concession",
+                        recorded_by="Demo", recorded_at="2026-01-02T10:00:00Z")
+        discounted = folio("300", "265", discount)
+        self.assertEqual(discounted["status"], "settled")
+        self.assertEqual(discounted["paid"], "265")
+        self.assertEqual(folio("300", "310")["status"], "credit")
+        with self.assertRaises(ValueError):
+            folio("300", "265", {"amount": "35"})
+        with self.assertRaises(ValueError):
+            folio("", "0")
+
     def test_copy(self):
         raw = b'1,"two, three",,,,"01/02/2025",007\r\n'
         row = {"cell": "F1", "original": "01/02/2025", "proposed": "2026-01-02"}

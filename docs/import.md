@@ -34,6 +34,12 @@ Verify repeated receipts against processor transaction records. A two-day stay c
 
 No review decision writes to Supabase. Rehearse with a verified backup and compare balances and space assignments before live cutover.
 
+### Reviewed opening folios
+
+After checking the original totals, create opening_review.json privately with source_sha256 from the reviewed manifest and an approved array of entries. Each entry needs legacy_id as text. Include monthly_row only when the monthly agreement applies to this period and its ID and space match the register. An optional discount object requires amount in dollars as text, reason, recorded_by and recorded_at. Without a recorded discount, keep any shortfall due.
+
+Run **python tools/opening_folios.py "reviewed exports" "private review directory"**. The new opening_folios.json covers selected stays only. Compare it with source totals and explain each difference. Keep credits separate. No receipt or automatic folio closure is posted.
+
 | Export | Destination and checks |
 | --- | --- |
 | Parking Spots | B–V is a snapshot. Compare P to AA in the AA–AV register and verify the spot in AB. Stage stay IDs as text. Check dates, truck and trailer separately. Never post previous receipts again. |

@@ -171,3 +171,7 @@ Extend [D-033](#d-033--stay-identity-during-migration) by keeping each source ob
 ## D-035 · Private corrections
 
 Follow [D-034](#d-034--historical-agreements) using an explicit list of approved date cells. Preserve unresolved departure conflicts independently from agreed balances. A difference between a monthly rate and an earlier payment is due only if that rate applies to the paid period.
+
+## D-036 · Monthly discounts
+
+Clarifies [D-035](#d-035--private-corrections). Use one agreed amount per monthly period. A partial payment leaves the difference due until another payment or an explicit discount covers it. Preserve the agreed rate, payment history and discount record independently. Never infer a discount from a paid label.

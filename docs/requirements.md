@@ -81,4 +81,6 @@
 
 - R-053. Apply approved historical date corrections only to a new private export copy. Trace each change to its source cell and verify unrelated values remain unchanged.
 
+- R-054. Keep a monthly shortfall open until covered. A discount must record its amount, reason, employee and timestamp without increasing receipts.
+
 [Setup](../README.md)
