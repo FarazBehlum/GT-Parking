@@ -106,4 +106,6 @@
 
 - R-066. Preserve local backups and create [portable encrypted snapshots](../README.md#portable-onedrive-backups) for the designated OneDrive account. Keep the recovery secret separate, distinguish local verification from cloud sync and restore only to a separate folder.
 
+- R-067. Keep the most frequent [shift tasks](../README.md#shift-navigation) directly accessible for staff and managers. Group secondary pages, keep the full admin menu and support keyboard and touch access without changing role permissions.
+
 [Setup](../README.md)

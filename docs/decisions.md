@@ -223,3 +223,7 @@ Keep the Windows launcher as the outer access check and require [individual loca
 ## D-048 · Portable trial backups
 
 Extend [D-045](#d-045--trial-recovery) with a separate [OneDrive copy](../README.md#portable-onedrive-backups). Keep a verified recovery key in an independent password manager and a Windows-protected working copy for local checks. Bind delivery to the chosen account. Restore to a separate folder with fresh Windows protection. Sync and a same-machine recovery passed. A second-device drill, retention policy and independent offline storage remain open.
+
+## D-049 · Shift navigation
+
+Order [staff and manager navigation](../README.md#shift-navigation) by expected shift workflow. Keep the same primary order for both roles and give managers a dashboard shortcut. Group related tools and keep Team available to managers while reserving access changes for admins. Preserve admin navigation and live map defaults. Review the order with employees after several shifts. No click tracking was added.

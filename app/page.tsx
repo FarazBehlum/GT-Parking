@@ -22,23 +22,9 @@ import { GroupBooking } from "./group";
 import { useEffect, useState, useMemo, FormEvent } from "react";
 import { financialData, ReportScope } from "./report-scope";
 import {
-  Wrench,
-  ListChecks,
-  CalendarClock,
   Truck,
-  Map,
-  Users,
-  CalendarDays,
   CalendarSearch,
-  CalendarRange,
-  ClipboardList,
   ChevronRight,
-  Wallet,
-  Receipt,
-  Settings,
-  UsersRound,
-  ChartNoAxesCombined,
-  ChartColumn,
   Search,
   X,
   RefreshCw,
@@ -72,7 +58,7 @@ import { Availability } from "./availability";
 import { ChangeLog } from "./history";
 import { ReservationNames, ReservationFields, ProfileFields } from "./editors";
 import { Reports, type ReportSource } from "./reports";
-import { ClipboardCheck } from "lucide-react";
+import { Navigation, pages } from "./navigation";
 import { MigrationCenter } from "./migration";
 import { Team } from "./team";
 import { Performance } from "./performance-view";
@@ -477,43 +463,6 @@ function rateLine(r: Rental) {
       : "";
 }
 
-const pages = [
-  "Parking map",
-  "Dashboard",
-  "Customers",
-  "Stays",
-  "Payments",
-  "Expenses",
-  "Settings",
-  "Availability",
-  "Front desk",
-  "Calendar",
-  "Monthly & leases",
-  "Inspections",
-  "Maintenance",
-  "Reports",
-  "Team",
-  "Migration Center",
-];
-const icons = [
-  Map,
-  ChartColumn,
-  Users,
-  CalendarDays,
-  Wallet,
-  Receipt,
-  Settings,
-  CalendarSearch,
-  ClipboardList,
-  CalendarRange,
-  CalendarClock,
-  ListChecks,
-  Wrench,
-  ChartNoAxesCombined,
-  UsersRound,
-  ClipboardCheck,
-];
-
 function FrontDesk({
   q,
   reload,
@@ -791,7 +740,7 @@ function Session() {
 }
 function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
   useEffect(() => {
-    const dialog = document.querySelector("dialog");
+    const dialog = document.querySelector<HTMLDialogElement>("dialog.shade");
     if (dialog && !dialog.open) dialog.showModal();
   });
   const [contactId, setContactId] = useState(0),
@@ -1220,35 +1169,19 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
           </button>
         )}
       </header>
-      <nav>
-        {[0, 7, 9, 8, 11, 12, 10, 1, 13, 2, 3, 4, 5, 14, 15, 6].map((i) => {
-          const name = pages[i];
-          const Icon = icons[i];
-          return (
-            ((i !== 6 && i !== 15) || admin) &&
-            (i !== 14 || supervisor) && (
-              <button
-                key={name}
-                title={name}
-                aria-label={name}
-                aria-current={i === page ? "page" : undefined}
-                className={i === page ? "chosen" : ""}
-                onClick={() => {
-                  setContractPlan(undefined);
-                  setWaiting(undefined);
-                  setBookFor(0);
-                  setSource(undefined);
-                  P(i);
-                  Q("");
-                }}
-              >
-                <Icon size={18} />
-                {name}
-              </button>
-            )
-          );
-        })}
-      </nav>
+      <Navigation
+        page={page}
+        admin={admin}
+        manager={me.role === "manager"}
+        go={(i) => {
+          setContractPlan(undefined);
+          setWaiting(undefined);
+          setBookFor(0);
+          setSource(undefined);
+          P(i);
+          Q("");
+        }}
+      />
       <main>
         <div className="heading">
           <h1>{page === 12 ? "Maintenance & incidents" : pages[page]}</h1>

@@ -70,6 +70,8 @@ try {
         role,
       );
       await button("Parking map").waitFor();
+      if (role !== "admin")
+        await button(role === "staff" ? "More" : "Office").click();
       assert.equal(await button("Team").count(), role === "staff" ? 0 : 1);
       assert.equal(await button("Settings").count(), role === "admin" ? 1 : 0);
       assert.ok(

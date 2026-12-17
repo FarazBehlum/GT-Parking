@@ -1,6 +1,69 @@
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 // Run on a separate demo. The database tests verify each role with a distinct actor.
+async function verifyShiftMenu(page, role) {
+  const nav = page.getByRole("navigation", { name: "Main" });
+  const button = (name, root = nav) =>
+    root.getByRole("button", { name, exact: true });
+  const head = page.locator("main h1").first();
+  const manager = role === "manager";
+  const groups = [
+    ["Bookings", "Stays", "Calendar", "Monthly & leases"],
+    ["Lot work", "Inspections", "Maintenance"],
+    ["Office", "Expenses", "Reports", manager ? "Team" : "Dashboard"],
+  ];
+  const checkFit = async () =>
+    assert(
+      await nav.evaluate(
+        (n) =>
+          n.scrollWidth <= n.clientWidth + 1 &&
+          [...n.querySelectorAll("button")]
+            .filter((b) => b.offsetWidth)
+            .every(
+              (b) => b.offsetHeight >= 44 && b.scrollWidth <= b.clientWidth + 1,
+            ),
+      ),
+    );
+  assert.equal(await nav.getByRole("button").count(), manager ? 9 : 8);
+  await checkFit();
+  for (const [group, ...items] of groups) {
+    await button(group).press("Enter");
+    for (const name of items) {
+      await button(name).click();
+      assert.equal(
+        await head.innerText(),
+        name === "Maintenance" ? "Maintenance & incidents" : name,
+      );
+      assert.equal(await button(name).getAttribute("aria-current"), "page");
+      await checkFit();
+    }
+  }
+  await button("Parking map").click();
+  for (const width of [900, 390, 320]) {
+    await page.setViewportSize({ width, height: 760 });
+    await checkFit();
+    await button("More").press("Enter");
+    const panel = page.getByRole("dialog", { name: "More pages" });
+    await panel.waitFor();
+    assert.equal(await button("Settings", panel).count(), 0);
+    assert.equal(await button("Migration Center", panel).count(), 0);
+    assert.equal(await button("Team", panel).count(), manager ? 1 : 0);
+    assert.equal(
+      await panel.locator("button[title]").count(),
+      manager ? 11 : 10,
+    );
+    assert(await panel.evaluate((n) => n.scrollWidth <= n.clientWidth + 1));
+    await page.keyboard.press("Escape");
+    await panel.waitFor({ state: "detached" });
+    assert(await button("More").evaluate((n) => n === document.activeElement));
+    await button("More").click();
+    await button("Payments", panel).click();
+    await panel.waitFor({ state: "detached" });
+    assert.equal(await head.innerText(), "Payments");
+    await button("Parking map").click();
+  }
+  await page.setViewportSize({ width: 1366, height: 840 });
+}
 const browser = await chromium.launch({
   channel: process.env.BROWSER || "msedge",
 });
@@ -45,16 +108,20 @@ try {
   });
   await click("Refresh");
   await btn("Settings").waitFor({ state: "detached" });
+  await verifyShiftMenu(page, role);
+  await click("Office");
   await click("Team");
   assert.equal(await btn("Grant access").count(), 0);
   await click("Payments");
   await btn("Adjust").waitFor();
   role = "staff";
   await click("Refresh");
-  await btn("Team").waitFor({ state: "detached" });
+  await btn("Adjust").waitFor({ state: "detached" });
+  await verifyShiftMenu(page, role);
   await click("Payments");
   await btn("Daily close").waitFor();
   assert.equal(await btn("Adjust").count(), 0);
+  await click("Office");
   await click("Reports");
   await btn("Export CSV").waitFor();
   console.log(

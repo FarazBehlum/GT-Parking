@@ -34,6 +34,18 @@ Select the agreed rate when booking. Daily rates are $30 for cash or Zelle and $
 
 Recording a payment keeps the quoted rate. Credit card bookings default to manual Square entry.
 
+## Shift navigation
+
+Staff and managers open on the live parking map. On desktop, the first five links follow daily work. Use **Front desk** for arrivals, departures and overdue stays, **Availability** to find a space for dates, **Payments** for collections and daily close, and **Customers** for profiles. Managers also have a direct **Dashboard** link.
+
+| Expand | Pages |
+| --- | --- |
+| Bookings | Stays, Calendar, Monthly & leases |
+| Lot work | Inspections, Maintenance |
+| Office | Expenses and Reports for both roles, Dashboard for staff, Team for managers |
+
+On phones and smaller tablets, use **Map**, **Front desk**, **Availability** or **More**. Press Escape to close More. Admins retain the full menu, including Settings and Migration Center. Navigation groups do not change [employee permissions](#employee-access-and-activity).
+
 ## Employee access and activity
 
 In hosted staging, each person signs in with an individual Supabase Auth account. See [private trial employee access](#private-trial-employee-access) for the desktop version. Admins open **Team → Grant access** after inviting a user through Supabase Auth. Enter the user UUID once. For an existing employee, choose **Edit access**, set the role and enter a reason. Disabled accounts retain their history. An admin cannot change their own access.
