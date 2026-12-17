@@ -96,7 +96,12 @@ await cluster(data, async (a, b) => {
   const sql = (f) => a.query(readFileSync(f, "utf8"));
   await sql("demo/bootstrap.sql");
   for (const file of readdirSync("supabase/migrations")
-    .filter((f) => f.endsWith(".sql") && !f.endsWith("_employee_security.sql"))
+    .filter(
+      (f) =>
+        f.endsWith(".sql") &&
+        !f.endsWith("_employee_security.sql") &&
+        !f.endsWith("_manager_mfa.sql"),
+    )
     .sort()) {
     await sql("supabase/migrations/" + file);
     if (file.endsWith("_date_only_stays.sql")) await sql("demo/seed.sql");

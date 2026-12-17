@@ -36,6 +36,9 @@ await db.exec(
     "utf8",
   ),
 );
+await db.exec(
+  readFileSync("supabase/migrations/20261217150958_manager_mfa.sql", "utf8"),
+);
 const query = async (sql) =>
   (await db.query("select " + sql + " as value")).rows[0].value;
 const actor = async (n, aal) => {
@@ -75,9 +78,35 @@ await assert.rejects(
   query(`parking('read','{"photo":"data:image/jpeg;base64,QUJD"}')`),
   /Invalid JPEG/,
 );
+await db.exec(
+  "reset role; update public.employees set role='manager' where id=auth.uid(); set role authenticated",
+);
+assert.ok((await query("parking('read')")).timeline);
 await query("employee_session('lock')");
 await assert.rejects(query("employee_session('start')"), /expired/);
+// Reuse the fictional administrator's session to test a manager at both assurance levels.
+await db.exec(
+  "reset role; update auth.sessions set aal='aal1' where user_id=auth.uid()",
+);
+await actor(1, "aal1");
+assert.equal((await query("employee_session('status')")).mfa, true);
+await assert.rejects(
+  query("employee_session('start')"),
+  /verification required/,
+);
+await assert.rejects(query("parking('read')"), /verification required/);
+await actor(1, "aal2");
+await assert.rejects(query("parking('read')"), /verification required/);
+await db.exec(
+  "reset role; update auth.sessions set aal='aal2' where user_id=auth.uid(); set role authenticated",
+);
+await actor(1, "aal1");
+await assert.rejects(query("parking('read')"), /verification required/);
+await actor(1, "aal2");
+assert.equal((await query("employee_session('status')")).mfa, false);
+await assert.rejects(query("employee_session('start')"), /expired/);
 await actor(2, "aal1");
+assert.equal((await query("employee_session('status')")).mfa, false);
 await query("employee_session('start')");
 await query("employee_session('touch')");
 await query("parking('read')");

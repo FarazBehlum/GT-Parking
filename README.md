@@ -286,7 +286,7 @@ The demo bypasses sign-in only in development and uses an in-memory PGlite datab
 
 ## Hosted staging
 
-Use a fresh sign-in for each browser session. Hosted administrators need an authenticator app. At first sign-in, choose **Set up authenticator**, scan the private code and enter the current six digits. Keep the setup screen private. Sign out before leaving a shared device. An idle session ends after 15 minutes and every session ends within 12 hours. See [release checks](docs/production.md#access-and-recovery-checks) before enabling access.
+Use a fresh sign-in for each browser session. Hosted administrators and managers need an authenticator app. Each account needs its own entry in the app. At first sign-in, choose **Set up authenticator**, scan the private code and enter the current six digits. Keep the setup screen private. Sign out before leaving a shared device. An idle session ends after 15 minutes and every session ends within 12 hours. See [release checks](docs/production.md#access-and-recovery-checks) before enabling access.
 
 Use the [production cutover checklist](docs/production.md) for rehearsal results, release checks and rollback steps. Complete [security sign-off](docs/production.md#security-sign-off) before accepting traffic. Real-data migration remains on hold.
 
@@ -294,7 +294,7 @@ Use Node 22.12+ and put the staging project's NEXT_PUBLIC_SUPABASE_URL and NEXT_
 
 The first staging admin is already provisioned. Skip bootstrap on existing projects. Compare migration names and SQL with hosted history before deploying updates because hosted version timestamps can differ. Do not replay migrations by timestamp alone.
 
-For a fresh access test, provision disposable accounts for STAFF, MANAGER, ADMIN and DISABLED. Set QA_<ROLE>_EMAIL and QA_<ROLE>_PASSWORD for each in the test process only. Run **node --env-file=.env.staging.local tests/staging.mjs** with the staging server running and Edge installed. Remove test identities and temporary credentials afterward. See [remaining checks](docs/roadmap.md#open-questions-before-live-use).
+For a fresh access test, provision disposable accounts for STAFF, MANAGER, ADMIN and DISABLED. Set QA_<ROLE>_EMAIL and QA_<ROLE>_PASSWORD for each in the test process only. Run **node --env-file=.env.staging.local tests/staging.mjs** with the staging server running and Edge installed. The automated test stops at the second factor for managers and admins. Verify their access after enrollment in a private browser session. Remove test identities and temporary credentials afterward. See [remaining checks](docs/roadmap.md#open-questions-before-live-use).
 
 ## Supabase setup
 

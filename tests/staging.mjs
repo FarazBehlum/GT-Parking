@@ -47,11 +47,11 @@ try {
       accessToken: async () => access_token,
     });
     const rpc = (name, op, p = {}) => api.rpc(name, { op, p });
-    if (role === "admin") {
-      await page.getByText("Administrator verification").waitFor();
+    if (role === "admin" || role === "manager") {
+      await page.getByText("Two-step verification").waitFor();
       assert.ok((await rpc("parking", "read")).error);
       await page.close();
-      console.log("Admin second factor required");
+      console.log(role + " second factor required");
       continue;
     }
     if (role !== "disabled") await button("Parking map").waitFor();

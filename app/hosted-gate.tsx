@@ -162,7 +162,7 @@ export function HostedGate({ children }: { children: React.ReactNode }) {
           </>
         ) : (
           <>
-            <h2>Administrator verification</h2>
+            <h2>Two-step verification</h2>
             {step === "setup" ? (
               <p>
                 Have your authenticator app ready. You’ll scan a private QR code

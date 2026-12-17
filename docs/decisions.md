@@ -231,3 +231,7 @@ Order [staff and manager navigation](../README.md#shift-navigation) by expected 
 ## D-050 · Hosted access and offline recovery
 
 Keep hosted browser credentials in memory. Require an active Supabase session, current employee access and administrator verification in the database. Use separate [desktop trial access](../README.md#private-trial-employee-access). Keep the offline recovery pair on a disconnected drive with its key stored separately. A synced folder alone cannot establish independent recovery. See [release checks](production.md#access-and-recovery-checks).
+
+## D-051 · Manager verification
+
+Extend [D-050](#d-050--hosted-access-and-offline-recovery) to hosted managers. Both the session and the access token must confirm the second factor before the app returns business data. Staff sign-in and Windows trial accounts stay separate.

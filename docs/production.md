@@ -24,7 +24,7 @@ Keep the dated evidence, findings, account identifiers and remediation details p
 
 ## Access and recovery checks
 
-- Deploy the matching hosted migration and client together. Confirm enrollment privately, test a verified administrator, test an ordinary employee and rehearse lost-device recovery. Verify provider account MFA, compromised-password screening and sign-in rate limits separately. Keep internal schemas private.
+- Deploy the matching hosted migration and client together. Confirm enrollment privately, test both a verified administrator and a verified manager, test an ordinary employee and rehearse lost-device recovery. Verify provider account MFA, compromised-password screening and sign-in rate limits separately. Keep internal schemas private.
 - Protect the default branch with reviewed pull requests, passing tests and blocked force pushes and deletion. Verify dependency alerts, review automation permissions and use fictional fixtures in CI.
 - Review authentication failures and unusual sign-ins with the responsible operator. Confirm who receives alerts and test delivery. Keep security logs free of passwords, codes, tokens, attachment contents and customer details.
 - On the trial workstation, open **GT Parking Offline Backup** and select a writable USB drive. Wait for verification of both encrypted files. Eject and disconnect the drive. Inspect cloud sharing separately and rehearse recovery on an isolated machine. Keep every source until reconciliation and approval.

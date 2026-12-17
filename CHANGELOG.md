@@ -2,6 +2,8 @@
 
 ## 2026-12-17
 
+- Extended [hosted two-step verification](README.md#hosted-staging) to managers and added tests for password-only access and mismatched authentication levels.
+
 - Added [hosted administrator verification](README.md#hosted-staging), database session checks, production response headers, image handling and [offline recovery guidance](docs/production.md#access-and-recovery-checks). Added isolated security regression tests.
 
 - Added a [release security checklist](docs/production.md#security-sign-off). Keep operational evidence and findings private.
