@@ -1,5 +1,9 @@
 # Change log
 
+## 2026-12-17
+
+- Rechecked the private migration queues and documented the [production rehearsal](docs/production.md), including clean build, access controls, booking concurrency and restore checks.
+
 ## 2026-12-16
 
 - Verified [portable OneDrive backups](README.md#portable-onedrive-backups), including sync status and an isolated same-machine restore under fresh Windows protection.
