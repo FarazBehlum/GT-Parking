@@ -1,0 +1,13 @@
+**
+!Dockerfile
+!package.json
+!package-lock.json
+!tsconfig.json
+!next.config.mjs
+!proxy.ts
+!app/
+app/**
+!app/*.ts
+!app/*.tsx
+!app/*.css
+app/api/

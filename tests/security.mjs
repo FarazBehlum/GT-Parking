@@ -39,6 +39,15 @@ await db.exec(
 await db.exec(
   readFileSync("supabase/migrations/20261217150958_manager_mfa.sql", "utf8"),
 );
+await db.exec(
+  readFileSync("supabase/migrations/20261217191049_admin_only_mfa.sql", "utf8"),
+);
+await db.exec(
+  readFileSync(
+    "supabase/migrations/20261217191914_customer_history.sql",
+    "utf8",
+  ),
+);
 const query = async (sql) =>
   (await db.query("select " + sql + " as value")).rows[0].value;
 const actor = async (n, aal) => {
@@ -49,7 +58,9 @@ const actor = async (n, aal) => {
 };
 await db.exec("set role anon");
 await assert.rejects(query("employee_session('status')"), /permission denied/);
+await assert.rejects(query("customer_history(1)"), /permission denied/);
 await actor(1, "aal1");
+await assert.rejects(query("customer_history(1)"), /verification required/);
 assert.equal((await query("employee_session('status')")).mfa, true);
 for (const fn of [
   "parking",
@@ -78,42 +89,58 @@ await assert.rejects(
   query(`parking('read','{"photo":"data:image/jpeg;base64,QUJD"}')`),
   /Invalid JPEG/,
 );
+await query("employee_session('lock')");
+await assert.rejects(query("employee_session('start')"), /expired/);
+await actor(2, "aal1");
 await db.exec(
   "reset role; update public.employees set role='manager' where id=auth.uid(); set role authenticated",
 );
-assert.ok((await query("parking('read')")).timeline);
-await query("employee_session('lock')");
-await assert.rejects(query("employee_session('start')"), /expired/);
-// Reuse the fictional administrator's session to test a manager at both assurance levels.
-await db.exec(
-  "reset role; update auth.sessions set aal='aal1' where user_id=auth.uid()",
-);
-await actor(1, "aal1");
-assert.equal((await query("employee_session('status')")).mfa, true);
-await assert.rejects(
-  query("employee_session('start')"),
-  /verification required/,
-);
-await assert.rejects(query("parking('read')"), /verification required/);
-await actor(1, "aal2");
-await assert.rejects(query("parking('read')"), /verification required/);
-await db.exec(
-  "reset role; update auth.sessions set aal='aal2' where user_id=auth.uid(); set role authenticated",
-);
-await actor(1, "aal1");
-await assert.rejects(query("parking('read')"), /verification required/);
-await actor(1, "aal2");
 assert.equal((await query("employee_session('status')")).mfa, false);
-await assert.rejects(query("employee_session('start')"), /expired/);
-await actor(2, "aal1");
+await query("employee_session('start')");
+assert.ok((await query("parking('read')")).timeline);
+// A role change must take effect before another read on the same session.
+await db.exec(
+  "reset role; update public.employees set role='admin' where id=auth.uid(); set role authenticated",
+);
+await assert.rejects(query("parking('read')"), /verification required/);
+await db.exec(
+  "reset role; update public.employees set role='staff' where id=auth.uid(); set role authenticated",
+);
 assert.equal((await query("employee_session('status')")).mfa, false);
 await query("employee_session('start')");
 await query("employee_session('touch')");
+const person = (await query("parking('read')")).customers[0];
+const correction = {
+  ...person,
+  customer: person.id,
+  name: "Corrected Example",
+  company: person.company ? "on" : "off",
+  billingAddress: "Unit 32",
+};
+const edit = () =>
+  db.query("select parking('editProfile',$1)", [JSON.stringify(correction)]);
+await edit();
+await assert.rejects(edit(), /Customer changed/);
+const audit = await query("customer_history(" + person.id + ")");
+assert.equal(audit.length, 1);
+assert.equal(audit[0].before.name, person.name);
+assert.equal(audit[0].after.name, correction.name);
+assert.equal(audit[0].actor, "Sam Demo");
+assert.ok(audit[0].at);
+// The local service owns its embedded database and sets demo.actor after sign-in.
+await db.exec("reset role");
+const desktop = await db.query(
+  readFileSync("tools/customer-history.sql", "utf8"),
+  [person.id],
+);
+assert.deepEqual(desktop.rows[0].data, audit);
+await db.exec("set role authenticated");
 await query("parking('read')");
 await db.exec(
   "reset role;update gt_internal.employee_sessions set touched=now()-interval '16 min';set role authenticated",
 );
 for (const q of [
+  "customer_history(1)",
   "employee_session('touch')",
   "employee_session('start')",
   "parking('read')",

@@ -124,6 +124,13 @@ module.exports = function trialReporting(initialTests) {
     return { closed: date };
   }
   return async function execute(db, fn, op, p) {
+    if (op === "customerHistory") {
+      const sql = require("node:fs").readFileSync(
+        require("node:path").join(__dirname, "customer-history.sql"),
+        "utf8",
+      );
+      return (await db.query(sql, [p.customer])).rows[0].data;
+    }
     const policy = await scope(db);
     if (op === "reportingDecision") return decide(db, p, policy);
     if (op === "closeDay") return close(db, p, policy);

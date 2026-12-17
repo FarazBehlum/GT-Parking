@@ -100,7 +100,9 @@ await cluster(data, async (a, b) => {
       (f) =>
         f.endsWith(".sql") &&
         !f.endsWith("_employee_security.sql") &&
-        !f.endsWith("_manager_mfa.sql"),
+        !f.endsWith("_manager_mfa.sql") &&
+        !f.endsWith("_admin_only_mfa.sql") &&
+        !f.endsWith("_customer_history.sql"),
     )
     .sort()) {
     await sql("supabase/migrations/" + file);

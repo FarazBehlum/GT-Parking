@@ -108,7 +108,10 @@
 
 - R-067. Keep the most frequent [shift tasks](../README.md#shift-navigation) directly accessible for staff and managers. Group secondary pages, keep the full admin menu and support keyboard and touch access without changing role permissions.
 
-- R-068. Require a verified second factor for hosted administrators and managers before loading operational data. Apply employee status and session expiry checks on every hosted business request. Background polling must not extend a session.
+- R-068. Require a verified second factor only for hosted administrators before loading operational data. Apply employee status and session expiry checks on every hosted business request. Background polling must not extend a session.
 - R-069. Limit incoming photo and receipt formats and sizes, remove source metadata on upload, and preserve existing evidence. Verify independent encrypted recovery copies without overwriting prior copies.
+
+- R-070. Every approved role can [correct a customer](../README.md#customer-corrections) from the directory or a stay. Record the employee, timestamp and field changes automatically, including for customers without stays. Reject stale updates.
+- R-071. Isolate staging from other services. Deploy application code separately from data migrations, keep the demo and private files out of the hosted build, and preserve existing DNS records.
 
 [Setup](../README.md)

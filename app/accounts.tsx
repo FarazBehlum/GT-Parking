@@ -43,12 +43,14 @@ function accounts(d: Data) {
 }
 
 export function Directory({
+  edit,
   d,
   open,
   add,
   match,
 }: {
   d: Data;
+  edit: (id: number) => void;
   open: (id: number) => void;
   add: () => void;
   match: (id: number) => boolean;
@@ -97,31 +99,40 @@ export function Directory({
         <span>Balance due</span>
       </div>
       {rows.map(({ person: c, vehicles, parked, reserved, due, pending }) => (
-        <button className="accountRow" key={c.id} onClick={() => open(c.id)}>
-          <span className="accountName">
-            {c.company ? <Building2 size={18} /> : <UserRound size={18} />}
-            <span>
-              {c.name}
-              <small>
-                {c.company ? "Company" : "Individual"} ·{" "}
-                {c.phone || c.email || "#" + c.id}
-              </small>
+        <div className="customerLine" key={c.id}>
+          <button className="accountRow" onClick={() => open(c.id)}>
+            <span className="accountName">
+              {c.company ? <Building2 size={18} /> : <UserRound size={18} />}
+              <span>
+                {c.name}
+                <small>
+                  {c.company ? "Company" : "Individual"} ·{" "}
+                  {c.phone || c.email || "#" + c.id}
+                </small>
+              </span>
             </span>
-          </span>
-          <span>
-            {vehicles}
-            <small> vehicles</small>
-          </span>
-          <span>
-            {parked} / {reserved}
-            <small> parked / reserved</small>
-          </span>
-          <span className={due > 0 ? "amountDue" : ""}>
-            {money(due / 100)}
-            {pending > 0 && <small>{pending} unpriced</small>}
-          </span>
-          <ChevronRight size={16} />
-        </button>
+            <span>
+              {vehicles}
+              <small> vehicles</small>
+            </span>
+            <span>
+              {parked} / {reserved}
+              <small> parked / reserved</small>
+            </span>
+            <span className={due > 0 ? "amountDue" : ""}>
+              {money(due / 100)}
+              {pending > 0 && <small>{pending} unpriced</small>}
+            </span>
+            <ChevronRight size={16} />
+          </button>
+          <button
+            className="customerEdit"
+            aria-label={"Edit customer " + c.name}
+            onClick={() => edit(c.id)}
+          >
+            Edit
+          </button>
+        </div>
       ))}
       {!rows.length && <p>No matching accounts.</p>}
     </section>

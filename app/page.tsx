@@ -802,6 +802,13 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
     C(r.customer);
     open("stay");
   }
+  function editCustomer(n: number) {
+    C(n);
+    V(0);
+    I(0);
+    S(0);
+    open("editProfile");
+  }
   function person(n: number) {
     C(n);
     V(0);
@@ -855,6 +862,8 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
         p.companyName = String(data.get("companyName") || "").trim();
       if (data.has("bookingName") && !p.bookingName)
         throw Error("Enter the person’s name.");
+      if (op === "editProfile" && !p.name)
+        throw Error("Enter a customer name.");
       if (op === "editProfile" && !data.has("company")) p.company = "off";
       if (op === "editProfile")
         p.billingAddress = String(data.get("billingAddress") || "").trim();
@@ -970,6 +979,7 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
           "revokeDriver",
         ].includes(op)
       ) {
+        if (op === "editProfile") Q("");
         person(result.customer || cid);
         return;
       }
@@ -1246,6 +1256,7 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
           <Directory
             d={d}
             open={person}
+            edit={editCustomer}
             match={matches}
             add={() => {
               I(0);
@@ -1614,6 +1625,7 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
                   {
                     space: "Space " + space,
                     stay: "Stay #" + id,
+                    customerHistory: "Customer change log",
                     history: "Change log",
                     documents: "Invoices & receipts",
                     person: c?.name,
@@ -1691,6 +1703,12 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
                   {c.company ? "Company" : "Individual"} · {c.phone} {c.email}{" "}
                   {c.notes}
                 </p>
+                <div className="accountBar">
+                  {btn("editProfile")}
+                  <button onClick={() => open("customerHistory")}>
+                    Change log
+                  </button>
+                </div>
                 <AccountSummary d={d} person={c} />
                 <div className="accountBar">
                   <button
@@ -1714,7 +1732,6 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
                   <button onClick={() => open("documents")}>
                     Invoices & receipts
                   </button>
-                  {btn("editProfile")}
                 </div>
                 <DriverList
                   company={c}
@@ -1745,6 +1762,9 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
                 <AccountStays d={d} id={cid} rows={rows} />
               </>
             )}
+            {op === "customerHistory" && c && (
+              <ChangeLog d={d} customer={cid} back={() => person(cid)} />
+            )}
             {op === "history" && r && (
               <ChangeLog d={d} stay={r} back={() => open("stay")} />
             )}
@@ -1772,7 +1792,13 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
                   <button onClick={() => person(r.customer)}>
                     {customer(r.customer).name}
                   </button>{" "}
-                  {customer(r.customer).phone}
+                  {customer(r.customer).phone}{" "}
+                  <button
+                    type="button"
+                    onClick={() => editCustomer(r.customer)}
+                  >
+                    Edit customer
+                  </button>
                   {r.booking_name && (
                     <small>Reservation name · {r.booking_name}</small>
                   )}

@@ -235,3 +235,15 @@ Keep hosted browser credentials in memory. Require an active Supabase session, c
 ## D-051 · Manager verification
 
 Extend [D-050](#d-050--hosted-access-and-offline-recovery) to hosted managers. Both the session and the access token must confirm the second factor before the app returns business data. Staff sign-in and Windows trial accounts stay separate.
+
+## D-052 · Admin-only verification
+
+Replaces the manager requirement in [D-051](#d-051--manager-verification). Require MFA only for hosted administrators. Recheck privileges on each operation, including after promotion. Preserve existing factors, roles and the Windows trial.
+
+## D-053 · Shared customer corrections
+
+Expose the same audited customer edit to all approved roles in the directory and on stays. Use a [profile change log](../README.md#customer-corrections) independent of bookings. Keep reservation-specific contacts separate.
+
+## D-054 · Staging isolation
+
+Prepare an [isolated staging release](production.md#isolated-staging-deployment) on the existing Hetzner host. Confirm available resources, proxy ownership and DNS management before activation. Leave all business records and other sites in place.

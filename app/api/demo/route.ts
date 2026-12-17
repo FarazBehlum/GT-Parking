@@ -178,6 +178,13 @@ export async function POST(req: Request) {
     const db = await (ready ??= withDiscounts(
       withOfficeRows((cache.lot ??= init())),
     ));
+    if (op === "customerHistory") {
+      const result = await db.query(
+        readFileSync(process.cwd() + "/tools/customer-history.sql", "utf8"),
+        [p.customer],
+      );
+      return Response.json(result.rows[0]);
+    }
     const result = await db.query(
       op === "teamActivity"
         ? "select team_activity($1,$2) as data"

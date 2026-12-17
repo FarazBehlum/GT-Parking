@@ -2,6 +2,8 @@
 
 ## 2026-12-17
 
+- Restored admin-only MFA for hosted sign-in. Added direct [customer editing and profile history](README.md#customer-corrections) for all approved roles and an [isolated staging build](docs/production.md#isolated-staging-deployment).
+
 - Extended [hosted two-step verification](README.md#hosted-staging) to managers and added tests for password-only access and mismatched authentication levels.
 
 - Added [hosted administrator verification](README.md#hosted-staging), database session checks, production response headers, image handling and [offline recovery guidance](docs/production.md#access-and-recovery-checks). Added isolated security regression tests.

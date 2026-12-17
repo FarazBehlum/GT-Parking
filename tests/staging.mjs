@@ -47,7 +47,7 @@ try {
       accessToken: async () => access_token,
     });
     const rpc = (name, op, p = {}) => api.rpc(name, { op, p });
-    if (role === "admin" || role === "manager") {
+    if (role === "admin") {
       await page.getByText("Two-step verification").waitFor();
       assert.ok((await rpc("parking", "read")).error);
       await page.close();

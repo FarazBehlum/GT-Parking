@@ -256,8 +256,11 @@ export function ProfileFields({
   return (
     <>
       <p>
-        Changes to this shared profile appear on all linked stays and newly
-        generated documents.
+        Changes to this shared profile appear on linked stays and newly
+        generated documents.{" "}
+        {original.company &&
+          !truck &&
+          "To change the person on one company booking, use Edit reservation on the stay."}
       </p>
       <input type="hidden" name="customer" value={original.id} />
       <input

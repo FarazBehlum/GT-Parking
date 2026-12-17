@@ -2736,3 +2736,15 @@ section details summary {
 .scopeList small {display:block;margin-top:4px}
 .reportScope :is(input,select,button){min-height:44px}
 @media(max-width:540px){.reportScope summary span {display:block;margin:4px 0 0}.scopeTools select,.scopeList button{width:100%}}
+
+.customerLine {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: center;
+  border-bottom: 1px solid #dce5ea;
+}
+.customerLine button.accountRow { border-bottom: none; }
+.customerLine .customerEdit { min-width: 56px; min-height: 44px; margin: 0 4px 0 0; }
+.directory .accountColumns { padding-right: 76px; }
+.customerLine .accountName { overflow-wrap: anywhere; }

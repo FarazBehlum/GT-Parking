@@ -185,10 +185,12 @@ function Differences({ entry, d }: { entry: Entry; d: Data }) {
 export function ChangeLog({
   d,
   stay,
+  customer,
   back,
 }: {
   d: Data;
-  stay: Rental;
+  stay?: Rental;
+  customer?: number;
   back: () => void;
 }) {
   const [entries, setEntries] = useState<Entry[]>();
@@ -197,7 +199,10 @@ export function ChangeLog({
   useEffect(() => {
     let live = true;
     fail("");
-    call("history", { rental: stay.id })
+    const request = stay
+      ? call("history", { rental: stay.id })
+      : call("customerHistory", { customer: customer! });
+    request
       .then((data) => {
         if (live) setEntries(data);
       })
@@ -207,14 +212,22 @@ export function ChangeLog({
     return () => {
       live = false;
     };
-  }, [stay.id, refresh, d]);
+  }, [stay?.id, customer, refresh, d]);
   return (
     <div className="stayLog">
       <strong>
-        {confirmationNumber(stay.id)} · Space {stay.space}
+        {stay ? (
+          <>
+            {confirmationNumber(stay.id)} · Space {stay.space}
+          </>
+        ) : (
+          d.customers.find((c) => c.id === customer)?.name
+        )}
       </strong>
       <div>
-        <button onClick={back}>Back to stay</button>
+        <button onClick={back}>
+          {stay ? "Back to stay" : "Back to customer"}
+        </button>
         <button onClick={() => retry((n) => n + 1)}>Refresh history</button>
       </div>
       {error ? (
@@ -228,7 +241,9 @@ export function ChangeLog({
           <small>
             {entries.some((e) => e.legacy) &&
               "Historical entries use available records and current employee names. "}
-            Customer and vehicle IDs use current profile labels.
+            {stay
+              ? "Customer and vehicle IDs use current profile labels."
+              : "Profile changes appear here and on stays linked at the time of the edit."}
           </small>
           <ol>
             {entries.map((e) => (

@@ -24,7 +24,7 @@ Keep the dated evidence, findings, account identifiers and remediation details p
 
 ## Access and recovery checks
 
-- Deploy the matching hosted migration and client together. Confirm enrollment privately, test both a verified administrator and a verified manager, test an ordinary employee and rehearse lost-device recovery. Verify provider account MFA, compromised-password screening and sign-in rate limits separately. Keep internal schemas private.
+- Deploy the matching hosted migration and client together. Confirm enrollment privately, test an MFA-verified administrator and a password-only manager, test an ordinary employee and rehearse lost-device recovery. Verify provider account MFA, compromised-password screening and sign-in rate limits separately. Keep internal schemas private.
 - Protect the default branch with reviewed pull requests, passing tests and blocked force pushes and deletion. Verify dependency alerts, review automation permissions and use fictional fixtures in CI.
 - Review authentication failures and unusual sign-ins with the responsible operator. Confirm who receives alerts and test delivery. Keep security logs free of passwords, codes, tokens, attachment contents and customer details.
 - On the trial workstation, open **GT Parking Offline Backup** and select a writable USB drive. Wait for verification of both encrypted files. Eject and disconnect the drive. Inspect cloud sharing separately and rehearse recovery on an isolated machine. Keep every source until reconciliation and approval.
@@ -39,3 +39,19 @@ Open release questions include the recovery operator, alert recipient, backup ro
 4. Rehearse on a disposable hosted target with fictional accounts. Check permission boundaries, account revocation, simultaneous booking conflicts, payments, refunds, discounts, daily close, invoice generation and export totals. Confirm an isolated restore. Confirm the production backup schedule and recovery access separately. Local desktop backups cover only the trial.
 5. Record the switch time in Eastern time. Pause new entries, retain the source snapshot and capture all changes since review. Compare counts, open spaces, invoices, net receipts by method and outstanding balances to the approved export before and after a dry run. Reject duplicate IDs and unmatched receipts. Obtain operator sign-off before writing.
 6. After the authorized import, verify key bookings, role access, reporting and the first close. If totals or space assignments differ, stop new writes, preserve both copies and the transaction log, reconcile any later transactions and get approval before returning to a single source of truth. Never overwrite the only copy or allow parallel entry in both systems.
+
+## Isolated staging deployment
+
+Confirm the server fingerprint through the operator’s existing session. Check available memory, disk, ports and the active website’s proxy before selecting a free loopback port. Confirm the staging hostname is unused at the authoritative DNS provider. Leave the existing website, its records and its certificates alone.
+
+Build [the image](../Dockerfile) from a clean tested commit outside the shared server. Set only the staging HTTPS origin and publishable key as build arguments. Never supply private keys, trial data or production credentials. Run the test suite separately before packaging. The [build context](../.dockerignore) excludes local data and the demo route.
+
+```sh
+npm ci
+npm test
+docker build --build-arg NEXT_PUBLIC_SUPABASE_URL --build-arg NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY -t "gt-parking-staging:$(git rev-parse --short HEAD)" .
+```
+
+On a Docker host, use a separate container with memory and CPU limits. Publish container port 3000 only to the chosen loopback address and port. Validate the sign-in page, security headers, staging origin and absence of the demo API before adding a dedicated HTTPS host in the existing proxy. Validate configuration before any graceful reload. Confirm the other website responds normally before and after deployment.
+
+Deploy subsequent tested versions alongside the running version on another free loopback port. Check health before switching only the staging upstream. Keep the previous image and upstream for rollback. Do not import records or run migrations as part of app startup. Test recovery links separately before using them remotely.
