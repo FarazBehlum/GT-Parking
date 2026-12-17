@@ -207,3 +207,7 @@ Replace the seven-day strip and day shortcuts from [D-042](#d-042--full-day-lot-
 ## D-044 · Opening folio checks
 
 Extend [D-041](#d-041--readiness-and-opening-balances) with separate approved and unresolved amounts. Keep reviewed debt visible while staff verify stay and monthly identities, payment records and outstanding receipt questions for that stay ID. Recompute classifications from the latest decisions without changing the reviewed balance. See the [review procedure](import.md#readiness-dashboard).
+
+## D-045 · Trial recovery
+
+Keep [trial recovery](../README.md#private-trial-recovery) local under the Windows user. Preserve completed encrypted snapshots and check each backup independently. Restoring creates a separate instance so staff can review differences before switching. Off-device recovery and retention policy remain open.

@@ -98,4 +98,6 @@
 
 - R-062. Split reviewed opening debt and credits by [folio approval](decisions.md#d-044--opening-folio-checks). Show discrepancies, discount documentation and links to supporting records. Keep unreviewed amounts out of totals.
 
+- R-063. Support scheduled and manual encrypted [trial backups](../README.md#private-trial-recovery), timestamped history and verification. Restore only to new folders. Preserve the original database and newer snapshots.
+
 [Setup](../README.md)

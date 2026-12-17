@@ -2,6 +2,8 @@
 
 ## 2026-12-16
 
+- Verified [private trial recovery](README.md#private-trial-recovery) through a scheduled encrypted backup and a separate recovery instance.
+
 - Split [opening balances](README.md#migration-readiness) into approved and unresolved debt and credits. Added folio details with discount records and links to identity and payment reviews.
 
 - Moved the [parking map](README.md#parking-map) date picker and Live button beside Status and removed the seven-day strip and day shortcuts.

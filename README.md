@@ -231,6 +231,12 @@ The app uses Next.js, React and TypeScript. Supabase provides PostgreSQL and emp
 2. **Prepare for daily use.** Reconcile the [legacy exports](docs/import.md), rehearse the migration and verify balances before importing approved records.
 3. **Later integrations.** Add automated Square payments, reminders and gate access as business needs evolve.
 
+## Private trial recovery
+
+On the configured Windows workstation, open **GT Parking Backups**. Choose **B** to back up now, **H** for history, **V** to verify a backup or **R** to recover a separate copy. Choose the backup number and confirm the recovery. Open **Open recovery copy.cmd** in the new folder. Check the recovery banner, customer details, confirmations and latest payments before considering a switch. Use **GT Parking Trial** for normal entries. Changes do not sync between copies.
+
+The local task runs daily at 8 PM workstation time and at Windows sign-in. It verifies each snapshot by opening the encrypted copy in memory. Check history after missed runs and monitor free disk space. No automated pruning is enabled. Recovery requires the original Windows profile and the backup folder with its protected key. A second device or off-site recovery plan remains open. This workstation setup is separate from the disposable demo and hosted staging. See [the recovery decision](docs/decisions.md#d-045--trial-recovery).
+
 ## Local demo
 
 Run `node tests/contracts.mjs` on a fresh fictional demo to verify the monthly and lease workflow. Run `node tests/desk.mjs` on the fictional demo to exercise handover notes, duplicate warnings, booking from a waiting request, no-show history and activity. Run `node tests/accounts.mjs` on a fresh fictional demo to check company setup, multi-space reservations and mobile check-in. Run `node tests/calendar.mjs` against the fictional demo to exercise range selection, editing, profile corrections and reservation history. It cancels the test booking at the end.
