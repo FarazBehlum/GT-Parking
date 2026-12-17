@@ -2,6 +2,8 @@
 
 ## 2026-12-17
 
+- Added [hosted administrator verification](README.md#hosted-staging), database session checks, production response headers, image handling and [offline recovery guidance](docs/production.md#access-and-recovery-checks). Added isolated security regression tests.
+
 - Added a [release security checklist](docs/production.md#security-sign-off). Keep operational evidence and findings private.
 
 - Simplified [staff and manager navigation](README.md#shift-navigation) with daily shortcuts, grouped tools and a compact More menu. Admin navigation and role permissions are unchanged.

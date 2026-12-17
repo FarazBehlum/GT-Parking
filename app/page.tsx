@@ -59,6 +59,8 @@ import { ChangeLog } from "./history";
 import { ReservationNames, ReservationFields, ProfileFields } from "./editors";
 import { Reports, type ReportSource } from "./reports";
 import { Navigation, pages } from "./navigation";
+import { HostedGate } from "./hosted-gate";
+import { compress as prepareImage } from "./inspections";
 import { MigrationCenter } from "./migration";
 import { Team } from "./team";
 import { Performance } from "./performance-view";
@@ -666,6 +668,10 @@ export default function Page() {
     <TrialGate>
       <Session />
     </TrialGate>
+  ) : client ? (
+    <HostedGate>
+      <Session />
+    </HostedGate>
   ) : (
     <Session />
   );
@@ -700,28 +706,11 @@ function Session() {
         {!ready ? (
           "Opening lot…"
         ) : client ? (
-          <form
-            onSubmit={async (e) => {
-              e.preventDefault();
-              const f = new FormData(e.currentTarget);
-              const { error } = await client!.auth.signInWithPassword({
-                email: String(f.get("email")),
-                password: String(f.get("password")),
-              });
-              if (error) E(error.message);
-              else load();
-            }}
+          <button
+            onClick={() => window.dispatchEvent(new Event("hostedLogout"))}
           >
-            <label>
-              Employee email
-              <input type="email" name="email" required />
-            </label>
-            <label>
-              Password
-              <input type="password" name="password" required />
-            </label>
-            <button className="primary">Sign in</button>
-          </form>
+            Sign out
+          </button>
         ) : demo ? (
           "Demo unavailable"
         ) : (
@@ -880,12 +869,7 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
           !["image/png", "image/jpeg"].includes(file.type)
         )
           throw Error("Use a PNG or JPEG up to 1 MB.");
-        p.receipt = await new Promise<string>((resolve, reject) => {
-          const reader = new FileReader();
-          reader.onload = () => resolve(String(reader.result));
-          reader.onerror = reject;
-          reader.readAsDataURL(file);
-        });
+        p.receipt = await prepareImage(file, true);
       }
       if (["reserve", "walk", "layout", "block", "unblock"].includes(op))
         p.space = space;
@@ -1160,10 +1144,7 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
         </button>
         {client && (
           <button
-            onClick={async () => {
-              await client!.auth.signOut();
-              location.reload();
-            }}
+            onClick={() => window.dispatchEvent(new Event("hostedLogout"))}
           >
             Sign out
           </button>

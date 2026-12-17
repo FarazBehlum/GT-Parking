@@ -50,16 +50,36 @@ type Board = {
   checks: Entry[];
 };
 
-export async function compress(file: File) {
+export async function compress(file: File, receipt = false) {
+  if (file.size > 12000000) throw Error("Choose a photo under 12 MB.");
+  const bytes = new Uint8Array(await file.slice(0, 12).arrayBuffer());
+  const magic = Array.from(bytes).join(",") + ",";
+  if (
+    !(file.type === "image/jpeg" && magic.startsWith("255,216,255,")) &&
+    !(
+      file.type === "image/png" && magic.startsWith("137,80,78,71,13,10,26,10,")
+    )
+  )
+    throw Error("Choose a JPEG or PNG image.");
   const image = await createImageBitmap(file);
-  const scale = Math.min(1, 960 / Math.max(image.width, image.height));
+  if (image.width * image.height > 50000000) {
+    image.close();
+    throw Error("Image dimensions too large.");
+  }
+  const scale = Math.min(
+    1,
+    (receipt ? 1800 : 960) / Math.max(image.width, image.height),
+  );
   const canvas = document.createElement("canvas");
   canvas.width = Math.max(1, Math.round(image.width * scale));
   canvas.height = Math.max(1, Math.round(image.height * scale));
-  canvas.getContext("2d")!.drawImage(image, 0, 0, canvas.width, canvas.height);
+  const ctx = canvas.getContext("2d")!;
+  ctx.fillStyle = "white";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
   image.close();
   const photo = canvas.toDataURL("image/jpeg", 0.72);
-  if (photo.length > 350000)
+  if (photo.length > (receipt ? 1333359 : 350000))
     throw Error("Photo too large. Choose a smaller image.");
   return photo;
 }

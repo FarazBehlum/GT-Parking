@@ -26,6 +26,13 @@ module.exports = function configure(first, now = Date.now) {
       password.length > 128
     )
       fail("Use 15 to 128 characters.");
+    if (
+      /^(?:password|letmein|qwerty|welcome|admin|123456|gtparking|gttruckparking|iloveyou|passwords|changeme|correcthorsebatterystaple)+[0-9]*$/.test(
+        password.toLowerCase().replace(/[^a-z0-9]/g, ""),
+      ) ||
+      /^(.{1,6})\1+$/.test(password)
+    )
+      fail("Choose a less predictable, unique passphrase.");
     const salt = random();
     return [salt, (await hash(password, salt)).toString("hex")];
   }

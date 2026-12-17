@@ -286,6 +286,8 @@ The demo bypasses sign-in only in development and uses an in-memory PGlite datab
 
 ## Hosted staging
 
+Use a fresh sign-in for each browser session. Hosted administrators need an authenticator app. At first sign-in, choose **Set up authenticator**, scan the private code and enter the current six digits. Keep the setup screen private. Sign out before leaving a shared device. An idle session ends after 15 minutes and every session ends within 12 hours. See [release checks](docs/production.md#access-and-recovery-checks) before enabling access.
+
 Use the [production cutover checklist](docs/production.md) for rehearsal results, release checks and rollback steps. Complete [security sign-off](docs/production.md#security-sign-off) before accepting traffic. Real-data migration remains on hold.
 
 Use Node 22.12+ and put the staging project's NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY in the ignored .env.staging.local file with NEXT_PUBLIC_DEMO=false. Run **npm run staging** and visit http://127.0.0.1:3002 on this computer. This uses the shared staging database and a separate build directory. Keep public signup off and gt_internal outside exposed schemas. Never put a service key here.

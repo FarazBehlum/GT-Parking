@@ -227,3 +227,7 @@ Extend [D-045](#d-045--trial-recovery) with a separate [OneDrive copy](../README
 ## D-049 · Shift navigation
 
 Order [staff and manager navigation](../README.md#shift-navigation) by expected shift workflow. Keep the same primary order for both roles and give managers a dashboard shortcut. Group related tools and keep Team available to managers while reserving access changes for admins. Preserve admin navigation and live map defaults. Review the order with employees after several shifts. No click tracking was added.
+
+## D-050 · Hosted access and offline recovery
+
+Keep hosted browser credentials in memory. Require an active Supabase session, current employee access and administrator verification in the database. Use separate [desktop trial access](../README.md#private-trial-employee-access). Keep the offline recovery pair on a disconnected drive with its key stored separately. A synced folder alone cannot establish independent recovery. See [release checks](production.md#access-and-recovery-checks).

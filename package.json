@@ -6,7 +6,7 @@
     "dev": "next dev --webpack",
     "build": "next build --webpack",
     "start": "next start",
-    "test": "node tests/db.mjs"
+    "test": "node tests/db.mjs && node tests/security.mjs"
   },
   "dependencies": {
     "@electric-sql/pglite": "latest",
