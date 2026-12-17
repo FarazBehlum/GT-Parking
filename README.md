@@ -36,7 +36,7 @@ Recording a payment keeps the quoted rate. Credit card bookings default to manua
 
 ## Employee access and activity
 
-Each person signs in with an individual Supabase Auth account. Admins open **Team → Grant access** after inviting a user through Supabase Auth. Enter the user UUID once. For an existing employee, choose **Edit access**, set the role and enter a reason. Disabled accounts retain their history. An admin cannot change their own access.
+In hosted staging, each person signs in with an individual Supabase Auth account. See [private trial employee access](#private-trial-employee-access) for the desktop version. Admins open **Team → Grant access** after inviting a user through Supabase Auth. Enter the user UUID once. For an existing employee, choose **Edit access**, set the role and enter a reason. Disabled accounts retain their history. An admin cannot change their own access.
 
 | Task | Staff | Manager | Admin |
 | --- | --- | --- | --- |
@@ -230,6 +230,17 @@ The app uses Next.js, React and TypeScript. Supabase provides PostgreSQL and emp
 1. **Pilot with staff.** Confirm marker positions on site and test booking conflicts and role permissions with separate employee accounts.
 2. **Prepare for daily use.** Reconcile the [legacy exports](docs/import.md), rehearse the migration and verify balances before importing approved records.
 3. **Later integrations.** Add automated Square payments, reminders and gate access as business needs evolve.
+
+## Private trial employee access
+
+Open **GT Parking Trial** from the configured Windows profile. On first use, the designated administrator must set a private password of 15–128 characters. Complete this before sharing the workstation. Anyone with access to that Windows profile can complete initial setup. Keep the password in a password manager. A second trusted admin can help with recovery.
+
+- In **Team → Grant access**, enter an individual email, name, role and reason. Give the employee the single-use code privately. They choose **Activate account** and set their own password within 30 minutes. No email is sent.
+- **Team → Edit access → Reset password** replaces the password with a fresh activation code. A reset or role change ends that employee’s sessions. Disable access to preserve activity without allowing sign-in.
+- Choose **Lock** before handing over the workstation. Unsaved work is lost when the trial locks after 15 minutes of inactivity. Reopen the desktop shortcut when the Windows launch session expires.
+- Admins and managers can filter **Team → Activity** by employee. Only admins see access changes. History-only names cannot sign in. Older transactions keep their original attribution.
+
+The local runner embeds [trial authentication](tools/trial-auth.cjs) behind the Windows launcher and uses the [same roles](#employee-access-and-activity) as staging. Accounts are local to the encrypted snapshot. After [recovery](#private-trial-recovery), verify access again because older backups may predate setup or include previously active employees. Workstation administrators and anyone who controls the Windows files remain trusted. The original demo is separate and has no employee lock.
 
 ## Private trial financial reports
 

@@ -102,4 +102,6 @@
 
 - R-064. Include new trial stays and expenses by default. Let admins exclude or reinstate test transactions in [financial reports](../README.md#private-trial-financial-reports), protect closed days and preserve all original operational records.
 
+- R-065. Require [individual trial sign-in](../README.md#private-trial-employee-access) before reads and writes, enforce role checks and record the signed-in actor. Invalidate sessions on access changes and after 15 idle minutes. Preserve existing operational records and historical identities.
+
 [Setup](../README.md)

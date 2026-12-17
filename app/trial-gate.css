@@ -1,0 +1,43 @@
+.trialGate {
+  display: grid;
+  min-height: 100dvh;
+  place-items: center;
+  padding: 18px;
+  background: #eef3f5;
+}
+.trialGate section {
+  width: min(100%, 410px);
+  padding: clamp(20px, 5vw, 36px);
+  border-top: 4px solid #16786e;
+}
+.trialGate strong {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  color: #14665e;
+}
+.trialGate h1 {
+  margin: 20px 0;
+  font-size: 24px;
+}
+.trialGate form,
+.trialGate label {
+  display: grid;
+  gap: 8px;
+}
+.trialGate form {
+  gap: 16px;
+}
+.trialGate input,
+.trialGate button {
+  min-height: 44px;
+  width: 100%;
+  min-width: 0;
+}
+.trialGate small {
+  display: block;
+  margin-top: 20px;
+}
+.trialGate [role="alert"] {
+  color: #a52d20;
+}

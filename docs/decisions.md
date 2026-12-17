@@ -215,3 +215,7 @@ Keep [trial recovery](../README.md#private-trial-recovery) local under the Windo
 ## D-046 · Trial financial reporting
 
 Classify individual stays and expenses independently of the customer profile. Keep test entries accessible in operations while filtering totals, CSV exports and daily close consistently. Use a private baseline and append-only decisions that travel with [trial recovery](#d-045--trial-recovery). Preserve finalized daily counts. See [report controls](../README.md#private-trial-financial-reports).
+
+## D-047 · Private trial sign-in
+
+Keep the Windows launcher as the outer access check and require [individual local accounts](../README.md#private-trial-employee-access) inside it. Store salted scrypt password hashes and single-use activation code digests in the encrypted trial database. Set the database actor for every authorized operation in the serialized runner. Preserve historical demo employees for attribution only. Hosted authentication is unchanged. Recovery of a sole administrator's lost password remains open.

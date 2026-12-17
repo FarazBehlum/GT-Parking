@@ -1,5 +1,6 @@
 "use client";
-import { discountTotal } from "./model";
+import { TrialGate } from "./trial-gate";
+import { discountTotal, localTrial, lockTrial } from "./model";
 import { PaymentsDesk, ExtraDays, DiscountPanel } from "./folio";
 import {
   Contracts,
@@ -712,6 +713,15 @@ const names: Record<string, string> = {
   correction: "Reverse payment amount",
 };
 export default function Page() {
+  return localTrial ? (
+    <TrialGate>
+      <Session />
+    </TrialGate>
+  ) : (
+    <Session />
+  );
+}
+function Session() {
   const [d, D] = useState<Data>(),
     [error, E] = useState(""),
     [ready, R] = useState(false);
@@ -1195,6 +1205,7 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
           <mark>{d.reportScope ? "Private trial" : "Fictional demo"}</mark>
         )}
         <span>{me.name}</span>
+        {localTrial && <button onClick={() => void lockTrial()}>Lock</button>}
         <button aria-label="Refresh" onClick={reload}>
           <RefreshCw size={16} />
         </button>

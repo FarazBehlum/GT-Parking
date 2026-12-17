@@ -3,16 +3,32 @@ import { createClient } from "@supabase/supabase-js";
 export const demo =
   process.env.NODE_ENV === "development" &&
   process.env.NEXT_PUBLIC_DEMO === "true";
+export const localTrial =
+  demo && process.env.NEXT_PUBLIC_LOCAL_TRIAL === "true";
+let sessionKey = "";
+export function trialKey(key: string) {
+  sessionKey = key;
+}
+export function lockTrial() {
+  const pending = call("localLogout").catch(() => {});
+  trialKey("");
+  window.dispatchEvent(new Event("trialLocked"));
+  return pending;
+}
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL,
   key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 export const client = !demo && url && key ? createClient(url, key) : null;
 export type Input = Record<string, string | number>;
 export async function call(op: string, p: Input = {}) {
+  const sent = sessionKey;
   const { data, error } = demo
     ? await (
         await fetch("/api/demo", {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: {
+            "Content-Type": "application/json",
+            ...(localTrial ? { "X-Employee": sent } : {}),
+          },
           body: JSON.stringify({ op, p }),
         })
       ).json()
@@ -28,6 +44,16 @@ export async function call(op: string, p: Input = {}) {
                 : "parking",
         { op, p },
       );
+  if (localTrial && sent && (sent !== sessionKey || error)) {
+    if (sent !== sessionKey) throw Error("Session ended.");
+    if (
+      error === "Trial locked. Sign in again." ||
+      String(error).includes("Windows desktop")
+    ) {
+      trialKey("");
+      window.dispatchEvent(new Event("trialLocked"));
+    }
+  }
   if (error) throw Error(error.message || error);
   return data;
 }
@@ -116,6 +142,7 @@ export type DeskItem = {
   note: string;
 };
 export type Data = {
+  localTeam?: Record<string, string>;
   reportScope?: { stays: number[]; expenses: number[]; version: number };
   timeline?: {
     at: string;

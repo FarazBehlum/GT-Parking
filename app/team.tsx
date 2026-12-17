@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { UserPlus, ArrowLeft, History } from "lucide-react";
 import {
   call,
+  localTrial,
   day,
   time,
   confirmationNumber,
@@ -55,6 +56,7 @@ type EventRow = {
 const blank = { id: "", name: "", role: "staff", version: 0 };
 
 export function Team({ d, admin, reload, show }: Props) {
+  const [invite, issued] = useState<{ code: string; email: string }>();
   const [activity, review] = useState(false);
   const [person, select] = useState("");
   const [query, search] = useState("");
@@ -70,6 +72,7 @@ export function Team({ d, admin, reload, show }: Props) {
     (e.name + " " + e.role).toLowerCase().includes(query.trim().toLowerCase()),
   );
   function editor(e?: Employee) {
+    issued(undefined);
     change(e);
     assign(e?.role || "staff");
     say("");
@@ -84,7 +87,9 @@ export function Team({ d, admin, reload, show }: Props) {
     lock(true);
     fail("");
     try {
-      await call("employee", {
+      const create = localTrial && !edit.id;
+      const result = await call(create ? "localInvite" : "employee", {
+        ...(create ? { email: id } : {}),
         name,
         id,
         role,
@@ -93,6 +98,7 @@ export function Team({ d, admin, reload, show }: Props) {
       });
       await reload();
       editor();
+      if (create) issued(result);
       search("");
       say(name + " · " + roles[role] + " access saved");
     } catch (e) {
@@ -113,8 +119,13 @@ export function Team({ d, admin, reload, show }: Props) {
             {edit.id ? (
               <p>
                 Current role · {roles[edit.role]}
-                <small>Account {edit.id}</small>
+                <small>Account {d.localTeam?.[edit.id] || edit.id}</small>
               </p>
+            ) : localTrial ? (
+              <label>
+                Employee email
+                <input name="id" required type="email" maxLength={254} />
+              </label>
             ) : (
               <>
                 <p>
@@ -174,6 +185,33 @@ export function Team({ d, admin, reload, show }: Props) {
                   : "Save access"}
             </button>
           </form>
+          {localTrial && edit.id && edit.role !== "disabled" && (
+            <button
+              disabled={busy}
+              onClick={async () => {
+                if (
+                  !confirm(
+                    "Sign out " +
+                      edit.name +
+                      " and replace their password with a one-time activation code?",
+                  )
+                )
+                  return;
+                lock(true);
+                try {
+                  const result = await call("localReset", { id: edit.id });
+                  editor();
+                  issued(result);
+                } catch (e) {
+                  fail((e as Error).message);
+                } finally {
+                  lock(false);
+                }
+              }}
+            >
+              Reset password
+            </button>
+          )}
         </section>
       </div>
     );
@@ -205,6 +243,19 @@ export function Team({ d, admin, reload, show }: Props) {
         )}
       </div>
       {message && <p role="status">{message}</p>}
+      {invite && (
+        <section role="status">
+          <h2>Activate {invite.email}</h2>
+          <p>
+            Give this code privately to the employee. Choose Activate account on
+            the sign-in screen within 30 minutes.
+          </p>
+          <code style={{ overflowWrap: "anywhere", userSelect: "all" }}>
+            {invite.code}
+          </code>{" "}
+          <button onClick={() => issued(undefined)}>Hide code</button>
+        </section>
+      )}
       {activity ? (
         <Activity
           d={d}
@@ -218,8 +269,14 @@ export function Team({ d, admin, reload, show }: Props) {
           <section>
             <div className="rangeBar">
               <h2>
-                {employees.filter((e) => e.role !== "disabled").length} active
-                employees
+                {
+                  employees.filter(
+                    (e) =>
+                      e.role !== "disabled" &&
+                      (!localTrial || d.localTeam?.[e.id] !== undefined),
+                  ).length
+                }{" "}
+                active employees
               </h2>
               <label>
                 Find an employee
@@ -238,9 +295,15 @@ export function Team({ d, admin, reload, show }: Props) {
                     {e.name}
                     {e.id === d.me && " · You"}
                   </strong>
-                  <small>Account ending {e.id.slice(-8)}</small>
+                  <small>
+                    {d.localTeam?.[e.id] || "Account ending " + e.id.slice(-8)}
+                  </small>
                 </div>
-                <b className={"teamRole " + e.role}>{roles[e.role]}</b>
+                <b className={"teamRole " + e.role}>
+                  {localTrial && d.localTeam?.[e.id] === undefined
+                    ? "History only"
+                    : roles[e.role]}
+                </b>
                 <div>
                   <button
                     aria-label={"Activity for " + e.name}
@@ -251,14 +314,16 @@ export function Team({ d, admin, reload, show }: Props) {
                   >
                     <History size={16} /> Activity
                   </button>
-                  {admin && e.id !== d.me && (
-                    <button
-                      aria-label={"Edit " + e.name}
-                      onClick={() => editor(e)}
-                    >
-                      Edit access
-                    </button>
-                  )}
+                  {admin &&
+                    e.id !== d.me &&
+                    (!localTrial || d.localTeam?.[e.id] !== undefined) && (
+                      <button
+                        aria-label={"Edit " + e.name}
+                        onClick={() => editor(e)}
+                      >
+                        Edit access
+                      </button>
+                    )}
                 </div>
               </div>
             ))}

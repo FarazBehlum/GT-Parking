@@ -2,6 +2,8 @@
 
 ## 2026-12-16
 
+- Added [private trial sign-in](README.md#private-trial-employee-access), one-time activation, password resets, session locking and employee attribution. Verified access changes with fictional accounts.
+
 - Separated [trial financial reports](README.md#private-trial-financial-reports) from test transactions. Added reversible reporting decisions and closed-day checks.
 
 - Verified [private trial recovery](README.md#private-trial-recovery) through a scheduled encrypted backup and a separate recovery instance.
