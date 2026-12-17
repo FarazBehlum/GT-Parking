@@ -15,6 +15,19 @@
 
 The December 17 local rehearsal loaded 23 migrations. Two simulated employee sessions competed for one space. One booking succeeded, and a cold restore matched spaces, rentals, payments and customers. This covers a disposable PostgreSQL cluster. Hosted sign-in and disaster recovery require separate verification.
 
+## Fictional shift results
+
+December 17, 2026. The [repeatable shift](../README.md#fictional-shift-rehearsal) began with 130 spaces and empty customer, stay and payment ledgers. An admin left a handover. Staff handled bookings, a profile correction with employee history, a split deposit, a move, a full inspection, a paid no-show, a cancellation and an overstay. A manager corrected the payment method after the staff attempt was denied.
+
+| Close | Cash | Zelle | Square | Receipts | Expenses | Net |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Initial | $35 | $615 | $92 | $742 | $6 | $736 |
+| After $10 no-show refund | $35 | $605 | $92 | $732 | $6 | $726 |
+
+The system rejected an unexplained $1 shortfall, a duplicate close and a stale count after the refund. The original close remained available. The $650 monthly agreement had a $580 payment and $70 discount. Only the $1,400 lease remained outstanding. The 25-hour stay incurred $62 after staff confirmed the extra day. Its payment appeared on collection day and its charge on the earlier start date.
+
+This checks application calculations and database actions. It does not exercise live processors, physical cash handling or hosted authentication.
+
 ## Evidence from December 17, 2026
 
 Status **Hold**. These results cover the tested revision only.

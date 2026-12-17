@@ -2,6 +2,8 @@
 
 ## 2026-12-17
 
+- Added a [continuous fictional shift](README.md#fictional-shift-rehearsal) to automated checks and verified the ledger through a post-close refund and recount.
+
 - Isolated fictional browser tests, expanded automated checks and rehearsed booking conflicts and recovery with the full migration sequence. See the [release review](docs/production.md#release-review).
 
 - Restored admin-only MFA for hosted sign-in. Added direct [customer editing and profile history](README.md#customer-corrections) for all approved roles and an [isolated staging build](docs/production.md#isolated-staging-deployment).

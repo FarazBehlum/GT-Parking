@@ -268,6 +268,12 @@ The trial keeps the original records available for operations and individual fol
 
 The local trial server uses [trial reporting](tools/trial-reporting.cjs) with a private initial set of test stay IDs. Subsequent decisions are appended separately inside the encrypted trial database. Keep that initial set with the local trial and recovery software. Never copy private IDs to the public project. The standalone demo and hosted staging have no trial exclusions. Run **node tests/trial-reporting.mjs** against fictional data to check classifications and closing.
 
+## Fictional shift rehearsal
+
+Run **npm run test:shift** after installing dependencies. This compiles the reporting code into an ignored directory and runs one business day against a new in-memory database. It uses simulated employee sessions, synthetic payments and an accelerated stay. It requires no server, credentials, customer exports or external payment services.
+
+The [December 17 rehearsal](docs/production.md#fictional-shift-results) covers handover, check-in, a 130-space inspection, the initial close and a refund followed by a recount. This supplements the [browser tests](#fictional-browser-tests).
+
 ## Trial shift rehearsal
 
 Use a separate trial folder, encrypted fictional database and unused loopback port. Match the initial report exclusions to the fictional stays already present. Verify new confirmations are included before counting receipts. Never close a real day for practice.
