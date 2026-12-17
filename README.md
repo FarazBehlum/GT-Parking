@@ -250,6 +250,14 @@ The trial keeps the original records available for operations and individual fol
 
 The local trial server uses [trial reporting](tools/trial-reporting.cjs) with a private initial set of test stay IDs. Subsequent decisions are appended separately inside the encrypted trial database. Keep that initial set with the local trial and recovery software. Never copy private IDs to the public project. The standalone demo and hosted staging have no trial exclusions. Run **node tests/trial-reporting.mjs** against fictional data to check classifications and closing.
 
+## Trial shift rehearsal
+
+Use a separate trial folder, encrypted fictional database and unused loopback port. Match the initial report exclusions to the fictional stays already present. Verify new confirmations are included before counting receipts. Never close a real day for practice.
+
+The December 16 rehearsal used individual [employee accounts](#private-trial-employee-access). Staff reserved a space, collected a deposit, checked in the driver and took the balance. A manager refunded part of the cash and staff collected the difference by card. After checkout, a card walk-in reused the space. Staff also recorded a no-show and a separate expense.
+
+[Daily close](#private-trial-financial-reports) matched $15 cash, $10 Zelle and $36 Square. The $6 expense stayed separate. An unexplained shortage and duplicate close were rejected. The saved count and disabled access persisted after restart. A manager found the stay by confirmation and downloaded a PDF at phone width. This exercise used simulated receipts and did not test external payment settlement.
+
 ## Private trial recovery
 
 On the configured Windows workstation, open **GT Parking Backups**. Choose **B** to back up now, **H** for history, **V** to verify a backup or **R** to recover a separate copy. Choose the backup number and confirm the recovery. Open **Open recovery copy.cmd** in the new folder. Check the recovery banner, customer details, confirmations and latest payments before considering a switch. Use **GT Parking Trial** for normal entries. Changes do not sync between copies.
