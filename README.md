@@ -262,7 +262,7 @@ The December 16 rehearsal used individual [employee accounts](#private-trial-emp
 
 On the configured Windows workstation, open **GT Parking Backups**. Choose **B** to back up now, **H** for history, **V** to verify a backup or **R** to recover a separate copy. Choose the backup number and confirm the recovery. Open **Open recovery copy.cmd** in the new folder. Check the recovery banner, customer details, confirmations and latest payments before considering a switch. Use **GT Parking Trial** for normal entries. Changes do not sync between copies.
 
-The local task runs daily at 8 PM workstation time and at Windows sign-in. It verifies each snapshot by opening the encrypted copy in memory. Check history after missed runs and monitor free disk space. No automated pruning is enabled. Recovery requires the original Windows profile and the backup folder with its protected key. A second device or off-site recovery plan remains open. This workstation setup is separate from the disposable demo and hosted staging. See [the recovery decision](docs/decisions.md#d-045--trial-recovery).
+The local task runs daily at 8 PM workstation time and at Windows sign-in. It verifies each snapshot by opening the encrypted copy in memory. Check history after missed runs and monitor free disk space. No automated pruning is enabled. Recovery requires the original Windows profile and the backup folder with its protected key. For loss of the Windows profile, see [portable backups](#portable-onedrive-backups). This workstation setup is separate from the disposable demo and hosted staging. See [the recovery decision](docs/decisions.md#d-045--trial-recovery).
 
 ## Local demo
 
@@ -302,3 +302,24 @@ Test hosted recovery separately before launch. Keep encrypted backups outside th
 Select a bay to check in or reserve it. Add payments from the stay. Use Adjust on the original receipt to reverse a mistake or record a refund, then enter any replacement separately. These entries do not initiate transfers. Never enter card details. Review any retained payment after cancellation.
 
 [Requirements](docs/requirements.md) · [Decisions](docs/decisions.md) · [Migration review](docs/import.md) · [Changes](CHANGELOG.md)
+
+## Portable OneDrive backups
+
+The separate desktop task runs at 8:15 PM local time and three minutes after sign-in under the same Windows user. It verifies the local snapshot, encrypts the trial software and database separately using [age](https://github.com/FiloSottile/age) and checks both packages locally. Unchanged revisions reuse encrypted files.
+
+1. Sign in to the intended Windows OneDrive account. Use **GT Parking Recovery Key** privately to verify the secret saved in an independent password manager. Keep the secret out of OneDrive, screenshots, chat and source control.
+2. Open **GT Parking OneDrive** to connect the destination or retry. The task waits for a selected account and refuses to substitute another. Only encrypted App and Snapshot files belong in **GT Parking - Encrypted Backups**.
+3. Check both files on OneDrive online. A successful task alone does not prove sync. Monitor free space and the backup activity log. No automatic pruning is enabled. Synced deletions can propagate. Keep an independent offline copy.
+
+### Recover on a different Windows PC
+
+Use a new private folder outside synced directories. Download one Snapshot and the App with the matching 20-character software ID. Keep the Snapshot filename. Rename the downloaded App copy to App.tar.gz.age. Place a verified Windows x64 release of age.exe there. Open PowerShell in that folder. Run one line at a time and stop on error.
+
+```powershell
+$secret = Read-Host 'Recovery key' -AsSecureString
+[Net.NetworkCredential]::new('', $secret).Password.Trim() | .\age.exe -d -i - -o App.tar.gz App.tar.gz.age
+tar.exe -xzf App.tar.gz
+.\Restore.cmd
+```
+
+Enter the saved key again when prompted. Open **Open recovery copy.cmd** in the separate recovery folder. Verify the banner, employee permissions, latest stays, payments and balances before switching. Protect the extracted files as private business data. See [the recovery decision](docs/decisions.md#d-048--portable-trial-backups).

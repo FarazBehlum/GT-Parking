@@ -2,6 +2,8 @@
 
 ## 2026-12-16
 
+- Verified [portable OneDrive backups](README.md#portable-onedrive-backups), including sync status and an isolated same-machine restore under fresh Windows protection.
+
 - Verified [a full trial shift](README.md#trial-shift-rehearsal) with fictional accounts, including role checks, refunds, receipt reconciliation and persistence after restart.
 
 - Added [private trial sign-in](README.md#private-trial-employee-access), one-time activation, password resets, session locking and employee attribution. Verified access changes with fictional accounts.

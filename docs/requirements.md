@@ -104,4 +104,6 @@
 
 - R-065. Require [individual trial sign-in](../README.md#private-trial-employee-access) before reads and writes, enforce role checks and record the signed-in actor. Invalidate sessions on access changes and after 15 idle minutes. Preserve existing operational records and historical identities.
 
+- R-066. Preserve local backups and create [portable encrypted snapshots](../README.md#portable-onedrive-backups) for the designated OneDrive account. Keep the recovery secret separate, distinguish local verification from cloud sync and restore only to a separate folder.
+
 [Setup](../README.md)

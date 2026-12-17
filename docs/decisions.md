@@ -219,3 +219,7 @@ Classify individual stays and expenses independently of the customer profile. Ke
 ## D-047 · Private trial sign-in
 
 Keep the Windows launcher as the outer access check and require [individual local accounts](../README.md#private-trial-employee-access) inside it. Store salted scrypt password hashes and single-use activation code digests in the encrypted trial database. Set the database actor for every authorized operation in the serialized runner. Preserve historical demo employees for attribution only. Hosted authentication is unchanged. Recovery of a sole administrator's lost password remains open.
+
+## D-048 · Portable trial backups
+
+Extend [D-045](#d-045--trial-recovery) with a separate [OneDrive copy](../README.md#portable-onedrive-backups). Keep a verified recovery key in an independent password manager and a Windows-protected working copy for local checks. Bind delivery to the chosen account. Restore to a separate folder with fresh Windows protection. Sync and a same-machine recovery passed. A second-device drill, retention policy and independent offline storage remain open.
