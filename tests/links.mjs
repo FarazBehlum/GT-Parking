@@ -1,3 +1,4 @@
+import { fictionalUrl } from "./fictional.mjs";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
@@ -31,7 +32,7 @@ try {
         () => document.documentElement.scrollWidth <= innerWidth,
       ),
     );
-  await page.goto("http://127.0.0.1:3001", { timeout: 90000 });
+  await page.goto(fictionalUrl, { timeout: 90000 });
   await click("Migration Center");
   await click("Customers & duplicates");
   await click("Try fictional data");

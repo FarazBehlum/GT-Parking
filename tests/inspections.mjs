@@ -1,3 +1,4 @@
+import { fictionalUrl } from "./fictional.mjs";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 // Run against an isolated fictional demo on port 3002.
@@ -14,7 +15,7 @@ const fits = async () =>
   );
 page.setDefaultTimeout(15000);
 try {
-  await page.goto("http://127.0.0.1:3002", { timeout: 90000 });
+  await page.goto(fictionalUrl, { timeout: 90000 });
   await button("Inspections").click({ timeout: 60000 });
   await button("Start inspection").click();
   await button("Camera").click();

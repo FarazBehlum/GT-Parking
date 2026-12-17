@@ -1,3 +1,4 @@
+import { fictionalUrl } from "./fictional.mjs";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 
@@ -9,7 +10,7 @@ const browser = await chromium.launch({
 try {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
   page.setDefaultTimeout(20000);
-  const url = "http://127.0.0.1:3001";
+  const url = fictionalUrl;
   const response = await page.request.post(url + "/api/demo", {
     data: { op: "read", p: {} },
   });

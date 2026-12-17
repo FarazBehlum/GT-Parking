@@ -1,3 +1,4 @@
+import { fictionalUrl } from "./fictional.mjs";
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
 const browser = await chromium.launch({
@@ -30,7 +31,7 @@ try {
         buffer: Buffer.from(JSON.stringify(obj)),
       })),
     );
-  await page.goto("http://127.0.0.1:3001", { timeout: 90000 });
+  await page.goto(fictionalUrl, { timeout: 90000 });
   await click("Migration Center");
   await open();
   await dash.getByText("Waiting for review files").waitFor();

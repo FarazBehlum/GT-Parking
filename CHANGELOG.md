@@ -2,6 +2,8 @@
 
 ## 2026-12-17
 
+- Isolated fictional browser tests, expanded automated checks and rehearsed booking conflicts and recovery with the full migration sequence. See the [release review](docs/production.md#release-review).
+
 - Restored admin-only MFA for hosted sign-in. Added direct [customer editing and profile history](README.md#customer-corrections) for all approved roles and an [isolated staging build](docs/production.md#isolated-staging-deployment).
 
 - Extended [hosted two-step verification](README.md#hosted-staging) to managers and added tests for password-only access and mismatched authentication levels.

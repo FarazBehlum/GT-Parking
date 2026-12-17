@@ -1,3 +1,4 @@
+import { fictionalUrl } from "./fictional.mjs";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 import { formatInTimeZone, fromZonedTime } from "date-fns-tz";
@@ -68,7 +69,7 @@ try {
     ];
     await route.fulfill({ response, json });
   });
-  await p.goto("http://127.0.0.1:3001", { timeout: 90000 });
+  await p.goto(fictionalUrl, { timeout: 90000 });
   const button = (name) => p.getByRole("button", { name, exact: true }).first();
   const pick = p.getByLabel("Lot date", { exact: true });
   const bay = (n) => p.locator('.bay[aria-label^="Space ' + n + ' "]');

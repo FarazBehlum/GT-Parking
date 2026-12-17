@@ -89,26 +89,36 @@ async function cluster(dir, test) {
     run("pg_ctl", "-D", dir, "-m", "fast", "-w", "stop");
   }
 }
+async function signIn(c) {
+  // Simulate a verified Supabase session for each fictional employee.
+  await c.query(`
+    with session as (
+      insert into auth.sessions (id, user_id, aal)
+      values (gen_random_uuid(), auth.uid(), 'aal2') returning id
+    )
+    select set_config('demo.jwt', json_build_object('session_id',id,'aal','aal2')::text,false)
+    from session
+  `);
+  await c.query("set role authenticated");
+  await c.query("select employee_session('start')");
+}
 const snapshot = async (c) =>
   (await c.query("select parking('read','{}') as lot")).rows[0].lot;
 let before;
 await cluster(data, async (a, b) => {
   const sql = (f) => a.query(readFileSync(f, "utf8"));
   await sql("demo/bootstrap.sql");
+  await a.query(`
+    create table auth.sessions(id uuid primary key, user_id uuid, created_at timestamptz default now(), aal text, not_after timestamptz);
+    create function auth.jwt() returns jsonb language sql as $$ select current_setting('demo.jwt')::jsonb $$;
+  `);
   for (const file of readdirSync("supabase/migrations")
-    .filter(
-      (f) =>
-        f.endsWith(".sql") &&
-        !f.endsWith("_employee_security.sql") &&
-        !f.endsWith("_manager_mfa.sql") &&
-        !f.endsWith("_admin_only_mfa.sql") &&
-        !f.endsWith("_customer_history.sql"),
-    )
+    .filter((f) => f.endsWith(".sql"))
     .sort()) {
     await sql("supabase/migrations/" + file);
     if (file.endsWith("_date_only_stays.sql")) await sql("demo/seed.sql");
   }
-  for (const c of [a, b]) await c.query("set role authenticated");
+  for (const c of [a, b]) await signIn(c);
   const reserve = (c, id) =>
     c.query("select parking('reserve',$1) as booking", [
       JSON.stringify({
@@ -146,7 +156,7 @@ await cluster(data, async (a, b) => {
 });
 cpSync(data, restored, { recursive: true });
 await cluster(restored, async (a) => {
-  await a.query("set role authenticated");
+  await signIn(a);
   const after = await snapshot(a);
   for (const key of ["spaces", "rentals", "payments", "customers"]) {
     assert.ok(before[key]?.length, key);

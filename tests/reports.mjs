@@ -1,3 +1,4 @@
+import { fictionalUrl } from "./fictional.mjs";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 // Use the isolated demo on port 3002.
@@ -16,7 +17,7 @@ const field = (name) => page.getByLabel(name, { exact: true });
 const title = "Bent sign " + Date.now();
 page.setDefaultTimeout(15000);
 try {
-  await page.goto("http://127.0.0.1:3002", { timeout: 90000 });
+  await page.goto(fictionalUrl, { timeout: 90000 });
   await button("Maintenance").click({ timeout: 60000 });
   await button("Report incident").click();
   await page.getByRole("combobox", { name: "Location" }).selectOption("2");

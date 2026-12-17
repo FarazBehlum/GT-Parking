@@ -1,9 +1,10 @@
+import { fictionalUrl } from "./fictional.mjs";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 import { formatInTimeZone } from "date-fns-tz";
 
 // Use an isolated fictional demo. This exercises closing the entire day.
-const url = "http://127.0.0.1:3003";
+const url = fictionalUrl;
 const browser = await chromium.launch({
   channel: process.env.BROWSER || "msedge",
 });

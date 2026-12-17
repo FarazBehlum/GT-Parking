@@ -1,3 +1,4 @@
+import { fictionalUrl } from "./fictional.mjs";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 // Run on a separate demo. The database tests verify each role with a distinct actor.
@@ -78,7 +79,7 @@ const fits = async () =>
   );
 page.setDefaultTimeout(18000);
 try {
-  await page.goto("http://127.0.0.1:3002", { timeout: 90000 });
+  await page.goto(fictionalUrl, { timeout: 90000 });
   await btn("Team").click({ timeout: 60000 });
   assert.equal(await btn("Edit Alex Demo").count(), 0);
   await fits();

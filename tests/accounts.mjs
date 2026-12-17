@@ -1,3 +1,4 @@
+import { fictionalUrl } from "./fictional.mjs";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 const browser = await chromium.launch({
@@ -18,7 +19,7 @@ try {
       .last()
       .click();
   const name = "Demo Fleet " + Date.now();
-  await page.goto("http://127.0.0.1:3001", { timeout: 90000 });
+  await page.goto(fictionalUrl, { timeout: 90000 });
   await page.getByText("Fictional demo").waitFor({ timeout: 60000 });
   await button("Customers").click();
   await page.getByLabel("Account filter").selectOption("company");

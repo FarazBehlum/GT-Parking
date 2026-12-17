@@ -2,7 +2,7 @@
 
 GT Truck Parking is an internal web app for the team managing 130 truck parking spaces in Pompano Beach, Florida. Employees can use a phone or computer to find a space, check in a driver, record payments and close out the stay.
 
-**Current stage — hosted staging.** The [staging app](#hosted-staging) passed separate employee sign-in checks. The local demo uses fictional records. [Opening balances](docs/import.md#opening-balances) and [historical agreements](docs/import.md#agreements-and-dates) are under private review. Staff can [apply approved date corrections](docs/import.md#applying-approved-dates) to a private copy. [Reviewed opening folios](docs/import.md#reviewed-opening-folios) separate agreed rates, payments and documented discounts. Local booking concurrency and recovery tests passed with fictional records.
+**Current stage - local trial and private staging.** Public hosting is on hold for [release review](docs/production.md#release-review). The [staging app](#hosted-staging) passed separate employee sign-in checks. The local demo uses fictional records. [Opening balances](docs/import.md#opening-balances) and [historical agreements](docs/import.md#agreements-and-dates) are under private review. Staff can [apply approved date corrections](docs/import.md#applying-approved-dates) to a private copy. [Reviewed opening folios](docs/import.md#reviewed-opening-folios) separate agreed rates, payments and documented discounts. Local booking concurrency and recovery tests passed with fictional records.
 
 ## Monthly parking and leases
 
@@ -284,9 +284,15 @@ The local task runs daily at 8 PM workstation time and at Windows sign-in. It ve
 
 ## Local demo
 
-Run `node tests/contracts.mjs` on a fresh fictional demo to verify the monthly and lease workflow. Run `node tests/desk.mjs` on the fictional demo to exercise handover notes, duplicate warnings, booking from a waiting request, no-show history and activity. Run `node tests/accounts.mjs` on a fresh fictional demo to check company setup, multi-space reservations and mobile check-in. Run `node tests/calendar.mjs` against the fictional demo to exercise range selection, editing, profile corrections and reservation history. It cancels the test booking at the end.
+Start the [isolated browser test server](#fictional-browser-tests) first. Run `node tests/contracts.mjs` on a fresh fictional demo to verify the monthly and lease workflow. Run `node tests/desk.mjs` on the fictional demo to exercise handover notes, duplicate warnings, booking from a waiting request, no-show history and activity. Run `node tests/accounts.mjs` on a fresh fictional demo to check company setup, multi-space reservations and mobile check-in. Run `node tests/calendar.mjs` against the fictional demo to exercise range selection, editing, profile corrections and reservation history. It cancels the test booking at the end.
 
-Use Node 24, npm and a fresh checkout. Run `npm ci` then `npm test`. Copy .env.example to .env.local and set NEXT_PUBLIC_DEMO=true with both Supabase values empty. Run `npm run dev -- -H 127.0.0.1 -p 3001` and open http://127.0.0.1:3001. Run `node tests/phone.mjs` with Edge installed on a fresh demo. Run `node tests/concurrency.mjs` to race two browser sessions for one space and check both display the same reservation within the refresh window. These tests use one fictional operator and an embedded database. Repeat with separate staff accounts against staging before rollout.
+Use Node 24, npm and a fresh checkout. Run `npm ci` then `npm test`. Copy .env.example to .env.local and set NEXT_PUBLIC_DEMO=true with both Supabase values empty. Run `npm run dev -- -H 127.0.0.1 -p 3001` and open http://127.0.0.1:3001.
+
+### Fictional browser tests
+
+Use a disposable checkout with dependencies installed and no private configuration. Run `npm run qa:demo` in a separate terminal. The browser tests check for the fictional server marker on loopback port 3197 before launching. They can reserve spaces, collect payments and close a day. Restart the test server between suites for a fresh lot. Keep `tests/staging.mjs` separate and use disposable staging accounts.
+
+Run `node tests/phone.mjs` with Edge installed on a fresh demo. Run `node tests/concurrency.mjs` to race two browser sessions for one space and check both display the same reservation within the refresh window. These tests use one fictional operator and an embedded database. Repeat with separate staff accounts against staging before rollout.
 
 The demo bypasses sign-in only in development and uses an in-memory PGlite database seeded with fictional records. Restart to reset it. Keep it on loopback. Never enter live records in this mode.
 
@@ -317,7 +323,7 @@ insert into public.employees (id,name,role) values ('REPLACE_WITH_AUTH_UUID','Fi
 
 ## Local recovery rehearsal
 
-On Windows x64, install pg@8 and @embedded-postgres/windows-x64@17.12.0-beta.19 with npm in a dedicated scratch directory outside the repo using --ignore-scripts. From the repository run **node tests/rehearsal.mjs "absolute scratch directory"**. Reserve loopback port 55673. The test creates a fresh password-protected cluster, runs two overlapping booking attempts with separate employees and restores a stopped copy. It compares spaces, customers, rentals and payments. Each run leaves two fictional data directories under its own run folder. Never supply a live database directory.
+On Windows x64, install pg@8 and @embedded-postgres/windows-x64@17.12.0-beta.19 with npm in a dedicated scratch directory outside the repo using --ignore-scripts. From the repository run **node tests/rehearsal.mjs "absolute scratch directory"**. Reserve loopback port 55673. The test creates a fresh password-protected cluster, loads every migration with simulated employee sessions, runs two overlapping booking attempts with separate employees and restores a stopped copy. It compares spaces, customers, rentals and payments. Each run leaves two fictional data directories under its own run folder. Never supply a live database directory.
 
 Test hosted recovery separately before launch. Keep encrypted backups outside the project, restore into an isolated target and verify access, balances, records and attachments before any cutover. See [Supabase backup guidance](https://supabase.com/docs/guides/platform/backups).
 

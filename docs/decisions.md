@@ -247,3 +247,7 @@ Expose the same audited customer edit to all approved roles in the directory and
 ## D-054 · Staging isolation
 
 Prepare an [isolated staging release](production.md#isolated-staging-deployment) on the existing Hetzner host. Confirm available resources, proxy ownership and DNS management before activation. Leave all business records and other sites in place.
+
+## D-055 - Pre-hosting checks
+
+Keep hosting on hold. Require a dedicated [fictional browser test server](../README.md#fictional-browser-tests) for workflows that can create transactions. Include trial access, reporting and migration review tests in continuous integration. Keep hosted sign-in and independent recovery as separate [release checks](production.md#release-review).

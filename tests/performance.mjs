@@ -1,3 +1,4 @@
+import { fictionalUrl } from "./fictional.mjs";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 import { formatInTimeZone } from "date-fns-tz";
@@ -7,7 +8,7 @@ const browser = await chromium.launch({
 });
 const p = await browser.newPage({ viewport: { width: 1366, height: 850 } });
 p.setDefaultTimeout(20000);
-const url = "http://127.0.0.1:3001";
+const url = fictionalUrl;
 const button = (name) => p.getByRole("button", { name, exact: true }).first();
 const fits = async () =>
   assert.ok(

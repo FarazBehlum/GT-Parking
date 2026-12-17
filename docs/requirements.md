@@ -114,4 +114,6 @@
 - R-070. Every approved role can [correct a customer](../README.md#customer-corrections) from the directory or a stay. Record the employee, timestamp and field changes automatically, including for customers without stays. Reject stale updates.
 - R-071. Isolate staging from other services. Deploy application code separately from data migrations, keep the demo and private files out of the hosted build, and preserve existing DNS records.
 
+- R-072. Run fictional browser workflows only against a dedicated test server. Exercise the complete migration sequence in access and recovery checks.
+
 [Setup](../README.md)

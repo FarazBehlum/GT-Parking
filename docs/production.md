@@ -2,6 +2,19 @@
 
 [Setup](../README.md#hosted-staging) · [Migration review](import.md#readiness-dashboard) · [Open decisions](roadmap.md#open-questions-before-live-use)
 
+## Release review
+
+**Hold public hosting.** Use these checkpoints in order. Keep customer records, host details and evidence of access controls private.
+
+| Stage | Required evidence |
+| --- | --- |
+| Local release | Clean build, application and migration tests, [fictional browser workflows](../README.md#fictional-browser-tests) and a [restore rehearsal](../README.md#local-recovery-rehearsal). |
+| Private staging | Confirm admin MFA and recovery, manager and staff access, disabled account denial, signup restrictions and alerts. Rehearse simultaneous bookings and recovery with disposable accounts on the intended platform. |
+| Hosting | Verify the isolated runtime, TLS, rollback and unchanged operation of the other site before directing traffic. |
+| Real operations | Confirm tax and early lease settlement rules. Reconcile physical inventory, customer links, payment exceptions and [opening balances](import.md#opening-balances). Verify the latest independent backup and a real recovery contact. |
+
+The December 17 local rehearsal loaded 23 migrations. Two simulated employee sessions competed for one space. One booking succeeded, and a cold restore matched spaces, rentals, payments and customers. This covers a disposable PostgreSQL cluster. Hosted sign-in and disaster recovery require separate verification.
+
 ## Evidence from December 17, 2026
 
 Status **Hold**. These results cover the tested revision only.

@@ -1,3 +1,4 @@
+import { fictionalUrl } from "./fictional.mjs";
 import { chromium } from "playwright";
 import { formatInTimeZone } from "date-fns-tz";
 import assert from "node:assert/strict";
@@ -37,7 +38,7 @@ async function book(plan) {
   return space;
 }
 try {
-  await p.goto("http://127.0.0.1:3001", { timeout: 90000 });
+  await p.goto(fictionalUrl, { timeout: 90000 });
   await p.getByText("Fictional demo").waitFor({ timeout: 45000 });
   await book("monthly");
   const ref = await dialog.locator(".confirmationNumber").innerText();

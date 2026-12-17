@@ -1,10 +1,11 @@
+import { fictionalUrl } from "./fictional.mjs";
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
 
 const browser = await chromium.launch({ channel: process.env.BROWSER || "msedge" });
 try {
   const pages = await Promise.all([browser.newPage(), browser.newPage()]);
-  const url = "http://127.0.0.1:3001";
+  const url = fictionalUrl;
   const api = async (page, op, p = {}) => {
     const response = await page.request.post(url + "/api/demo", { data: { op, p } });
     return response.json();

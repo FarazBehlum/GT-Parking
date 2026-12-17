@@ -1,3 +1,4 @@
+import { fictionalUrl } from "./fictional.mjs";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
@@ -25,7 +26,7 @@ page.on("request", (req) => {
   if ((req.url() + (req.postData() || "")).includes("LOCAL_ONLY_989"))
     leaks.push(req.method());
 });
-const url = "http://127.0.0.1:3001";
+const url = fictionalUrl;
 try {
   await page.goto(url, { timeout: 90000 });
   await button("Migration Center").click();

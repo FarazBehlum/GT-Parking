@@ -1,53 +1,20 @@
 import { PGlite } from "@electric-sql/pglite";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 const db = new PGlite();
-for (const f of [
-  "demo/bootstrap.sql",
-  "supabase/migrations/202612140001_lot.sql",
-  "supabase/migrations/20261215071844_stay_pricing.sql",
-  "supabase/migrations/20261215144951_date_only_stays.sql",
-  "supabase/migrations/20261215151234_edit_stay_dates.sql",
-  "demo/seed.sql",
-  "supabase/migrations/20261215154153_reservation_details.sql",
-  "supabase/migrations/20261215160133_customer_accounts.sql",
-  "supabase/migrations/20261215210352_front_desk.sql",
-  "supabase/migrations/20261215211908_monthly_parking.sql",
-  "supabase/migrations/20261215214028_reservation_names.sql",
-  "supabase/migrations/20261216021513_reservation_folio.sql",
-  "supabase/migrations/20261216023706_lot_inspections.sql",
-  "supabase/migrations/20261216024528_maintenance_incidents.sql",
-  "supabase/migrations/20261216025518_performance_snapshot.sql",
-  "supabase/migrations/20261216030429_team_permissions.sql",
-  "supabase/migrations/20261216140156_private_implementations.sql",
-  "supabase/migrations/20261216153000_folio_discounts.sql",
-  "supabase/migrations/20261216160000_daily_overstay.sql",
-  "supabase/migrations/20261216170000_lot_timeline.sql",
-])
-  await db.exec(readFileSync(f, "utf8"));
+await db.exec(readFileSync("demo/bootstrap.sql", "utf8"));
 await db.exec(`
 create table auth.sessions(id uuid primary key, user_id uuid,created_at timestamptz default now(),aal text,not_after timestamptz);
 create function auth.jwt() returns jsonb language sql as $$ select current_setting('demo.jwt')::jsonb $$;
 insert into auth.sessions(id,user_id,aal) select id,id,'aal1' from auth.users;
 `);
-await db.exec(
-  readFileSync(
-    "supabase/migrations/20261217141027_employee_security.sql",
-    "utf8",
-  ),
-);
-await db.exec(
-  readFileSync("supabase/migrations/20261217150958_manager_mfa.sql", "utf8"),
-);
-await db.exec(
-  readFileSync("supabase/migrations/20261217191049_admin_only_mfa.sql", "utf8"),
-);
-await db.exec(
-  readFileSync(
-    "supabase/migrations/20261217191914_customer_history.sql",
-    "utf8",
-  ),
-);
+for (const file of readdirSync("supabase/migrations")
+  .filter((f) => f.endsWith(".sql"))
+  .sort()) {
+  await db.exec(readFileSync("supabase/migrations/" + file, "utf8"));
+  if (file.endsWith("_date_only_stays.sql"))
+    await db.exec(readFileSync("demo/seed.sql", "utf8"));
+}
 const query = async (sql) =>
   (await db.query("select " + sql + " as value")).rows[0].value;
 const actor = async (n, aal) => {

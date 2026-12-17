@@ -1,3 +1,4 @@
+import { fictionalUrl } from "./fictional.mjs";
 import { chromium } from "playwright";
 import { formatInTimeZone } from "date-fns-tz";
 import assert from "node:assert/strict";
@@ -26,7 +27,7 @@ try {
     }
     await route.fulfill({ response, json });
   });
-  await p.goto("http://127.0.0.1:3001", { timeout: 90000 });
+  await p.goto(fictionalUrl, { timeout: 90000 });
   const click = (name) =>
     p
       .getByRole("button", { name, exact: true })
@@ -436,7 +437,7 @@ try {
       ];
       await route.fulfill({ response, json });
     });
-    await desk.goto("http://127.0.0.1:3001");
+    await desk.goto(fictionalUrl);
     await desk.getByRole("button", { name: "Front desk" }).click();
     const ids = () => desk.locator(".deskRow strong").allTextContents();
     assert.deepEqual(await ids(), ["#5", "#6"]);

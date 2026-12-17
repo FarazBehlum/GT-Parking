@@ -165,6 +165,20 @@ async function withDiscounts(pending: Promise<PGlite>) {
   return db;
 }
 let ready: Promise<PGlite> | undefined;
+// Only opt-in, disposable development servers identify as browser test targets.
+export function GET(req: Request) {
+  if (
+    process.env.NODE_ENV !== "development" ||
+    process.env.NEXT_PUBLIC_DEMO !== "true" ||
+    process.env.GT_FICTIONAL_QA !== "1" ||
+    !["localhost", "127.0.0.1"].includes(new URL(req.url).hostname)
+  )
+    return new Response(null, { status: 404 });
+  return new Response("gt-fictional-qa", {
+    headers: { "Cache-Control": "no-store" },
+  });
+}
+
 export async function POST(req: Request) {
   if (
     process.env.NODE_ENV !== "development" ||

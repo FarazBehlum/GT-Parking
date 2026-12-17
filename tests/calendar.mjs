@@ -1,3 +1,4 @@
+import { fictionalUrl } from "./fictional.mjs";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 const browser = await chromium.launch({
@@ -13,7 +14,7 @@ try {
   const input = (name) => dialog.locator("[name=" + name + "]");
   const errors = [];
   p.on("pageerror", (e) => errors.push(e.message));
-  await p.goto("http://127.0.0.1:3001", { timeout: 90000 });
+  await p.goto(fictionalUrl, { timeout: 90000 });
   await p.getByText("Fictional demo").waitFor();
   await click("Calendar");
   assert.equal(await p.locator(".calScroll tbody tr").count(), 130);
