@@ -12,6 +12,16 @@ Status **Hold**. These results cover the tested revision only.
 - All 15 public tables had row-level security enabled. Neither the anonymous nor authenticated role had direct read or write privileges on them. All five application entry points allowed the authenticated role and denied the anonymous role. These checks do not replace end-to-end employee tests.
 - Staging health checks reported no issues. Leaked-password protection was disabled. Review the policy-free tables against the restricted function design, foreign key indexes and observed index usage. Do not grant table access or drop indexes just to silence informational findings.
 
+## Security sign-off
+
+Keep the dated evidence, findings, account identifiers and remediation details private. Record the release revision, reviewer, scope and outstanding checks. A successful build alone does not constitute approval.
+
+- Confirm the target host, account owners, identity recovery plan, administrative MFA and session timeouts. Test authorization with fictional employees after every role change.
+- Verify public signup settings, schema exposure, table grants and function permissions. Review provider advisories and audit logs against the authorized test schedule.
+- Review repository access, protected branches, dependency alerts, build provenance and deployment credentials. Keep private files outside source control and ordinary sync folders.
+- Validate TLS, response headers, caches, logging, firewall boundaries and isolation from other sites on the deployed target. Keep local services private.
+- Compare the newest verified backup with current business activity. Check delivery independently, test a separate restore and document acceptable data loss and recovery time. Agree on an incident contact and a rollback decision before release.
+
 ## Before accepting real traffic
 
 1. Identify a separate production target and approved operators. Keep production secrets out of Git and synced personal folders. Rebuild with production public configuration. Do not deploy the smoke-test artifact. Disable public signup and keep internal schemas private.

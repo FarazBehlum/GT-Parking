@@ -2,6 +2,8 @@
 
 ## 2026-12-17
 
+- Added a [release security checklist](docs/production.md#security-sign-off). Keep operational evidence and findings private.
+
 - Simplified [staff and manager navigation](README.md#shift-navigation) with daily shortcuts, grouped tools and a compact More menu. Admin navigation and role permissions are unchanged.
 
 - Rechecked the private migration queues and documented the [production rehearsal](docs/production.md), including clean build, access controls, booking concurrency and restore checks.
