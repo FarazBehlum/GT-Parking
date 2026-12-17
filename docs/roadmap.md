@@ -22,6 +22,10 @@ The [calendar](../README.md#calendar), [reservation editor](../README.md#changin
 
 [Employee permissions](../README.md#employee-access-and-activity) and operational activity review passed separate-account staging sign-in checks.
 
+## Staff workflow priorities
+
+The [staff usability review](staff-review.md) prioritizes clear payment and check-in details, safer reservation actions and shorter walk-ins. Test these proposals with employees before adoption.
+
 ## Other ideas for review
 
 | Area | Proposed changes |

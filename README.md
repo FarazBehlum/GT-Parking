@@ -171,6 +171,8 @@ Invoices, confirmations and receipts show parking and payment due dates without 
 
 ## Front desk
 
+See the [staff usability review](docs/staff-review.md) for proposed improvements.
+
 Open **Front desk** to work through the day in Eastern time. Search by confirmation number, space, name, phone or plate. Select a row to open the stay for check-in, payment, extension or checkout.
 
 - **Arrivals** lets staff mark a reservation as a no-show from its arrival date onward. Enter a reason and confirm the release. The space becomes available for the released dates. Recorded payments stay on file and no automatic refund occurs. Look up the original confirmation for payment details and the change log.
