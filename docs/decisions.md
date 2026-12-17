@@ -211,3 +211,7 @@ Extend [D-041](#d-041--readiness-and-opening-balances) with separate approved an
 ## D-045 · Trial recovery
 
 Keep [trial recovery](../README.md#private-trial-recovery) local under the Windows user. Preserve completed encrypted snapshots and check each backup independently. Restoring creates a separate instance so staff can review differences before switching. Off-device recovery and retention policy remain open.
+
+## D-046 · Trial financial reporting
+
+Classify individual stays and expenses independently of the customer profile. Keep test entries accessible in operations while filtering totals, CSV exports and daily close consistently. Use a private baseline and append-only decisions that travel with [trial recovery](#d-045--trial-recovery). Preserve finalized daily counts. See [report controls](../README.md#private-trial-financial-reports).

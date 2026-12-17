@@ -72,7 +72,12 @@ export function Contracts({
       <div className="deskTop">
         <div>
           <strong>
-            {money(visible.reduce((n, x) => n + x.owed, 0))} outstanding
+            {money(
+              visible
+                .filter((x) => !d.reportScope?.stays.includes(x.r.id))
+                .reduce((n, x) => n + x.owed, 0),
+            )}{" "}
+            outstanding{d.reportScope && " · Tests excluded"}
           </strong>
           <small>
             Across {visible.length} matching{" "}

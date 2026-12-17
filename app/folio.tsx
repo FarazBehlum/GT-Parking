@@ -205,6 +205,7 @@ export function PaymentsDesk(props: Props) {
                   key={date}
                   date={date}
                   rows={daily}
+                  scopeVersion={d.reportScope?.version}
                   reload={props.reload}
                 />
               )}
@@ -255,10 +256,12 @@ export function PaymentsDesk(props: Props) {
 
 function Count({
   rows,
+  scopeVersion,
   date,
   reload,
 }: {
   rows: Payment[];
+  scopeVersion?: number;
   date: string;
   reload: Props["reload"];
 }) {
@@ -284,6 +287,7 @@ function Count({
           await call("closeDay", {
             day: date,
             lastReceipt: snapshot,
+            ...(scopeVersion === undefined ? {} : { scopeVersion }),
             ...values,
             reason,
           });

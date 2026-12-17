@@ -18,7 +18,8 @@ import {
   DriverList,
 } from "./accounts";
 import { GroupBooking } from "./group";
-import { useEffect, useState, FormEvent } from "react";
+import { useEffect, useState, useMemo, FormEvent } from "react";
+import { financialData, ReportScope } from "./report-scope";
 import {
   Wrench,
   ListChecks,
@@ -1072,7 +1073,11 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
     normalize(bookingNames(customer(a.customer), a).label).includes(
       normalize(q),
     );
-  const confirmationResults = confirmationLookup(q, d.rentals);
+  const financial = useMemo(() => financialData(d), [d]);
+  const confirmationResults = confirmationLookup(
+    q,
+    [1, 4, 5, 13].includes(page) ? financial.rentals : d.rentals,
+  );
   const rows = (list: Rental[]) =>
     list.length ? (
       list.map((a) => (
@@ -1100,8 +1105,8 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
       <p>No matching stays.</p>
     );
   const range = (v: string) => v >= from && v <= to;
-  const payments = d.payments.filter((p) => range(day(p.created))),
-    expenses = d.expenses.filter((x) => range(x.day));
+  const payments = financial.payments.filter((p) => range(day(p.created))),
+    expenses = financial.expenses.filter((x) => range(x.day));
   const assigned = live
     .filter((a) => a.space === space)
     .sort((a, b) => Date.parse(a.arrival) - Date.parse(b.arrival));
@@ -1163,7 +1168,7 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
     ? Math.min(Date.now(), Date.parse(stamp(to + "T23:59:59")))
     : 0;
   const occupiedHours =
-    d.rentals.reduce(
+    financial.rentals.reduce(
       (total, a) =>
         total +
         (a.checked_in
@@ -1186,7 +1191,9 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
           <em>GT</em> Truck Parking
         </strong>
         <span className="grow" />
-        {demo && <mark>Fictional demo</mark>}
+        {demo && (
+          <mark>{d.reportScope ? "Private trial" : "Fictional demo"}</mark>
+        )}
         <span>{me.name}</span>
         <button aria-label="Refresh" onClick={reload}>
           <RefreshCw size={16} />
@@ -1252,6 +1259,9 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
               </div>
             )}
         </div>
+        {d.reportScope && [1, 4, 5, 13].includes(page) && (
+          <ReportScope key={page} source={d} reload={reload} manage={admin} />
+        )}
         {admin && (
           <MigrationCenter key={d.me} actor={me.name} visible={page === 15} />
         )}
@@ -1267,7 +1277,7 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
         ) : page === 14 && supervisor ? (
           <Team d={d} reload={reload} show={show} admin={admin} />
         ) : page === 13 ? (
-          <Performance d={d} show={show} />
+          <Performance key={d.reportScope?.version} d={financial} show={show} />
         ) : page === 12 ? (
           <Reports
             d={d}
@@ -1322,7 +1332,8 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
           />
         ) : page === 4 ? (
           <PaymentsDesk
-            d={d}
+            key={d.reportScope?.version}
+            d={financial}
             reload={reload}
             show={show}
             dates={dates}
@@ -1425,7 +1436,9 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
               <div className="report">
                 <section className="currentLot">
                   <div>
-                    <h2>Lot now</h2>
+                    <h2>
+                      {d.reportScope ? "Lot now · all spaces" : "Lot now"}
+                    </h2>
                     <strong>
                       {active.length} <small>of 130 occupied</small>
                     </strong>
@@ -1508,7 +1521,7 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
                         <strong>
                           {money(
                             sum(
-                              d.rentals
+                              financial.rentals
                                 .filter(
                                   (a) =>
                                     range(day(a.checked_in || a.arrival)) &&
@@ -1547,7 +1560,8 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
                     <section className="schedule">
                       <h2>Departures</h2>
                       {[true, false].map((overdue) => {
-                        const group = active
+                        const group = financial.rentals
+                          .filter((a) => a.state === "active")
                           .filter(
                             (a) =>
                               a.departure &&
@@ -1815,6 +1829,8 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
                   Confirmation{" "}
                   <strong className="confirmationNumber">
                     {confirmationNumber(r.id)}
+                    {d.reportScope?.stays.includes(r.id) &&
+                      " · Test (excluded from reports)"}
                   </strong>
                 </p>
                 <b>

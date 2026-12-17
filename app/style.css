@@ -2724,3 +2724,15 @@ section details summary {
 .rdEvidence dd {margin:0;font-weight:650;font-variant-numeric:tabular-nums}
 .rdEvidence .rdQueue {max-height:none}
 .rdEvidence .rdQueue small {display:block}
+.reportScope {margin-bottom:14px;border:1px solid #c8dad9;border-radius:8px;background:white;overflow-wrap:anywhere}
+.reportScope summary {cursor:pointer;padding:13px 15px;min-height:46px;color:#075e53;font-weight:700}
+.reportScope summary span {margin-left:10px;font-weight:500;color:#42586a;font-size:14px}
+.reportScope p {margin:0 15px 12px;color:#41576b;font-size:14px}
+.scopeTools,.scopeList>div {display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 15px;padding:9px 0}
+.scopeTools input,.scopeList>div>div {flex:1 1 250px;min-width:0;margin:0}
+.scopeTools select {width:auto;margin:0}
+.scopeList {max-height:45vh;overflow:auto}
+.scopeList>div {border-top:1px solid #dde6ea}
+.scopeList small {display:block;margin-top:4px}
+.reportScope :is(input,select,button){min-height:44px}
+@media(max-width:540px){.reportScope summary span {display:block;margin:4px 0 0}.scopeTools select,.scopeList button{width:100%}}

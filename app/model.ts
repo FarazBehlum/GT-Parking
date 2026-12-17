@@ -116,6 +116,7 @@ export type DeskItem = {
   note: string;
 };
 export type Data = {
+  reportScope?: { stays: number[]; expenses: number[]; version: number };
   timeline?: {
     at: string;
     action: "move" | "block" | "unblock";

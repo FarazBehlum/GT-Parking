@@ -33,6 +33,7 @@ function accounts(d: Data) {
     if (s.state === "cancelled") continue;
     if (s.state === "active") a.parked++;
     if (s.state === "reserved") a.reserved++;
+    if (d.reportScope?.stays.includes(s.id)) continue;
     const net = paid.get(s.id) || 0;
     a.paid += net;
     if (s.price == null) a.pending++;
@@ -214,7 +215,13 @@ export function AccountStays({
       </div>
       {state === "due" && (
         <p>
-          Selected balance {money(list.reduce((n, r) => n + balance(r), 0))}
+          Selected balance{" "}
+          {money(
+            list
+              .filter((r) => !d.reportScope?.stays.includes(r.id))
+              .reduce((n, r) => n + balance(r), 0),
+          )}
+          {d.reportScope && " · Tests excluded"}
         </p>
       )}
       {rows(list)}

@@ -100,4 +100,6 @@
 
 - R-063. Support scheduled and manual encrypted [trial backups](../README.md#private-trial-recovery), timestamped history and verification. Restore only to new folders. Preserve the original database and newer snapshots.
 
+- R-064. Include new trial stays and expenses by default. Let admins exclude or reinstate test transactions in [financial reports](../README.md#private-trial-financial-reports), protect closed days and preserve all original operational records.
+
 [Setup](../README.md)

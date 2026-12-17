@@ -231,6 +231,14 @@ The app uses Next.js, React and TypeScript. Supabase provides PostgreSQL and emp
 2. **Prepare for daily use.** Reconcile the [legacy exports](docs/import.md), rehearse the migration and verify balances before importing approved records.
 3. **Later integrations.** Add automated Square payments, reminders and gate access as business needs evolve.
 
+## Private trial financial reports
+
+In the private trial, open **Reports → Real transactions only → Manage**. Search by confirmation, name, space or expense. An admin can choose **Exclude as test** and confirm. To undo it, choose **Test**, then **Include in reports**. New stays and expenses count automatically, even for an existing customer. Mark practice entries before closing the day. A stay with a receipt on a closed day cannot be reclassified.
+
+The trial keeps the original records available for operations and individual folios. The reporting rule follows each stay, including all installments, deposits, discounts, refunds and corrections. It applies to financial totals, payment history, daily close, outstanding balances and [report exports](#performance-reports). Operational map assignments still include test spaces. A period's charges reflect stays starting in range. Receipts use payment dates. Outstanding invoices span all dates.
+
+The local trial server uses [trial reporting](tools/trial-reporting.cjs) with a private initial set of test stay IDs. Subsequent decisions are appended separately inside the encrypted trial database. Keep that initial set with the local trial and recovery software. Never copy private IDs to the public project. The standalone demo and hosted staging have no trial exclusions. Run **node tests/trial-reporting.mjs** against fictional data to check classifications and closing.
+
 ## Private trial recovery
 
 On the configured Windows workstation, open **GT Parking Backups**. Choose **B** to back up now, **H** for history, **V** to verify a backup or **R** to recover a separate copy. Choose the backup number and confirm the recovery. Open **Open recovery copy.cmd** in the new folder. Check the recovery banner, customer details, confirmations and latest payments before considering a switch. Use **GT Parking Trial** for normal entries. Changes do not sync between copies.

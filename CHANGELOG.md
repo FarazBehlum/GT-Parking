@@ -2,6 +2,8 @@
 
 ## 2026-12-16
 
+- Separated [trial financial reports](README.md#private-trial-financial-reports) from test transactions. Added reversible reporting decisions and closed-day checks.
+
 - Verified [private trial recovery](README.md#private-trial-recovery) through a scheduled encrypted backup and a separate recovery instance.
 
 - Split [opening balances](README.md#migration-readiness) into approved and unresolved debt and credits. Added folio details with discount records and links to identity and payment reviews.
