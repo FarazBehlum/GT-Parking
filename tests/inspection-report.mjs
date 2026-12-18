@@ -109,6 +109,11 @@ try {
   await download.waitFor();
   await fits();
   await page.setViewportSize({ width: 1366, height: 840 });
+  // A deployment retires script files this open tab has not loaded yet, so
+  // the report must not need any (D-065).
+  await page.route(/\/_next\/static\/.+\.js(\?|$)/, (route) =>
+    route.fulfill({ status: 404, body: "" }),
+  );
   const [file] = await Promise.all([
     page.waitForEvent("download"),
     download.click(),

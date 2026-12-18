@@ -2,6 +2,8 @@
 
 ## 2026-12-18
 
+- Fixed **Download PDF** on Reports in tabs left open during a deployment. The report generator now loads with the app, like customer documents. See [D-065](docs/decisions.md#d-065--customer-pdf-availability).
+
 - Fixed invoice, receipt and confirmation previews in tabs left open during a deployment. The app loads the PDF tools when it opens.
 
 - Added **Mark the rest empty** to inspections: after logging the vehicles you see, mark every unchecked space with no vehicle on record empty in one confirmed step. Checked-in and leased spaces still need a check each. The [new migration](supabase/migrations/20261218075730_inspection_mark_empty.sql) was applied to hosted staging by hand on December 18; see [current staging host](docs/production.md#current-staging-host). See [D-063](docs/decisions.md#d-063--marking-open-spaces-empty).

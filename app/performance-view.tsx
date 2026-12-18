@@ -12,6 +12,9 @@ import {
   confirmationNumber,
 } from "./model";
 import { performanceReport, type Snapshot } from "./performance";
+// Loaded with the app so an open tab can still make the PDF after a deployment
+// retires older script files (D-065).
+import { createReportPdf } from "./report-pdf";
 
 const dollars = (n: number) => money(n / 100);
 const pct = (n: number, capacity: number) =>
@@ -204,7 +207,6 @@ function Results({ data, d, show }: Props & { data: Snapshot }) {
     notePdf("");
     failPdf("");
     try {
-      const { createReportPdf } = await import("./report-pdf");
       const { file, pages } = await createReportPdf({
         data,
         from,

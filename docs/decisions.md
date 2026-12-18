@@ -293,3 +293,5 @@ Offer **Download PDF** on Reports. Build it in the browser from the same figures
 ## D-065 · Customer PDF availability
 
 Load the invoice, receipt and confirmation generator with the app. This increases the initial download so employees can still open documents after a deployment retires older JavaScript files. Generate each PDF only when requested.
+
+The [performance report PDF](#d-064--performance-report-pdf) follows the same rule. Its generator first loaded on demand and failed in tabs left open during a deployment; it now loads with the app as well.
