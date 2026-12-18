@@ -35,6 +35,8 @@ The [staff usability review](staff-review.md) prioritizes clear payment and chec
 
 ## Open questions before live use
 
+- Which email service and sender address should send one-click customer emails ([D-061](decisions.md#d-061--one-click-email-in-the-demo))? The business domain needs its sender records before live use.
+
 - How long should inspection photos, incident records and repair attachments be retained?
 
 - How should staff settle a lease that ends early if a credit or refund is agreed?

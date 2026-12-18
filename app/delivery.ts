@@ -1,4 +1,29 @@
-import type { CustomerDocument } from "./invoice";
+import type { CustomerDocument, Kind } from "./invoice";
+import { call, demo, localTrial } from "./model";
+
+const emailAddress = /^[a-zA-Z0-9._%+'-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
+function checkRecipient(to: string) {
+  if (to.length > 254 || !emailAddress.test(to))
+    throw Error("Enter one valid customer email address.");
+}
+
+// One-click sending runs only in the fictional demo until an email service is
+// connected. The demo records the send in team activity and delivers nothing.
+export const directEmail = demo && !localTrial;
+export async function sendEmail(
+  to: string,
+  doc: CustomerDocument,
+  rental: number,
+  kind: Kind,
+) {
+  checkRecipient(to);
+  return (await call("emailDocument", {
+    rental,
+    kind,
+    number: doc.number,
+    to,
+  })) as { at: string; delivered: boolean };
+}
 
 // Accept a single US number or an international number with its country code.
 export function smsNumber(value: string) {
@@ -30,8 +55,7 @@ function mime64(bytes: Uint8Array) {
 
 // X-Unsent opens a compose window in compatible desktop mail clients.
 export async function emailDraft(to: string, doc: CustomerDocument) {
-  if (!/^[a-zA-Z0-9._%+'-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(to))
-    throw Error("Enter one valid customer email address.");
+  checkRecipient(to);
   const boundary = "gt-" + crypto.randomUUID();
   const body = [
     "Hello,",

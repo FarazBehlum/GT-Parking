@@ -381,7 +381,9 @@ function Activity({
       fail("Choose a valid date range.");
       return;
     }
-    call("teamActivity", filters)
+    // Everyone sends no employee; a blank id is not a valid uuid in the database.
+    const { employee, ...everyone } = filters;
+    call("teamActivity", employee ? filters : everyone)
       .then((result) => {
         if (live) display(result);
       })

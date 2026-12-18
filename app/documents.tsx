@@ -7,6 +7,7 @@ import {
   Share2,
   MessageSquare,
   Copy,
+  Send,
 } from "lucide-react";
 import {
   billingPeriods,
@@ -18,11 +19,19 @@ import {
   day,
   outDate,
   money,
+  zone,
   type Data,
   type Rental,
 } from "./model";
 import type { CustomerDocument, Kind } from "./invoice";
-import { download, emailDraft, printDocument, smsNumber } from "./delivery";
+import {
+  directEmail,
+  download,
+  emailDraft,
+  printDocument,
+  sendEmail,
+  smsNumber,
+} from "./delivery";
 
 function TextDraft({
   doc,
@@ -195,6 +204,9 @@ export function Documents({
   const [ready, setReady] = useState<{ key: string; doc: CustomerDocument }>();
   const [message, say] = useState("");
   const [error, fail] = useState("");
+  const [sending, setSending] = useState(false);
+  const [sent, setSent] = useState("");
+  const [notice, setNotice] = useState("");
   const key = JSON.stringify([
     r,
     index,
@@ -208,6 +220,7 @@ export function Documents({
     let active = true;
     fail("");
     say("");
+    setNotice("");
     if (bill)
       import("./invoice")
         .then((m) =>
@@ -224,11 +237,38 @@ export function Documents({
       active = false;
     };
   }, [key]);
-  async function act(action: "print" | "draft" | "share") {
-    if (!doc) return;
+  async function act(action: "print" | "draft" | "share" | "send") {
+    if (!doc || !r) return;
     say("");
     fail("");
+    setNotice("");
     try {
+      if (action === "send") {
+        const recipient = to.trim();
+        setSending(true);
+        const result = await sendEmail(recipient, doc, r.id, kind).finally(() =>
+          setSending(false),
+        );
+        setSent(key + recipient);
+        setNotice(
+          "Sent " +
+            doc.title.toLowerCase() +
+            " " +
+            doc.number +
+            " to " +
+            recipient +
+            " at " +
+            new Date(result.at).toLocaleTimeString("en-US", {
+              hour: "numeric",
+              minute: "2-digit",
+              timeZone: zone,
+            }) +
+            "." +
+            (result.delivered
+              ? ""
+              : " Demo mode: nothing was delivered. The send is listed in Team activity."),
+        );
+      }
       if (action === "print") await printDocument(doc);
       if (action === "draft") {
         download(await emailDraft(to.trim(), doc));
@@ -372,11 +412,31 @@ export function Documents({
                       setTo(e.target.value);
                       say("");
                       fail("");
+                      setNotice("");
                     }}
                   />
                 </label>
+                {directEmail && (
+                  <button
+                    className="primary"
+                    disabled={!doc || !to.trim() || sending}
+                    onClick={() => act("send")}
+                  >
+                    <Send size={17} />
+                    {sending
+                      ? "Sending…"
+                      : sent === key + to.trim()
+                        ? "Send again"
+                        : "Send " + kind.toLowerCase()}
+                  </button>
+                )}
+                {directEmail && (
+                  <p role="status" className="sentNotice">
+                    {notice && <span>{notice}</span>}
+                  </p>
+                )}
                 <button
-                  className="primary"
+                  className={directEmail ? "draftButton" : "primary"}
                   disabled={!doc || !to.trim()}
                   onClick={() => act("draft")}
                 >
@@ -384,8 +444,9 @@ export function Documents({
                   Create email draft
                 </button>
                 <small>
-                  Downloads an email with the PDF attached for review before
-                  sending.
+                  {directEmail
+                    ? "Send emails the PDF in one step. In this demo nothing is delivered. Create email draft downloads a copy to review in your mail app."
+                    : "Downloads an email with the PDF attached for review before sending."}
                 </small>
               </>
             )}

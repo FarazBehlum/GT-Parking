@@ -2,6 +2,10 @@
 
 ## 2026-12-18
 
+- Added one-click **Send** for invoices, receipts and confirmations in the fictional demo. It records the send in Team activity and delivers nothing. Hosted staging keeps email drafts until an email service is chosen. See [D-061](docs/decisions.md#d-061--one-click-email-in-the-demo).
+
+- Fixed **Team → Activity** for **Everyone**, which failed with a database error because a blank employee was sent.
+
 - Refined the [parking map](README.md#parking-map): status colors that stay distinct for color-blind viewers, separated spaces with clearer numbers, a faint background grid and a segmented occupancy bar. Leased and Monthly no longer share one color in the date view. See [D-060](docs/decisions.md#d-060--map-status-colors).
 
 - Increased the employee inactivity timeout to 45 minutes in hosted staging and the desktop trial.

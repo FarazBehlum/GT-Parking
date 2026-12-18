@@ -179,6 +179,50 @@ async function withDiscounts(pending: Promise<PGlite>) {
   return db;
 }
 let ready: Promise<PGlite> | undefined;
+
+// Demo stand-in for one-click email. It checks the request like a real send
+// would and records it in team activity, but no message leaves this computer.
+async function emailDocument(
+  db: PGlite,
+  p: { rental?: unknown; kind?: unknown; number?: unknown; to?: unknown },
+) {
+  const fail = (error: string) => Response.json({ error }, { status: 400 });
+  if (process.env.NEXT_PUBLIC_LOCAL_TRIAL === "true")
+    return fail("Direct email is not available in the desktop trial.");
+  const rental = Number(p.rental);
+  const to = typeof p.to === "string" ? p.to.trim() : "";
+  if (
+    to.length > 254 ||
+    !/^[a-zA-Z0-9._%+'-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(to)
+  )
+    return fail("Enter one valid customer email address.");
+  if (!Number.isInteger(rental) || rental < 1)
+    return fail("Choose a parking stay.");
+  const id = String(rental).padStart(6, "0");
+  const number = String(p.number ?? "");
+  const expected =
+    p.kind === "Confirmation"
+      ? number === "CNF-" + id
+      : (p.kind === "Invoice" || p.kind === "Receipt") &&
+        new RegExp(
+          "^" + (p.kind === "Invoice" ? "INV-" : "RCT-") + id + "(-\\d{2})?$",
+        ).test(number);
+  if (!expected) return fail("Reopen the stay and prepare the document again.");
+  const stay = await db.query(
+    "select 1 from public.rentals where id=$1 and state<>'cancelled'",
+    [rental],
+  );
+  if (!stay.rows.length) return fail("This stay is cancelled or missing.");
+  const { rows } = await db.query<{ created: string }>(
+    `insert into public.events(employee,action,details)
+     select auth.uid(),'emailDocument',jsonb_build_object(
+       'rental',$1::int,'actorName',(select name from public.employees where id=auth.uid()),
+       'document',$2::text,'number',$3::text,'recipient',$4::text,'delivered',false)
+     returning created`,
+    [rental, p.kind, number, to],
+  );
+  return Response.json({ data: { at: rows[0].created, delivered: false } });
+}
 // Only opt-in, disposable development servers identify as browser test targets.
 export function GET(req: Request) {
   if (
@@ -213,6 +257,7 @@ export async function POST(req: Request) {
       );
       return Response.json(result.rows[0]);
     }
+    if (op === "emailDocument") return emailDocument(db, p);
     const result = await db.query(
       op === "teamActivity"
         ? "select team_activity($1,$2) as data"

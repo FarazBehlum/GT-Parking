@@ -66,6 +66,7 @@ export const actions: Record<string, string> = {
   editVehicle: "Vehicle profile corrected",
   authorize: "Driver authorized",
   revokeDriver: "Driver authorization revoked",
+  emailDocument: "Document emailed",
 };
 const fields: Record<string, string> = {
   lease_type: "Lease type",

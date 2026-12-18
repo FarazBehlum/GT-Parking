@@ -273,3 +273,7 @@ Keep the existing palette, layout and workflows, and match hover colors to that 
 ## D-060 · Map status colors
 
 Keep the status meanings, symbols and order. Choose space colors that stay distinguishable as a set, including for common color blindness, and keep at least 4.5:1 text contrast on every filled space. Monthly in the date view shares the Leased hue at a lighter shade because seven distinct solid colors cannot all stay separable. Every space keeps its number and symbol, so status never depends on color alone. Separate neighbouring spaces with a thin gap. This replaces the earlier space colors. The hover behaviour in [D-059](#d-059--interface-polish-and-search-exclusion) still applies.
+
+## D-061 · One-click email in the demo
+
+Offer a single **Send** action for the selected invoice, receipt or confirmation, next to the existing email draft. Run it only in the fictional demo for now. The demo checks the address, the stay and the document number, records the send as an employee action and delivers nothing. Hosted staging and the desktop trial keep [D-018](#d-018--office-email): staff send from their own mail app. A hosted version needs an email service, a verified sender on the business domain with replies to the office email, server-side checks of the employee and stay, and the same activity record. Choosing that service is an open question in the [roadmap](roadmap.md#open-questions-before-live-use).

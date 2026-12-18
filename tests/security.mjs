@@ -196,5 +196,11 @@ await db.exec(
   "reset role;update auth.sessions set created_at=now()-interval '13 hours';set role authenticated",
 );
 await assert.rejects(query("employee_session('status')"), /expired/);
+// One-click email stays in the fictional demo until a real sender is reviewed.
+const delivery = readFileSync("app/delivery.ts", "utf8");
+assert.match(delivery, /export const directEmail = demo && !localTrial;/);
+const demoRoute = readFileSync("app/api/demo/route.ts", "utf8");
+assert.match(demoRoute, /NEXT_PUBLIC_LOCAL_TRIAL === "true"\)\s*return fail\(/);
+assert.match(demoRoute, /\x27delivered\x27,false/);
 await db.close();
 console.log("Hosted session, MFA, attachment and permissions checks passed");

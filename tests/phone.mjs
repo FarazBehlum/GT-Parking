@@ -449,7 +449,9 @@ try {
       .selectOption("Confirmation");
     await desk.locator(".docPreview img").first().waitFor();
     assert.match(
-      await desk.locator(".docTools [role=status]").innerText(),
+      await desk
+        .locator(".docTools > [role=status]:not(.sentNotice)")
+        .innerText(),
       /\$60\.00/,
     );
     assert.equal(

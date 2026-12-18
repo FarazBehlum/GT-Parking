@@ -124,4 +124,6 @@
 
 - R-076. Keep map status colors distinguishable for color-blind viewers and pair each with a symbol. Filled spaces keep at least 4.5:1 text contrast.
 
+- R-077. Let staff email the selected invoice, receipt or confirmation in one step. Validate the recipient and document, show who received it and when, and record the send in team activity. Deliver nothing outside a configured email service.
+
 [Setup](../README.md)

@@ -168,6 +168,8 @@ GT Parking’s office number is **(864) 524-8244**. The office email is **gt.bus
 1. Open **Customers**, select a customer and choose **Invoices & receipts**. You can also open this panel from a saved stay.
 2. Check the parking stay, then preview the invoice, receipt or confirmation. Unpriced stays have a confirmation only. Receipts require a transaction. Cancelled stays are excluded.
 3. Verify the recipient. **Create email draft** downloads an unsent email file with the PDF attached. Open it in a compatible mail client and review before sending. If it opens read-only, use **Download PDF** and attach the file manually. Editing this recipient leaves the customer record unchanged.
+
+   In the fictional demo, **Send confirmation** (or **Send invoice** or **Send receipt**) sends the selected PDF in one step. The demo delivers nothing. It shows who it would go to and when, and lists the send as **Document emailed** in **Team → Activity**. Hosted staging and the desktop trial keep **Create email draft** until an email service is connected. See [D-061](docs/decisions.md#d-061--one-click-email-in-the-demo).
 4. Choose **Text** to review the customer's phone number and edit the summary. Use **Open Messages** and send from your messaging app. Use **Copy message** if the device does not prefill the text. Changes to the number apply only to the draft.
 5. To text the full file, choose **Share PDF**, select Messages and verify the recipient there. Devices without file sharing download the PDF for manual attachment. **Print** opens a printable copy.
 

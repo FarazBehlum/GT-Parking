@@ -192,3 +192,25 @@ dialog .receiptRow > button:first-child {
   outline: 2px solid #132f40;
   outline-offset: -2px;
 }
+
+/* Confirmation shown right under the one-click Send button. */
+.docTools .sentNotice {
+  margin: 0;
+}
+.sentNotice span {
+  display: block;
+  margin: 4px 0 8px;
+  padding: 8px 10px;
+  border-radius: 7px;
+  background: #e6f2ef;
+  color: #0b4f44;
+  font-size: 14px;
+}
+@media (max-width: 760px) {
+  .docTools .sentNotice:empty {
+    margin-bottom: -8px;
+  }
+  .docTools button.draftButton {
+    grid-column: 1 / -1;
+  }
+}
