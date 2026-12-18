@@ -214,3 +214,71 @@ dialog .receiptRow > button:first-child {
     grid-column: 1 / -1;
   }
 }
+
+/* Warning before an automatic sign-out or lock. */
+dialog.sessionWarning {
+  width: min(calc(100% - 32px), 420px);
+  margin: auto;
+  padding: 24px;
+  border: 0;
+  border-radius: 12px;
+  color: #102a38;
+  box-shadow: 0 18px 48px #071a2c40;
+}
+dialog.sessionWarning::backdrop {
+  background: #071a2c8c;
+}
+.sessionWarning h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 8px;
+  font-size: 20px;
+}
+.sessionWarning p {
+  margin: 0 0 20px;
+  line-height: 1.5;
+}
+.sessionCountdown {
+  font-variant-numeric: tabular-nums;
+}
+.sessionActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.sessionActions button {
+  flex: 1 1 150px;
+}
+
+/* Note at the top of a form whose entries came back after a reload. */
+.restoredNotice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin: 4px 0 12px;
+  padding: 8px 10px;
+  border-radius: 7px;
+  background: #e6f2ef;
+  color: #0b4f44;
+  font-size: 14px;
+}
+.restoredNotice button {
+  margin-left: auto;
+}
+
+/* Main actions for the stay on a space, right in the space summary. */
+.quickActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0;
+}
+.quickActions small {
+  flex-basis: 100%;
+  color: #4a6170;
+}
+.quickActions button {
+  flex: 1 1 140px;
+}

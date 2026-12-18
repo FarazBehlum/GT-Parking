@@ -126,4 +126,10 @@
 
 - R-077. Let staff email the selected invoice, receipt or confirmation in one step. Validate the recipient and document, show who received it and when, and record the send in team activity. Deliver nothing outside a configured email service.
 
+- R-078. Warn employees at least five minutes before an automatic sign-out or lock and let them extend an idle session. Keep the warning usable by keyboard and on phones.
+
+- R-079. After a reload or a new sign-in by the same employee on the same tab, reopen the page and panel they had open and any unfinished new booking, customer, vehicle, contact or expense. Never restore older values into a form that edits an existing record, never reopen a save that may already be recorded, and clear saved entries on sign-out.
+
+- R-080. Offer the main actions for a parked truck or a reservation due today directly in the space summary, with the same conditions as the stay panel.
+
 [Setup](../README.md)

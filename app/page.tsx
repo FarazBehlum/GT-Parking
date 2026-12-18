@@ -20,7 +20,16 @@ import {
   DriverList,
 } from "./accounts";
 import { GroupBooking } from "./group";
-import { useEffect, useState, useMemo, FormEvent } from "react";
+import { useEffect, useRef, useState, useMemo, FormEvent } from "react";
+import {
+  keepsDraft,
+  refill,
+  resumeFrom,
+  saveWorkspace,
+  signOut,
+  snapshot,
+  type Field,
+} from "./resume";
 import { financialData, ReportScope } from "./report-scope";
 import {
   Truck,
@@ -138,6 +147,7 @@ function StayPrice({
           Rate plan
           <select
             disabled={!!defaultPlan}
+            data-draft="ratePlanChoice"
             value={plan}
             onChange={(e) => {
               setPlan(e.target.value);
@@ -712,11 +722,7 @@ function Session() {
               Opening lot…
             </p>
           ) : client ? (
-            <button
-              onClick={() => window.dispatchEvent(new Event("hostedLogout"))}
-            >
-              Sign out
-            </button>
+            <button onClick={signOut}>Sign out</button>
           ) : demo ? (
             <p className="loginLead">Demo unavailable</p>
           ) : (
@@ -739,22 +745,34 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
     const dialog = document.querySelector<HTMLDialogElement>("dialog.shade");
     if (dialog && !dialog.open) dialog.showModal();
   });
+  // After a reload or a new sign-in by the same employee, reopen the page and
+  // panel they had open, with any unfinished new-record form (see resume.ts).
+  const [resume] = useState(() => resumeFrom(d));
+  const draft = useRef<Field[] | undefined>(resume?.fields),
+    filling = useRef<Field[] | undefined>(resume?.fields),
+    sending = useRef(false);
+  const [restored, setRestored] = useState(false),
+    [formKey, setFormKey] = useState(0);
   const [contactId, setContactId] = useState(0),
     [newCompany, setNewCompany] = useState(false),
-    [bookFor, setBookFor] = useState(0);
-  const [contractPlan, setContractPlan] = useState<"monthly" | "lease">();
+    [bookFor, setBookFor] = useState(resume?.bookFor ?? 0);
+  const [contractPlan, setContractPlan] = useState<
+    "monthly" | "lease" | undefined
+  >(resume?.contractPlan);
   const [invoiceMonth, setInvoiceMonth] = useState<number>();
   const [noShowRevision, setNoShowRevision] = useState("");
-  const [waiting, setWaiting] = useState<DeskItem>(),
+  const [waiting, setWaiting] = useState<DeskItem | undefined>(resume?.waiting),
     [input, setInput] = useState<Record<string, string>>({});
-  const [requested, setRequested] = useState<BookingWindow>();
-  const [page, P] = useState(0),
-    [op, O] = useState(""),
-    [id, I] = useState(0),
-    [space, S] = useState(0),
-    [cid, C] = useState(0),
-    [vid, V] = useState(0),
-    [original, A] = useState(0),
+  const [requested, setRequested] = useState<BookingWindow | undefined>(
+    resume?.requested,
+  );
+  const [page, P] = useState(resume?.page ?? 0),
+    [op, O] = useState(resume?.op ?? ""),
+    [id, I] = useState(resume?.id ?? 0),
+    [space, S] = useState(resume?.space ?? 0),
+    [cid, C] = useState(resume?.cid ?? 0),
+    [vid, V] = useState(resume?.vid ?? 0),
+    [original, A] = useState(resume?.original ?? 0),
     [q, Q] = useState(""),
     [err, E] = useState(""),
     [busy, B] = useState(false),
@@ -770,7 +788,63 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
     s = d.spaces[space - 1],
     c = customer(cid);
   const staff = (id: string) => d.employees.find((e) => e.id === id)?.name;
+  function persist() {
+    saveWorkspace({
+      who: d.me,
+      at: Date.now(),
+      page,
+      op,
+      id,
+      space,
+      cid,
+      vid,
+      original,
+      bookFor,
+      contractPlan,
+      waitId: waiting?.id,
+      requested,
+      fields: keepsDraft(op) ? draft.current : undefined,
+      sending: sending.current,
+    });
+  }
+  // Cheap enough to run after every render, and never misses a change.
+  useEffect(persist);
+  useEffect(() => {
+    const fields = filling.current;
+    if (!fields) return;
+    let passes = 0,
+      total = 0,
+      timer = 0;
+    // Dependent fields (company name, monthly amount) appear only after the
+    // fields they depend on are back, so repeat until nothing changes.
+    function run() {
+      const form = document.querySelector<HTMLFormElement>(
+        "dialog.shade article form",
+      );
+      const changed = form ? refill(form, fields!) : 0;
+      total += changed;
+      if (changed && ++passes < 5) {
+        timer = window.setTimeout(run, 60);
+        return;
+      }
+      filling.current = undefined;
+      if (form) draft.current = snapshot(form);
+      if (total) setRestored(true);
+    }
+    timer = window.setTimeout(run, 0);
+    return () => window.clearTimeout(timer);
+  }, []);
+  function startOver() {
+    if (booking) {
+      C(page === 7 ? bookFor : 0);
+      V(0);
+    }
+    open(op);
+    setFormKey((k) => k + 1);
+  }
   function open(action: string) {
+    draft.current = filling.current = undefined;
+    setRestored(false);
     if (action === "checkout" || action === "backdate") void reload();
     setInvoiceMonth(undefined);
     if (action === "noShow" || action === "endLease")
@@ -972,6 +1046,8 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
         (!admin || !p.actualCheckout || !p.reason || !p.confirmBackdate)
       )
         throw Error("Confirm the actual departure and reason.");
+      sending.current = true;
+      persist();
       const result = await call(op === "payment" ? "collect" : op, p);
       await reload();
       if (op === "details") C(Number(p.customer));
@@ -1015,6 +1091,7 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
       )
         await reload();
     } finally {
+      sending.current = false;
       B(false);
     }
   }
@@ -1075,6 +1152,26 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
   const assigned = live
     .filter((a) => a.space === space)
     .sort((a, b) => Date.parse(a.arrival) - Date.parse(b.arrival));
+  // The stay to act on from the space summary: the truck parked there, or a
+  // reservation due today. Same conditions as the buttons in the stay panel.
+  const today = day(new Date());
+  const current =
+    assigned.find((a) => a.state === "active") ??
+    assigned.find(
+      (a) => a.state === "reserved" && !a.lease_type && day(a.arrival) <= today,
+    );
+  const quick = (a: Rental) =>
+    [
+      !a.lease_type &&
+        a.state === "reserved" &&
+        day(a.arrival) <= today &&
+        "checkin",
+      a.state !== "cancelled" &&
+        (a.price == null || balance(a) > 0) &&
+        "payment",
+      a.state === "active" && (a.price == null ? "price" : "checkout"),
+      !a.lease_type && !a.months?.length && "reschedule",
+    ].filter((k): k is string => !!k);
   const dates = (
     <div className="inline">
       <label>
@@ -1167,13 +1264,7 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
         <button aria-label="Refresh" onClick={reload}>
           <RefreshCw size={16} />
         </button>
-        {client && (
-          <button
-            onClick={() => window.dispatchEvent(new Event("hostedLogout"))}
-          >
-            Sign out
-          </button>
-        )}
+        {client && <button onClick={signOut}>Sign out</button>}
       </header>
       <Navigation
         page={page}
@@ -1625,6 +1716,12 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
           <article
             key={op}
             className={op === "documents" ? "documentPanel" : undefined}
+            onChange={(e) => {
+              const form = (e.target as HTMLElement).closest("form");
+              if (!form || filling.current || !keepsDraft(op)) return;
+              draft.current = snapshot(form);
+              persist();
+            }}
           >
             <button
               className="close"
@@ -1656,6 +1753,37 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
                   {labels[status(s)]} {s.blocked}
                 </p>
                 {assigned.length > 0 && rows(assigned)}
+                {current && !s.blocked && (
+                  <div
+                    className="quickActions"
+                    role="group"
+                    aria-label={"Actions for " + confirmationNumber(current.id)}
+                  >
+                    {assigned.length > 1 && (
+                      <small>
+                        For{" "}
+                        {
+                          bookingNames(customer(current.customer), current)
+                            .label
+                        }{" "}
+                        · {confirmationNumber(current.id)}
+                      </small>
+                    )}
+                    {quick(current).map((k, i) => (
+                      <button
+                        key={k}
+                        className={i === 0 ? "primary" : undefined}
+                        onClick={() => {
+                          I(current.id);
+                          C(current.customer);
+                          open(k);
+                        }}
+                      >
+                        {names[k]}
+                      </button>
+                    ))}
+                  </div>
+                )}
                 <button onClick={() => report({ space: s.id })}>
                   Report issue
                 </button>
@@ -1671,7 +1799,7 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
                   <>
                     {assigned.length ? (
                       <p>
-                        Open the stay above to manage it. To book different
+                        Open the stay above for all actions. To book different
                         dates, open Availability in the navigation panel.
                       </p>
                     ) : (
@@ -1954,8 +2082,17 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
                 back={() => open("stay")}
               />
             )}
+            {restored && (
+              <p role="status" className="restoredNotice">
+                Restored what you entered earlier.
+                <button type="button" onClick={startOver}>
+                  Start over
+                </button>
+              </p>
+            )}
             {names[op] && op !== "reschedule" && (
               <form
+                key={formKey}
                 onSubmit={save}
                 onChange={(e) => {
                   if (booking || op === "customer" || op === "vehicle")

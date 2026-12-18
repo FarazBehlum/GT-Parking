@@ -1,6 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { client } from "./model";
 import { LoginBrand } from "./login-brand";
+import { SessionWarning, type Warning } from "./session-warning";
+import { signOut } from "./resume";
+
+const idleLimit = 45 * 60_000,
+  warnBefore = 5 * 60_000;
 
 async function session(action: string) {
   const { data, error } = await client!.rpc("employee_session", { action });
@@ -20,6 +25,10 @@ export function HostedGate({ children }: { children: React.ReactNode }) {
   const [busy, setBusy] = useState(true);
   const deadline = useRef(0);
   const generation = useRef(0);
+  const last = useRef(0),
+    sent = useRef(0),
+    limitSeen = useRef(0);
+  const [warning, setWarning] = useState<Warning>();
   useEffect(() => {
     let cancelled = false;
     async function restore() {
@@ -44,8 +53,7 @@ export function HostedGate({ children }: { children: React.ReactNode }) {
   }, [auth]);
   useEffect(() => {
     if (step === "login") return;
-    let last = Date.now(),
-      sent = last;
+    last.current = sent.current = Date.now();
     const token = generation.current;
     function close() {
       if (token !== generation.current) return;
@@ -54,27 +62,49 @@ export function HostedGate({ children }: { children: React.ReactNode }) {
       setFactors([]);
       setQr("");
       setBusy(false);
+      setWarning(undefined);
       setError("Session ended. Sign in again.");
       void session("lock")
         .catch(() => {})
         .finally(() => auth.signOut({ scope: "local" }));
     }
     function check() {
-      if (Date.now() - last >= 45 * 60_000 || Date.now() >= deadline.current) {
+      const now = Date.now(),
+        idleEnd = last.current + idleLimit;
+      if (now >= idleEnd || now >= deadline.current) {
         close();
         return false;
       }
+      // Warn five minutes ahead: inactivity can be extended, the 12-hour
+      // sign-in limit can only be acknowledged once.
+      const next: Warning | undefined =
+        step !== "open"
+          ? undefined
+          : idleEnd - now <= warnBefore
+            ? { until: idleEnd, kind: "idle" }
+            : deadline.current - now <= warnBefore &&
+                limitSeen.current !== deadline.current
+              ? { until: deadline.current, kind: "limit" }
+              : undefined;
+      setWarning((w) =>
+        w?.until === next?.until && w?.kind === next?.kind ? w : next,
+      );
       return true;
     }
     function activity(e: Event) {
+      // The warning handles its own buttons; closing it on pointerdown could
+      // let the release land on a control underneath.
+      if (e.target instanceof Element && e.target.closest(".sessionWarning"))
+        return;
       if (!check() || !e.isTrusted || step !== "open") return;
-      last = Date.now();
-      if (last - sent > 15000) {
-        sent = last;
+      last.current = Date.now();
+      check();
+      if (last.current - sent.current > 15000) {
+        sent.current = last.current;
         void session("touch").catch(close);
       }
     }
-    const timer = setInterval(check, 5000);
+    const timer = setInterval(check, 1000);
     const events = ["pointerdown", "keydown", "wheel", "touchstart"];
     events.forEach((n) => window.addEventListener(n, activity));
     function validateOnFocus() {
@@ -82,6 +112,7 @@ export function HostedGate({ children }: { children: React.ReactNode }) {
     }
     window.addEventListener("focus", validateOnFocus);
     window.addEventListener("hostedLogout", close);
+    window.addEventListener("hostedCheck", check);
     const { data } = auth.onAuthStateChange((event) => {
       if (event === "SIGNED_OUT") close();
     });
@@ -91,9 +122,37 @@ export function HostedGate({ children }: { children: React.ReactNode }) {
       events.forEach((n) => window.removeEventListener(n, activity));
       window.removeEventListener("focus", validateOnFocus);
       window.removeEventListener("hostedLogout", close);
+      window.removeEventListener("hostedCheck", check);
     };
   }, [auth, step]);
-  if (step === "open") return <>{children}</>;
+  if (step === "open")
+    return (
+      <>
+        {children}
+        {warning && (
+          <SessionWarning
+            key={warning.kind}
+            warning={warning}
+            verb="sign out"
+            stay={() => {
+              if (warning.kind === "limit") limitSeen.current = warning.until;
+              else {
+                last.current = Date.now();
+                // Refresh the server session unless activity just did.
+                if (last.current - sent.current > 15000) {
+                  sent.current = last.current;
+                  void session("touch").catch(() =>
+                    window.dispatchEvent(new Event("hostedLogout")),
+                  );
+                }
+              }
+              window.dispatchEvent(new Event("hostedCheck"));
+            }}
+            leave={signOut}
+          />
+        )}
+      </>
+    );
   return (
     <main className="login">
       <LoginBrand />

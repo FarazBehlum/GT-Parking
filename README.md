@@ -36,7 +36,7 @@ Recording a payment keeps the quoted rate. Credit card bookings default to manua
 
 ## Shift navigation
 
-Staff and managers open on the live parking map. On desktop, the first five links follow daily work. Use **Front desk** for arrivals, departures and overdue stays, **Availability** to find a space for dates, **Payments** for collections and daily close, and **Customers** for profiles. Managers also have a direct **Dashboard** link.
+Staff and managers open on the live parking map. A reload in the same tab returns to the page that was open (see [picking up where you left off](#picking-up-where-you-left-off)). On desktop, the first five links follow daily work. Use **Front desk** for arrivals, departures and overdue stays, **Availability** to find a space for dates, **Payments** for collections and daily close, and **Customers** for profiles. Managers also have a direct **Dashboard** link.
 
 | Expand | Pages |
 | --- | --- |
@@ -45,6 +45,14 @@ Staff and managers open on the live parking map. On desktop, the first five link
 | Office | Expenses and Reports for both roles, Dashboard for staff, Team for managers |
 
 On phones and smaller tablets, use **Map**, **Front desk**, **Availability** or **More**. Press Escape to close More. With a keyboard, press Tab once on any page and choose **Skip to main content** to bypass the header and menu. Admins retain the full menu, including Settings and Migration Center. Navigation groups do not change [employee permissions](#employee-access-and-activity).
+
+### Picking up where you left off
+
+After a reload, or after signing back in on the same tab, GT Parking reopens the page and panel that were open. An unfinished walk-in, reservation, new customer, vehicle, contact or expense comes back with what was typed, marked **Restored what you entered earlier**. Choose **Start over** to clear it. Changes to an existing stay, payment or profile reopen at that stay or profile instead, because those forms check for other employees’ changes from the moment they open. A save that was still in progress reopens the stay or space rather than the form, so nothing is entered twice.
+
+This is kept only in that browser tab for up to 12 hours. **Sign out** clears it, and a different employee signing in on the tab never sees it. See [D-062](docs/decisions.md#d-062--resuming-work-after-a-reload-or-sign-out).
+
+Five minutes before an automatic sign-out or lock, a warning shows the time left. Choose **Stay signed in** to continue. The 12-hour limit on hosted sign-ins cannot be extended; choose **OK** and sign in again when it ends.
 
 ## Employee access and activity
 
@@ -223,7 +231,7 @@ Use **Status** or select a category in **Lot overview** to show only matching sp
 
 Use **Jump to area** to go directly to a numbered row, either entrance or the office. **Expand map** gives the lot more screen space. Press Escape or use the same control to return.
 
-The map follows the lot’s approximate layout, with Entrance 1 beside spaces 113–116 and Entrance 2 left of space 105. Both entrances have gates. The straight lane from Entrance 2 follows the left edge up to the top bend. The map uses wider center stalls and taller bottom stalls to reduce unused space. The Entrance 1 gate sits above spaces 113 and 117. A wall separates space 112 from spaces 113–116. The office is in the lower right. Two rows face the office, with 117–123 nearest the building and 124–130 below, each numbered left to right. Select a space to see who is parked there or start a booking. On wide screens the map fills the available panel with larger labels while keeping all rows visible. Use **Fit** for the whole lot or **List** for larger touch targets. Administrators can reposition markers without changing space numbers or rental history.
+The map follows the lot’s approximate layout, with Entrance 1 beside spaces 113–116 and Entrance 2 left of space 105. Both entrances have gates. The straight lane from Entrance 2 follows the left edge up to the top bend. The map uses wider center stalls and taller bottom stalls to reduce unused space. The Entrance 1 gate sits above spaces 113 and 117. A wall separates space 112 from spaces 113–116. The office is in the lower right. Two rows face the office, with 117–123 nearest the building and 124–130 below, each numbered left to right. Select a space to see who is parked there or start a booking. For a parked truck or a reservation due today, the space summary also offers its main actions: **Check in**, **Record payment**, **Check out** (or **Set agreed price**) and **Edit dates**. Open the stay for everything else. On wide screens the map fills the available panel with larger labels while keeping all rows visible. Use **Fit** for the whole lot or **List** for larger touch targets. Administrators can reposition markers without changing space numbers or rental history.
 
 | Map status | What it means |
 | --- | --- |
@@ -267,7 +275,7 @@ Open **GT Parking Trial** from the configured Windows profile. On first use, the
 
 - In **Team → Grant access**, enter an individual email, name, role and reason. Give the employee the single-use code privately. They choose **Activate account** and set their own password within 30 minutes. No email is sent.
 - **Team → Edit access → Reset password** replaces the password with a fresh activation code. A reset or role change ends that employee’s sessions. Disable access to preserve activity without allowing sign-in.
-- Refreshing the same tab restores an active trial session. Choose **Lock** before handing over the workstation. Unsaved work is lost when the trial locks after 45 minutes of inactivity. Reopen the desktop shortcut when the Windows launch session expires.
+- Refreshing the same tab restores an active trial session. Choose **Lock** before handing over the workstation. The trial warns five minutes before it locks after 45 minutes of inactivity; unfinished new records come back after signing in again on the same tab. Reopen the desktop shortcut when the Windows launch session expires.
 - Admins and managers can filter **Team → Activity** by employee. Only admins see access changes. History-only names cannot sign in. Older transactions keep their original attribution.
 
 The local runner embeds [trial authentication](tools/trial-auth.cjs) behind the Windows launcher and uses the [same roles](#employee-access-and-activity) as staging. Accounts are local to the encrypted snapshot. After [recovery](#private-trial-recovery), verify access again because older backups may predate setup or include previously active employees. Workstation administrators and anyone who controls the Windows files remain trusted. The original demo is separate and has no employee lock.
@@ -312,13 +320,15 @@ Use a disposable checkout with dependencies installed and no private configurati
 
 Run `node tests/phone.mjs` with Edge installed on a fresh demo. Run `node tests/concurrency.mjs` to race two browser sessions for one space and check both display the same reservation within the refresh window. These tests use one fictional operator and an embedded database. Repeat with separate staff accounts against staging before rollout.
 
+Run `node tests/resume.mjs` on a fresh demo for space quick actions and reopening pages and unfinished walk-ins after a reload. For the sign-out warning, also run `npm run qa:hosted` in another terminal, then `node tests/session.mjs`. That server runs hosted mode against a Supabase address that does not exist; the test answers those requests itself, blocks real Supabase addresses and reads lot data from the fictional demo, so no account or key is used.
+
 The demo bypasses sign-in only in development and uses an in-memory PGlite database seeded with fictional records. Restart to reset it. Keep it on loopback. Never enter live records in this mode.
 
 ## Hosted staging
 
 See [isolated staging deployment](docs/production.md#isolated-staging-deployment) for builds and rollback, and [current staging host](docs/production.md#current-staging-host) for how staging runs now and how to deploy updates.
 
-Refreshing the same tab restores an active employee session. Sign in again after closing the tab or after the session expires. Every page asks search engines not to index it. Only hosted administrators require an authenticator app. Managers and staff sign in with email and password. Existing authenticator enrollments remain intact. At first admin sign-in, choose **Set up authenticator**, scan the private code and enter the current six digits. Keep the setup screen private. Sign out before leaving a shared device. An idle session ends after 45 minutes and every session ends within 12 hours. See [release checks](docs/production.md#access-and-recovery-checks) before enabling access.
+Refreshing the same tab restores an active employee session. Sign in again after closing the tab or after the session expires. Every page asks search engines not to index it. Only hosted administrators require an authenticator app. Managers and staff sign in with email and password. Existing authenticator enrollments remain intact. At first admin sign-in, choose **Set up authenticator**, scan the private code and enter the current six digits. Keep the setup screen private. Sign out before leaving a shared device. An idle session ends after 45 minutes and every session ends within 12 hours, each with a five-minute warning. See [release checks](docs/production.md#access-and-recovery-checks) before enabling access.
 
 Use the [production cutover checklist](docs/production.md) for rehearsal results, release checks and rollback steps. Complete [security sign-off](docs/production.md#security-sign-off) before accepting traffic. Real-data migration remains on hold.
 

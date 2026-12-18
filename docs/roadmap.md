@@ -26,6 +26,15 @@ The [calendar](../README.md#calendar), [reservation editor](../README.md#changin
 
 The [staff usability review](staff-review.md) prioritizes clear payment and check-in details, safer reservation actions and shorter walk-ins. Test these proposals with employees before adoption.
 
+Proposed order after the December 18 review:
+
+1. Shift quick wins: the sign-out warning, reopening work after a reload and space quick actions. Done on December 18 ([D-062](decisions.md#d-062--resuming-work-after-a-reload-or-sign-out)).
+2. Move to a separate production server (see the open questions below).
+3. A Needs attention panel on Front desk for overdue trucks, unpaid balances, renewals due and expiring leases, plus consistent tables and status badges.
+4. Square card payments that post to the folio, then automatic customer emails, then monthly autopay.
+5. Company billing with credit limits and statements, an accounting export and carrier details such as USDOT and MC numbers and insurance expiry.
+6. An installable phone app, then plate capture, gate access and driver self-service.
+
 ## Other ideas for review
 
 | Area | Proposed changes |

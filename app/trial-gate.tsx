@@ -1,13 +1,26 @@
-import { useEffect, useState, type ReactNode, type FormEvent } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+  type FormEvent,
+} from "react";
 import { call, lockTrial, savedTrialKey, trialKey } from "./model";
 import { LockKeyhole } from "lucide-react";
 import "./trial-gate.css";
+import { SessionWarning, type Warning } from "./session-warning";
+
+const idleLimit = 45 * 60_000,
+  warnBefore = 5 * 60_000;
 
 export function TrialGate({ children }: { children: ReactNode }) {
   const [active, open] = useState(false),
     [busy, wait] = useState(false),
     [error, fail] = useState(""),
-    [activate, toggle] = useState(false);
+    [activate, toggle] = useState(false),
+    [warning, setWarning] = useState<Warning>();
+  const last = useRef(0),
+    sent = useRef(0);
   const [status, set] = useState<{
     setup: boolean;
     name?: string;
@@ -16,6 +29,7 @@ export function TrialGate({ children }: { children: ReactNode }) {
   useEffect(() => {
     function locked() {
       open(false);
+      setWarning(undefined);
       toggle(false);
       fail("Trial locked. Sign in again.");
     }
@@ -52,20 +66,31 @@ export function TrialGate({ children }: { children: ReactNode }) {
   }, []);
   useEffect(() => {
     if (!active) return;
-    let last = Date.now(),
-      sent = last;
+    last.current = sent.current = Date.now();
     function check() {
-      if (Date.now() - last >= 45 * 60_000) {
+      const idleEnd = last.current + idleLimit;
+      if (Date.now() >= idleEnd) {
         void lockTrial();
         return false;
       }
+      const next: Warning | undefined =
+        idleEnd - Date.now() <= warnBefore
+          ? { until: idleEnd, kind: "idle" }
+          : undefined;
+      setWarning((w) => (w?.until === next?.until ? w : next));
       return true;
     }
     function touch(event: Event) {
+      // The warning handles its own buttons (see hosted-gate.tsx).
+      if (
+        event.target instanceof Element &&
+        event.target.closest(".sessionWarning")
+      )
+        return;
       if (!event.isTrusted || !check()) return;
-      last = Date.now();
-      if (last - sent > 15000) {
-        sent = last;
+      last.current = Date.now();
+      if (last.current - sent.current > 15000) {
+        sent.current = last.current;
         void call("localTouch").catch(() => void lockTrial());
       }
     }
@@ -79,7 +104,24 @@ export function TrialGate({ children }: { children: ReactNode }) {
       document.removeEventListener("visibilitychange", check);
     };
   }, [active]);
-  if (active) return children;
+  if (active)
+    return (
+      <>
+        {children}
+        {warning && (
+          <SessionWarning
+            warning={warning}
+            verb="lock"
+            stay={() => {
+              last.current = sent.current = Date.now();
+              setWarning(undefined);
+              void call("localTouch").catch(() => void lockTrial());
+            }}
+            leave={() => void lockTrial()}
+          />
+        )}
+      </>
+    );
   const setup = status?.setup,
     creating = setup || activate;
   async function submit(e: FormEvent<HTMLFormElement>) {

@@ -95,6 +95,8 @@ try {
 
   // Phone: the email controls fit without sideways scrolling.
   await page.setViewportSize({ width: 390, height: 844 });
+  // A reload reopens the last page; start this part from the map.
+  await page.evaluate(() => sessionStorage.clear());
   await page.goto(fictionalUrl, { timeout: 90000 });
   await page.getByRole("heading", { name: "Parking map" }).waitFor();
   await click("Space 14 Reserved");

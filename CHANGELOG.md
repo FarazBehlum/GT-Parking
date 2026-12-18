@@ -2,6 +2,10 @@
 
 ## 2026-12-18
 
+- Added a five-minute warning with **Stay signed in** before automatic sign-out (hosted) or lock (desktop trial). A reload or a new sign-in on the same tab now reopens the page and panel that were open and any unfinished walk-in, reservation, new customer, vehicle, contact or expense. **Sign out** clears what was kept. See [D-062](docs/decisions.md#d-062--resuming-work-after-a-reload-or-sign-out).
+
+- Added quick actions to the space summary on the map: check in, record payment, check out or set the price, and edit dates.
+
 - Added one-click **Send** for invoices, receipts and confirmations in the fictional demo. It records the send in Team activity and delivers nothing. Hosted staging keeps email drafts until an email service is chosen. See [D-061](docs/decisions.md#d-061--one-click-email-in-the-demo).
 
 - Fixed **Team → Activity** for **Everyone**, which failed with a database error because a blank employee was sent.

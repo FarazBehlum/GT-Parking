@@ -25,6 +25,9 @@ async function verifyShiftMenu(page, role) {
             ),
       ),
     );
+  // A role change keeps the open page when the new role allows it, so start
+  // from the map with every menu group closed.
+  await button("Parking map").click();
   assert.equal(await nav.getByRole("button").count(), manager ? 9 : 8);
   await checkFit();
   for (const [group, ...items] of groups) {
