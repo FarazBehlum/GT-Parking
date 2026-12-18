@@ -53,6 +53,7 @@ export function performanceReport(data: Snapshot, from: string, to: string) {
       days.push(period(date, midnight(date), Math.min(end, endOfStay(date))));
   }
   const windows = [...months.values(), ...days];
+  const byDay = new Map(days.map((d) => [d.label, d]));
   const totals = period("Total", start, end);
   const spaces = new Map(
     data.spaces.map((s) => [
@@ -100,12 +101,16 @@ export function performanceReport(data: Snapshot, from: string, to: string) {
     totals.receipts += amount;
     tenders[p.method] = (tenders[p.method] || 0) + amount;
     months.get(date.slice(0, 7))!.receipts += amount;
+    const daily = byDay.get(date);
+    if (daily) daily.receipts += amount;
   }
   for (const expense of data.expenses) {
     if (!inRange(expense.day)) continue;
     const amount = cents(expense.amount);
     totals.expenses += amount;
     months.get(expense.day.slice(0, 7))!.expenses += amount;
+    const daily = byDay.get(expense.day);
+    if (daily) daily.expenses += amount;
   }
   let unpriced = 0;
   for (const r of data.rentals) {
@@ -125,6 +130,8 @@ export function performanceReport(data: Snapshot, from: string, to: string) {
           bay.rentals.add(r.id);
           totals.charges += amount;
           months.get(bill.start.slice(0, 7))!.charges += amount;
+          const daily = byDay.get(bill.start);
+          if (daily) daily.charges += amount;
         }
         const balance = amount - (paid.get(invoice) || 0);
         if (balance > 0) {

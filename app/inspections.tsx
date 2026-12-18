@@ -43,6 +43,20 @@ type Entry = Bay & {
   resolved?: string;
   resolver?: string;
 };
+// Spaces with no vehicle on record can be marked empty together. Checked-in
+// and leased spaces always get a look each.
+const noVehicle = ["No current assignment", "Reserved", "Blocked"];
+function ranges(ids: number[]) {
+  const out: string[] = [];
+  for (let i = 0; i < ids.length;) {
+    let j = i;
+    while (j + 1 < ids.length && ids[j + 1] === ids[j] + 1) j++;
+    // A word joiner keeps a range such as #69–70 on one line.
+    out.push("#" + ids[i] + (j > i ? "–\u2060" + ids[j] : ""));
+    i = j + 1;
+  }
+  return out.join(", ");
+}
 type Board = {
   active: number | null;
   spaces: Bay[];
@@ -113,6 +127,10 @@ export function Inspections({
   show: (r: Rental) => void;
 }) {
   const heading = useRef<HTMLHeadingElement>(null);
+  const markButton = useRef<HTMLButtonElement>(null),
+    confirmBox = useRef<HTMLDivElement>(null),
+    refocus = useRef(false);
+  const [confirming, confirm] = useState(false);
   const [board, set] = useState<Board>();
   const [tab, switchTab] = useState("Round");
   const [space, jump] = useState(0);
@@ -138,6 +156,7 @@ export function Inspections({
       }
       const next: Board = result;
       set(next);
+      confirm(false);
       if (action === "Start") {
         jump(0);
         select(0);
@@ -163,6 +182,25 @@ export function Inspections({
           (remaining.find((s) => s.space > Number(p.space)) || remaining[0])
             ?.space || 0,
         );
+      }
+      if (action === "Empty") {
+        const left = next.spaces.filter(
+          (s) =>
+            !next.checks.some(
+              (c) => c.round_id === next.active && c.space === s.space,
+            ),
+        );
+        say(
+          "Marked " +
+            JSON.parse(String(p.spaces)).length +
+            " spaces empty. " +
+            (left.length
+              ? left.length +
+                (left.length === 1 ? " space" : " spaces") +
+                " left to check."
+              : "Every space is checked."),
+        );
+        jump(left[0]?.space || 0);
       }
       if (action === "Finish") {
         select(Number(p.round));
@@ -192,12 +230,28 @@ export function Inspections({
   const current = remaining.find((s) => s.space === space) || remaining[0];
   const session = board?.rounds.find((r) => r.id === round);
   useEffect(() => {
-    if (tab === "Round" && message.startsWith("Space ") && heading.current) {
+    if (
+      tab === "Round" &&
+      /^(Space|Marked) /.test(message) &&
+      heading.current
+    ) {
       heading.current.focus({ preventScroll: true });
       heading.current.scrollIntoView({ block: "center" });
     }
   }, [message, tab]);
   const selected = board?.rounds.find((r) => r.id === history);
+  const empties = remaining.filter((s) =>
+    noVehicle.includes(s.expected.status),
+  );
+  useEffect(() => {
+    if (confirming) confirmBox.current?.focus();
+    else if (refocus.current) markButton.current?.focus();
+    refocus.current = false;
+  }, [confirming]);
+  function cancel() {
+    refocus.current = true;
+    confirm(false);
+  }
   function record(c: Entry) {
     const rental = d.rentals.find((r) => r.id === c.expected.rental);
     return (
@@ -272,6 +326,7 @@ export function Inspections({
               fail("");
               say("");
               display(undefined);
+              confirm(false);
             }}
           >
             {t}
@@ -335,6 +390,80 @@ export function Inspections({
                 </label>
               )}
             </section>
+            {session && empties.length > 0 && (
+              <section className="markEmpty" aria-labelledby="mark-empty">
+                {!confirming ? (
+                  <>
+                    <div>
+                      <h3 id="mark-empty">Mark the rest empty</h3>
+                      <small>
+                        {empties.length} unchecked{" "}
+                        {empties.length === 1 ? "space has" : "spaces have"} no
+                        vehicle on record. Log any vehicle you see in them
+                        first.
+                      </small>
+                    </div>
+                    <button
+                      ref={markButton}
+                      disabled={busy}
+                      onClick={() => confirm(true)}
+                    >
+                      Mark {empties.length} empty…
+                    </button>
+                  </>
+                ) : (
+                  <div
+                    ref={confirmBox}
+                    tabIndex={-1}
+                    className="markEmptyConfirm"
+                    onKeyDown={(e) => {
+                      if (e.key === "Escape") cancel();
+                    }}
+                  >
+                    <h3 id="mark-empty">
+                      Mark {empties.length}{" "}
+                      {empties.length === 1 ? "space" : "spaces"} empty?
+                    </h3>
+                    <p>{ranges(empties.map((s) => s.space))}</p>
+                    <small>
+                      Recorded as {source} under your name. Saved checks can’t
+                      be changed.
+                      {remaining.length > empties.length &&
+                        " " +
+                          (remaining.length - empties.length) +
+                          " checked-in or leased " +
+                          (remaining.length - empties.length === 1
+                            ? "space still needs"
+                            : "spaces still need") +
+                          " a check each."}
+                    </small>
+                    <div className="markEmptyActions">
+                      <button
+                        className="primary"
+                        disabled={busy}
+                        onClick={() =>
+                          run("Empty", {
+                            round: session.id,
+                            source,
+                            spaces: JSON.stringify(
+                              empties.map((s) => ({
+                                space: s.space,
+                                expected: s.expected,
+                              })),
+                            ),
+                          })
+                        }
+                      >
+                        Mark {empties.length} empty
+                      </button>
+                      <button disabled={busy} onClick={cancel}>
+                        Cancel
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </section>
+            )}
             {current && (
               <section
                 className="bayCheck"

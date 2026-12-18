@@ -35,6 +35,8 @@ Proposed order after the December 18 review:
 5. Company billing with credit limits and statements, an accounting export and carrier details such as USDOT and MC numbers and insurance expiry.
 6. An installable phone app, then plate capture, gate access and driver self-service.
 
+Also added on December 18 at the operator’s request: marking the rest of an inspection empty ([D-063](decisions.md#d-063--marking-open-spaces-empty)) and a PDF performance report ([D-064](decisions.md#d-064--performance-report-pdf)).
+
 ## Other ideas for review
 
 | Area | Proposed changes |

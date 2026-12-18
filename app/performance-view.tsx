@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from "react";
-import { Download } from "lucide-react";
+import { Download, FileDown } from "lucide-react";
 import {
   call,
   type Data,
@@ -93,6 +93,9 @@ function Results({ data, d, show }: Props & { data: Snapshot }) {
   const [space, find] = useState("");
   const [age, filter] = useState(0);
   const [selected, expand] = useState(0);
+  const [making, make] = useState(false),
+    [pdfNote, notePdf] = useState(""),
+    [pdfError, failPdf] = useState("");
   const error =
     !from || !to || from > to || to > today
       ? "Choose a start date through today in chronological order."
@@ -195,6 +198,32 @@ function Results({ data, d, show }: Props & { data: Snapshot }) {
         ]),
       ]);
   }
+  // The PDF covers the selected dates; balances are current, as on screen.
+  async function downloadPdf() {
+    make(true);
+    notePdf("");
+    failPdf("");
+    try {
+      const { createReportPdf } = await import("./report-pdf");
+      const { file, pages } = await createReportPdf({
+        data,
+        from,
+        to,
+        preparedBy: d.employees.find((e) => e.id === d.me)?.name,
+      });
+      const url = URL.createObjectURL(file);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = file.name;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      notePdf("Downloaded " + file.name + " · " + pages + " pages");
+    } catch (e) {
+      failPdf("The PDF could not be created. " + (e as Error).message);
+    } finally {
+      make(false);
+    }
+  }
   return (
     <div className="performance">
       <div className="cashTabs">
@@ -203,10 +232,19 @@ function Results({ data, d, show }: Props & { data: Snapshot }) {
             {v}
           </button>
         ))}
-        <button disabled={!!error && tab !== 2} onClick={exportRows}>
-          <Download size={16} /> Export CSV
-        </button>
+        <span className="exports">
+          <button disabled={!!error && tab !== 2} onClick={exportRows}>
+            <Download size={16} /> Export CSV
+          </button>
+          <button disabled={!!error || making} onClick={downloadPdf}>
+            <FileDown size={16} /> {making ? "Preparing PDF…" : "Download PDF"}
+          </button>
+        </span>
       </div>
+      {pdfError && <p role="alert">{pdfError}</p>}
+      <p role="status" className="pdfNote">
+        {pdfNote}
+      </p>
       {tab !== 2 ? (
         <>
           <div className="rangeBar">

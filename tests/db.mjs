@@ -23,6 +23,7 @@ for (const f of [
   "supabase/migrations/20261216153000_folio_discounts.sql",
   "supabase/migrations/20261216160000_daily_overstay.sql",
   "supabase/migrations/20261216170000_lot_timeline.sql",
+  "supabase/migrations/20261218075730_inspection_mark_empty.sql",
 ])
   await db.exec(readFileSync(f, "utf8"));
 const call = async (op, p = {}) =>
@@ -891,6 +892,70 @@ assert.equal(
   (await inspect("Read", { round: sweep.active })).checks[0].resolution,
   "Verified with office",
 );
+// Mark the rest empty: open spaces only, all or nothing.
+const bulk = await inspect("Start");
+const openSpaces = bulk.spaces.filter((s) =>
+  ["No current assignment", "Reserved", "Blocked"].includes(s.expected.status),
+);
+const onRecord = bulk.spaces.filter((s) =>
+  ["Checked in", "Leased"].includes(s.expected.status),
+);
+assert.ok(openSpaces.length > 2 && onRecord.length > 0);
+assert.equal(openSpaces.length + onRecord.length, bulk.spaces.length);
+const empties = (rows, p = {}) =>
+  inspect("Empty", {
+    round: bulk.active,
+    source: "Lot walk",
+    spaces: JSON.stringify(
+      rows.map((s) => ({ space: s.space, expected: s.expected })),
+    ),
+    ...p,
+  });
+await assert.rejects(empties([openSpaces[0], onRecord[0]]), /one at a time/);
+await assert.rejects(
+  empties([{ ...openSpaces[0], expected: { status: "Reserved", rental: 999 } }]),
+  /changed/,
+);
+await assert.rejects(empties([openSpaces[0], openSpaces[0]]), /once/);
+await assert.rejects(empties([openSpaces[0]], { source: "Guess" }), /Lot walk/);
+await assert.rejects(empties([]), /Choose spaces/);
+await assert.rejects(empties([openSpaces[0]], { round: sweep.active }), /closed/);
+await inspect("Save", {
+  round: bulk.active,
+  source: "Camera",
+  space: openSpaces[0].space,
+  expected: JSON.stringify(openSpaces[0].expected),
+  seen: "Vehicle present",
+});
+await assert.rejects(empties(openSpaces), /Progress changed/);
+assert.equal(
+  (await inspect("Read")).checks.filter((c) => c.round_id === bulk.active)
+    .length,
+  1,
+);
+const marked = (await empties(openSpaces.slice(1))).checks.filter(
+  (c) => c.round_id === bulk.active,
+);
+assert.equal(marked.length, openSpaces.length);
+const bulkMarked = marked.filter((c) => c.space !== openSpaces[0].space);
+assert.ok(
+  bulkMarked.every(
+    (c) =>
+      c.observation === "Empty" &&
+      !c.flagged &&
+      c.source === "Lot walk" &&
+      c.note === "Marked empty with the other open spaces",
+  ),
+);
+await assert.rejects(
+  inspect("Finish", { round: bulk.active, count: openSpaces.length }),
+  /skipped/,
+);
+await inspect("Finish", {
+  round: bulk.active,
+  count: openSpaces.length,
+  note: "Bulk test",
+});
 const report = async (action, p = {}) =>
   (
     await db.query("select lot_reports($1,$2) as data", [

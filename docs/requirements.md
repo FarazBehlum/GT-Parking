@@ -132,4 +132,8 @@
 
 - R-080. Offer the main actions for a parked truck or a reservation due today directly in the space summary, with the same conditions as the stay panel.
 
+- R-081. Let an inspection round mark all unchecked spaces with no vehicle on record empty in one confirmed step. Exclude checked-in and leased spaces, save all or none, and refuse the step if any listed assignment changed.
+
+- R-082. Let employees download the performance report for the selected dates as a printable PDF that matches the figures on the Reports page and the customer document style.
+
 [Setup](../README.md)

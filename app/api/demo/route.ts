@@ -176,6 +176,20 @@ async function withDiscounts(pending: Promise<PGlite>) {
         "utf8",
       ),
     );
+  if (
+    !(
+      await db.query(
+        "select 1 where strpos(pg_get_functiondef('gt_internal.inspect_lot(text,jsonb)'::regprocedure),'inspectionEmpty')>0",
+      )
+    ).rows.length
+  )
+    await db.exec(
+      readFileSync(
+        process.cwd() +
+          "/supabase/migrations/20261218075730_inspection_mark_empty.sql",
+        "utf8",
+      ),
+    );
   return db;
 }
 let ready: Promise<PGlite> | undefined;

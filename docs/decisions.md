@@ -281,3 +281,11 @@ Offer a single **Send** action for the selected invoice, receipt or confirmation
 ## D-062 · Resuming work after a reload or sign-out
 
 Warn five minutes before an automatic sign-out or trial lock. **Stay signed in** refreshes the existing idle timer through the current session check; the 12-hour hosted limit can only be acknowledged. Keep the open page, panel and any unfinished new-record form in browser tab storage for the signed-in employee, for up to 12 hours, and clear it on **Sign out**. Reopen edit forms for existing stays, payments and profiles at their stay or profile instead of restoring older entries, so their version checks still start when the form opens. If a save may already have been recorded, reopen its stay or space instead of the form. Server session rules, permissions and data are unchanged. This builds on [D-058](#d-058--session-restore-on-refresh).
+
+## D-063 · Marking open spaces empty
+
+During an inspection round, let an employee mark every unchecked space with no vehicle on record (unassigned, reserved for today or blocked) as **Empty** in one confirmed step, after logging the vehicles they see. Checked-in and leased spaces are never included, so an absent truck is always checked on its own. The confirmation lists the spaces. The database checks each listed space against its current assignment and saves all of them or none. Each check records the employee, source and the note "Marked empty with the other open spaces", and stays unchangeable like other checks. This extends [D-028](#d-028--lot-inspections) and needs the [inspection migration](../supabase/migrations/20261218075730_inspection_mark_empty.sql) on hosted databases.
+
+## D-064 · Performance report PDF
+
+Offer **Download PDF** on Reports. Build it in the browser from the same figures as the page, for the selected dates, with balances as of the latest refresh, so nothing is uploaded and no server change is needed. Match the invoice style: GT logo, navy and teal, Helvetica. Charts use two series colors checked for color-blind separation and contrast, and a single teal scale for the space grid, with numbers on every cell so color is never the only cue. For ranges under 31 days, daily figures now also carry charges, receipts and expenses; monthly figures and totals are unchanged. The calculation rules remain those in [D-030](#d-030--reporting-basis).

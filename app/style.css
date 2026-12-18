@@ -2207,8 +2207,11 @@ section details summary {
   margin: auto;
   font-variant-numeric: tabular-nums;
 }
-.performance .cashTabs button:last-child {
+.performance .cashTabs .exports {
   margin-left: auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 .rangeBar {
   display: flex;

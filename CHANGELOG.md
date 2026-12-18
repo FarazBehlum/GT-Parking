@@ -2,6 +2,10 @@
 
 ## 2026-12-18
 
+- Added **Mark the rest empty** to inspections: after logging the vehicles you see, mark every unchecked space with no vehicle on record empty in one confirmed step. Checked-in and leased spaces still need a check each. Hosted staging needs the [new migration](supabase/migrations/20261218075730_inspection_mark_empty.sql) before this works there. See [D-063](docs/decisions.md#d-063--marking-open-spaces-empty).
+
+- Added **Download PDF** to Reports: a designed, printable performance report for the selected dates, built in the browser. Daily figures now include charges, receipts and expenses for ranges under 31 days; monthly figures and totals are unchanged. See [D-064](docs/decisions.md#d-064--performance-report-pdf).
+
 - Added a five-minute warning with **Stay signed in** before automatic sign-out (hosted) or lock (desktop trial). A reload or a new sign-in on the same tab now reopens the page and panel that were open and any unfinished walk-in, reservation, new customer, vehicle, contact or expense. **Sign out** clears what was kept. See [D-062](docs/decisions.md#d-062--resuming-work-after-a-reload-or-sign-out).
 
 - Added quick actions to the space summary on the map: check in, record payment, check out or set the price, and edit dates.

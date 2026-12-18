@@ -282,3 +282,54 @@ dialog.sessionWarning::backdrop {
 .quickActions button {
   flex: 1 1 140px;
 }
+
+/* Inspections: mark the remaining spaces with no vehicle on record empty. */
+.markEmpty {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px 18px;
+  border-left: 4px solid #127766;
+}
+.markEmpty > div:first-child {
+  flex: 1 1 260px;
+}
+.markEmpty h3 {
+  margin: 0 0 4px;
+  font-size: 17px;
+  color: #153543;
+}
+.markEmpty > button {
+  min-height: 44px;
+}
+.markEmptyConfirm {
+  flex: 1 1 100%;
+  outline-offset: 4px;
+}
+.markEmptyConfirm p {
+  margin: 8px 0;
+  color: #153543;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.6;
+}
+.markEmptyActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+.markEmptyActions button {
+  flex: 1 1 160px;
+  min-height: 44px;
+}
+
+/* Reports: confirmation after downloading the PDF. */
+.pdfNote:empty {
+  display: none;
+}
+.pdfNote {
+  margin: 8px 0 0;
+  color: #12624f;
+  font-weight: 600;
+  font-size: 14px;
+}
