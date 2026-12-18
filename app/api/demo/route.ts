@@ -204,6 +204,20 @@ async function withDiscounts(pending: Promise<PGlite>) {
         "utf8",
       ),
     );
+  if (
+    !(
+      await db.query(
+        "select 1 where to_regclass('public.document_links') is not null",
+      )
+    ).rows.length
+  )
+    await db.exec(
+      readFileSync(
+        process.cwd() +
+          "/supabase/migrations/20261218201500_group_billing_links.sql",
+        "utf8",
+      ),
+    );
   return db;
 }
 let ready: Promise<PGlite> | undefined;
@@ -226,21 +240,26 @@ async function emailDocument(
     return fail("Enter one valid customer email address.");
   if (!Number.isInteger(rental) || rental < 1)
     return fail("Choose a parking stay.");
-  const id = String(rental).padStart(6, "0");
-  const number = String(p.number ?? "");
-  const expected =
-    p.kind === "Confirmation"
-      ? number === "CNF-" + id
-      : (p.kind === "Invoice" || p.kind === "Receipt") &&
-        new RegExp(
-          "^" + (p.kind === "Invoice" ? "INV-" : "RCT-") + id + "(-\\d{2})?$",
-        ).test(number);
-  if (!expected) return fail("Reopen the stay and prepare the document again.");
-  const stay = await db.query(
-    "select 1 from public.rentals where id=$1 and state<>'cancelled'",
+  const stay = await db.query<{ group_id: number | null }>(
+    "select group_id from public.rentals where id=$1 and state<>'cancelled'",
     [rental],
   );
   if (!stay.rows.length) return fail("This stay is cancelled or missing.");
+  // A group document uses the group's number (G and its first stay).
+  const own = [String(rental).padStart(6, "0")];
+  if (stay.rows[0].group_id)
+    own.push("G" + String(stay.rows[0].group_id).padStart(6, "0"));
+  const number = String(p.number ?? "");
+  const parts = /^(CNF|INV|RCT)-(G?\d{6,})(-\d{2})?$/.exec(number);
+  const expected =
+    !!parts &&
+    own.includes(parts[2]) &&
+    (p.kind === "Confirmation"
+      ? parts[1] === "CNF" && !parts[3]
+      : p.kind === "Invoice"
+        ? parts[1] === "INV"
+        : p.kind === "Receipt" && parts[1] === "RCT" && parts[2] === own[0]);
+  if (!expected) return fail("Reopen the stay and prepare the document again.");
   const { rows } = await db.query<{ created: string }>(
     `insert into public.events(employee,action,details)
      select auth.uid(),'emailDocument',jsonb_build_object(
@@ -286,6 +305,13 @@ export async function POST(req: Request) {
       return Response.json(result.rows[0]);
     }
     if (op === "emailDocument") return emailDocument(db, p);
+    // Customer links open without an employee, like the hosted function.
+    if (op === "sharedDocument") {
+      const result = await db.query("select shared_document($1) as data", [
+        String(p?.token ?? ""),
+      ]);
+      return Response.json(result.rows[0]);
+    }
     const result = await db.query(
       op === "teamActivity"
         ? "select team_activity($1,$2) as data"

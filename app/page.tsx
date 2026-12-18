@@ -760,6 +760,7 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
     "monthly" | "lease" | undefined
   >(resume?.contractPlan);
   const [invoiceMonth, setInvoiceMonth] = useState<number>();
+  const [groupDocuments, setGroupDocuments] = useState(!!resume?.group);
   const [noShowRevision, setNoShowRevision] = useState("");
   const [waiting, setWaiting] = useState<DeskItem | undefined>(resume?.waiting),
     [input, setInput] = useState<Record<string, string>>({});
@@ -801,6 +802,7 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
       original,
       bookFor,
       contractPlan,
+      group: groupDocuments,
       waitId: waiting?.id,
       requested,
       fields: keepsDraft(op) ? draft.current : undefined,
@@ -847,6 +849,7 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
     setRestored(false);
     if (action === "checkout" || action === "backdate") void reload();
     setInvoiceMonth(undefined);
+    setGroupDocuments(false);
     if (action === "noShow" || action === "endLease")
       setNoShowRevision(r?.revision || "");
     setInput({});
@@ -882,6 +885,14 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
     S(r.space);
     C(r.customer);
     open("stay");
+  }
+  // One invoice, confirmation or link for every space booked together.
+  function groupDocumentsFor(r: Rental) {
+    I(r.id);
+    S(r.space);
+    C(r.customer);
+    open("documents");
+    setGroupDocuments(true);
   }
   function editCustomer(n: number) {
     C(n);
@@ -1828,6 +1839,8 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
                 customerId={r?.customer || cid}
                 initial={r}
                 initialMonth={invoiceMonth}
+                grouped={groupDocuments}
+                setGrouped={setGroupDocuments}
                 back={() => open(r ? "stay" : "person")}
               />
             )}
@@ -1837,6 +1850,7 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
                 company={c}
                 reload={reload}
                 show={show}
+                documents={groupDocumentsFor}
                 back={() => person(cid)}
               />
             )}
@@ -1968,6 +1982,11 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
                           #{x.space} · {confirmationNumber(x.id)}
                         </button>
                       ))}
+                    {r.state !== "cancelled" && (
+                      <button onClick={() => groupDocumentsFor(r)}>
+                        Group invoice and link
+                      </button>
+                    )}
                   </div>
                 )}
                 <p>

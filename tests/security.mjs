@@ -26,6 +26,12 @@ const actor = async (n, aal) => {
 await db.exec("set role anon");
 await assert.rejects(query("employee_session('status')"), /permission denied/);
 await assert.rejects(query("customer_history(1)"), /permission denied/);
+// Customer document links are the only route open to visitors.
+await assert.rejects(query("shared_document('not-a-link')"), /not valid/);
+await assert.rejects(
+  query("(select count(*) from document_links)"),
+  /permission denied/,
+);
 await actor(1, "aal1");
 await assert.rejects(query("customer_history(1)"), /verification required/);
 assert.equal((await query("employee_session('status')")).mfa, true);
@@ -190,6 +196,16 @@ assert.equal(auditEntry.reason, back.reason);
 assert.equal(auditEntry.action, "checkout");
 assert.ok(auditEntry.actor && auditEntry.at);
 await assert.rejects(finish(), /active/);
+// Staff create a link through the hosted session; a visitor opens it without one.
+const receiptLink = await action("shareLink", { rental, kind: "Receipt" });
+await db.exec("reset role; set role anon");
+const visitor = await query("shared_document('" + receiptLink.token + "')");
+assert.deepEqual(
+  visitor.rentals.map((x) => x.id),
+  [rental],
+);
+await assert.rejects(query("parking('read')"), /permission denied/);
+await db.exec("reset role; set role authenticated");
 console.log(
   "Admin backdate, 24-hour boundary, stale preview, payment and audit passed",
 );

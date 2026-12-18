@@ -2,6 +2,7 @@ import { discountTotal } from "./model";
 import { PDFDocument, StandardFonts, rgb, type PDFPage } from "pdf-lib";
 import { logo } from "./brand";
 import {
+  billingPeriods,
   bookingNames,
   calendarDate,
   confirmationNumber,
@@ -38,6 +39,73 @@ const color = (hex: string) =>
     parseInt(hex.slice(3, 5), 16) / 255,
     parseInt(hex.slice(5), 16) / 255,
   );
+const cents = (values: number[]) =>
+  values.reduce((s, v) => s + Math.round(v * 100), 0) / 100;
+// Lists spaces compactly, such as 12, 14–16.
+export function spaceRanges(ids: number[]) {
+  const sorted = [...new Set(ids)].sort((a, b) => a - b);
+  const out: string[] = [];
+  for (let i = 0; i < sorted.length; i++) {
+    let j = i;
+    while (sorted[j + 1] === sorted[j] + 1) j++;
+    out.push(sorted[i] + (j > i ? "–" + sorted[j] : ""));
+    i = j;
+  }
+  return out.join(", ");
+}
+// Shared by the staff panel and customer links: which stays, period,
+// payments and document type a request covers. Monthly agreements bill one
+// period at a time; a group lists every space that has that period.
+export function prepareDocument(
+  d: Data,
+  stays: Rental[],
+  choice: Kind,
+  selected?: number,
+) {
+  const r = stays[0];
+  const periods = r ? billingPeriods(r) : [];
+  const index =
+    selected != null && selected < periods.length
+      ? selected
+      : Math.max(0, periods.length - 1);
+  const period =
+    r?.months?.length && choice !== "Confirmation" ? index : undefined;
+  const ids = new Set(stays.map((s) => s.id));
+  const transactions = d.payments.filter(
+    (p) =>
+      ids.has(p.rental) &&
+      (period === undefined || (p.billing_month || 1) === period + 1),
+  );
+  const bills: Rental[] = stays.flatMap((s) => {
+    if (period === undefined) return [s];
+    const month = s.months?.[period];
+    if (!month) return [];
+    return [
+      {
+        ...s,
+        price: month.amount,
+        discounts: s.discounts?.filter((x) => x.month === period + 1),
+        monthly_start: month.start,
+        terms: month.due === month.start ? "advance" : "departure",
+        arrival: month.start + "T12:00:00Z",
+        checked_in: "",
+        checked_out: "",
+        departure_date: month.end,
+      },
+    ];
+  });
+  const source = period === undefined ? d : { ...d, payments: transactions };
+  const group = stays.length > 1;
+  // Receipts follow one stay's transactions; a group gets an invoice instead.
+  const kind: Kind = stays.some((s) => s.price == null)
+    ? choice === "Receipt" && transactions.length && !group
+      ? "Receipt"
+      : "Confirmation"
+    : choice === "Receipt" && (!transactions.length || group)
+      ? "Invoice"
+      : choice;
+  return { periods, index, period, transactions, bills, source, kind };
+}
 const date = (at: Date) =>
   at.toLocaleDateString("en-US", {
     timeZone: "America/New_York",
@@ -51,30 +119,45 @@ export async function createDocument(
   r: Rental,
   kind: Kind,
   monthIndex?: number,
+  group?: Rental[],
 ): Promise<CustomerDocument> {
   const { customer, vehicle, paid, balance } = ledger(d);
   const person = customer(r.customer),
     truck = vehicle(r.vehicle);
+  const many = !!group && group.length > 1;
+  const stays = many ? group : [r];
+  const ids = new Set(stays.map((s) => s.id));
   const payments = d.payments
-    .filter((p) => p.rental === r.id)
+    .filter((p) => ids.has(p.rental))
     .sort((a, b) => a.id - b.id);
+  // A group uses G and its first stay's number, e.g. INV-G000041.
+  const serial = many
+    ? "G" + String(r.group_id ?? r.id).padStart(6, "0")
+    : String(r.id).padStart(6, "0");
+  const reference = many ? "CNF-" + serial : confirmationNumber(r.id);
   const number =
     kind === "Confirmation"
-      ? confirmationNumber(r.id)
+      ? reference
       : (kind === "Invoice" ? "INV-" : "RCT-") +
-        String(r.id).padStart(6, "0") +
+        serial +
         (monthIndex ? "-" + String(monthIndex + 1).padStart(2, "0") : "");
   const title =
     kind === "Confirmation"
-      ? r.lease_type
-        ? "Lease confirmation"
-        : r.state === "reserved"
-          ? "Reservation confirmation"
-          : "Booking confirmation"
+      ? many
+        ? stays.every((s) => s.lease_type)
+          ? "Group lease confirmation"
+          : stays.some((s) => s.state === "reserved")
+            ? "Group reservation confirmation"
+            : "Group booking confirmation"
+        : r.lease_type
+          ? "Lease confirmation"
+          : r.state === "reserved"
+            ? "Reservation confirmation"
+            : "Booking confirmation"
       : kind;
-  const net = paid(r),
-    due = balance(r),
-    priced = r.price != null;
+  const net = cents(stays.map(paid)),
+    due = cents(stays.map(balance)),
+    priced = stays.every((s) => s.price != null);
   const status = !priced
     ? "Price pending"
     : due < 0
@@ -200,7 +283,7 @@ export async function createDocument(
       text("Invoice number", 352, 79, 10, false, muted);
       text(number, 572, 79, 11, true, ink, true);
       text("Confirmation number", 352, 96, 10, false, muted);
-      text(confirmationNumber(r.id), 572, 96, 11, true, teal, true);
+      text(reference, 572, 96, 11, true, teal, true);
     } else {
       text(number, 572, 81, 12, true, teal, true);
     }
@@ -274,6 +357,267 @@ export async function createDocument(
       268,
     ),
   );
+  // One row per space, then combined payments and totals.
+  function drawGroup() {
+    const startOf = (s: Rental) =>
+      monthIndex === undefined && s.monthly_start
+        ? s.monthly_start
+        : day(s.checked_in || s.arrival);
+    const endOf = (s: Rental) =>
+      s.checked_out && !s.lease_type ? day(s.checked_out) : outDate(s);
+    text("PARKING DETAILS", 328, 191, 9, true, teal);
+    text(
+      stays.length +
+        " spaces" +
+        (kind === "Invoice" ? "" : "   /   " + reference),
+      328,
+      212,
+      14,
+      true,
+      ink,
+      false,
+      244,
+    );
+    text(
+      "Spaces " + spaceRanges(stays.map((s) => s.space).filter(Boolean)),
+      328,
+      229,
+      10,
+      false,
+      muted,
+      false,
+      244,
+    );
+    box(40, 262, 532, 57, pale);
+    const starts = stays.map(startOf).sort(),
+      ends = stays.map(endOf).filter(Boolean).sort();
+    text("START DATE", 54, 282, 9, true, muted);
+    text(calendarDate(starts[0]), 54, 302, 11, true);
+    text("END DATE", 328, 282, 9, true, muted);
+    text(calendarDate(ends[ends.length - 1] || ""), 328, 302, 11, true);
+    let y = 333;
+    function head() {
+      box(40, y, 532, 29, ink);
+      text("SPACE", 53, y + 19, 9, true, white);
+      text("SERVICE AND VEHICLE", 118, y + 19, 9, true, white);
+      text("CONFIRMATION", 388, y + 19, 9, true, white);
+      text("AMOUNT", 559, y + 19, 9, true, white, true);
+      y += 29;
+    }
+    head();
+    for (const s of stays) {
+      if (y > 650) {
+        finish();
+        start();
+        y = 190;
+        head();
+      }
+      const v = vehicle(s.vehicle);
+      const service = s.lease_type
+        ? "Fixed-term space lease"
+        : s.rate_plan === "monthly"
+          ? "Monthly truck parking"
+          : "Truck & trailer parking";
+      const rate =
+        monthIndex !== undefined
+          ? "Billing period " + (monthIndex + 1)
+          : s.billed_days && s.daily_rate
+            ? s.billed_days +
+              (s.billed_days === 1 ? " day" : " days") +
+              " × " +
+              money(s.daily_rate)
+            : "";
+      const truckText =
+        [
+          v?.plate && "Plate " + v.plate,
+          v?.unit && "Unit " + v.unit,
+          v?.trailer && "Trailer " + v.trailer,
+        ]
+          .filter(Boolean)
+          .join(" · ") || "Vehicle to be assigned";
+      text(s.space ? String(s.space) : "—", 53, y + 22, 14, true);
+      text(service, 118, y + 15, 10, true, ink, false, 258);
+      text(
+        [rate, truckText].filter(Boolean).join("   ·   "),
+        118,
+        y + 28,
+        9,
+        false,
+        muted,
+        false,
+        258,
+      );
+      text(confirmationNumber(s.id), 388, y + 22, 10, true, teal);
+      text(
+        s.price != null ? money(s.price) : "Pending",
+        559,
+        y + 22,
+        11,
+        true,
+        ink,
+        true,
+      );
+      y += 34;
+      box(40, y, 532, 1, line);
+    }
+    y += 24;
+    function paymentHeading() {
+      text("PAYMENT HISTORY", 40, y, 9, true, teal);
+      y += 21;
+    }
+    if (y > 640) {
+      finish();
+      start();
+      y = 195;
+    }
+    paymentHeading();
+    if (!payments.length) {
+      text("No payment recorded", 40, y, 10, false, muted);
+      y += 20;
+    }
+    for (const p of payments) {
+      if (y > 690) {
+        finish();
+        start();
+        y = 195;
+        paymentHeading();
+      }
+      const space = stays.find((s) => s.id === p.rental)?.space;
+      text(time(p.created) + " ET", 40, y, 10, false, muted);
+      text(space ? "Space " + space : "", 205, y, 10, false, ink);
+      text(
+        p.method === "Square" ? "Card / Square" : p.method,
+        268,
+        y,
+        10,
+        true,
+      );
+      text(
+        (p.is_advance
+          ? "Parking advance"
+          : p.kind.charAt(0).toUpperCase() + p.kind.slice(1)) +
+          " #" +
+          p.id,
+        372,
+        y,
+        10,
+      );
+      text(money(p.amount), 572, y, 10, true, ink, true);
+      y += 21;
+    }
+    const agreed = cents(stays.map((s) => s.price ?? 0)),
+      discounted = cents(stays.map((s) => discountTotal(s)));
+    // Keep the totals box above the footer rule at 727.
+    const lines = priced
+      ? 2 + (discounted ? 2 : 0) + (due === 0 ? 1 : 0)
+      : payments.length
+        ? 1
+        : 0;
+    if (y > 638 - lines * 20) {
+      finish();
+      start();
+      y = 196;
+    }
+    y += 8;
+    box(40, y, 532, 1, line);
+    y += 24;
+    text("PAYMENT INFORMATION", 40, y, 9, true, teal);
+    // The earliest date any space in the group still owes money.
+    const deadline = stays
+      .filter((s) => balance(s) > 0)
+      .map((s) =>
+        monthIndex !== undefined
+          ? s.months?.[monthIndex]?.due || startOf(s)
+          : s.terms === "advance"
+            ? startOf(s)
+            : endOf(s),
+      )
+      .filter(Boolean)
+      .sort()[0];
+    text(
+      !priced
+        ? "Agreed price pending."
+        : due <= 0
+          ? "No payment due."
+          : deadline
+            ? "Payment due " + calendarDate(deadline)
+            : "Payment due at departure.",
+      40,
+      y + 21,
+      10,
+      false,
+      ink,
+      false,
+      260,
+    );
+    text(
+      priced && due <= 0
+        ? "Please retain this copy for your records."
+        : "Cash, Zelle or credit card at the office.",
+      40,
+      y + 37,
+      10,
+    );
+    text("All amounts in US dollars.", 40, y + 54, 9, false, muted);
+    function total(label: string, amount: string) {
+      text(label, 324, y, 10, false, muted);
+      text(amount, 560, y, 11, true, ink, true);
+      y += 20;
+    }
+    if (priced) {
+      total(
+        kind === "Invoice" && !discounted ? "Invoice total" : "Agreed total",
+        money(agreed),
+      );
+      if (discounted) {
+        total("Discount", "-" + money(discounted));
+        total("After discount", money(agreed - discounted));
+      }
+      total("Net payments", money(net));
+      if (due === 0) total("Balance due", money(0));
+    } else if (payments.length) total("Net advance", money(net));
+    box(311, y - 3, 261, 48, priced && due <= 0 ? teal : ink);
+    text(
+      !priced
+        ? "PRICE PENDING"
+        : due < 0
+          ? "CREDIT"
+          : due === 0
+            ? net > 0
+              ? "PAID IN FULL"
+              : "NO BALANCE"
+            : "BALANCE DUE",
+      324,
+      y + 26,
+      10,
+      true,
+      white,
+    );
+    text(
+      priced ? money(due === 0 ? net : Math.abs(due)) : "—",
+      558,
+      y + 28,
+      18,
+      true,
+      white,
+      true,
+      120,
+    );
+    finish();
+  }
+  async function save(): Promise<CustomerDocument> {
+    await Promise.all(extra);
+    const file = new File(
+      [new Uint8Array(await pdf.save())],
+      "GT-Parking-" + number + ".pdf",
+      { type: "application/pdf" },
+    );
+    return { file, pages, title, number, phone, officeEmail, summary };
+  }
+  if (many) {
+    drawGroup();
+    return save();
+  }
   text("PARKING DETAILS", 328, 191, 9, true, teal);
   text(
     (r.space ? "Space " + r.space : "Unassigned") +
@@ -513,11 +857,5 @@ export async function createDocument(
     120,
   );
   finish();
-  await Promise.all(extra);
-  const file = new File(
-    [new Uint8Array(await pdf.save())],
-    "GT-Parking-" + number + ".pdf",
-    { type: "application/pdf" },
-  );
-  return { file, pages, title, number, phone, officeEmail, summary };
+  return save();
 }

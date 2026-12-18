@@ -34,6 +34,21 @@ export function smsNumber(value: string) {
   return /^\+[2-9]\d{6,14}$/.test(number) ? number : "";
 }
 
+// Opens Messages with the number and text filled in. Apple devices use &.
+export function smsLink(phone: string, body: string) {
+  const recipient = smsNumber(phone);
+  const apple =
+    /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  return recipient && body.trim()
+    ? "sms:" +
+        recipient +
+        (apple ? "&" : "?") +
+        "body=" +
+        encodeURIComponent(body.trim())
+    : undefined;
+}
+
 export function download(file: File) {
   const href = URL.createObjectURL(file);
   const link = document.createElement("a");

@@ -19,6 +19,8 @@ export type Workspace = {
   original: number;
   bookFor: number;
   contractPlan?: "monthly" | "lease";
+  // Invoices & receipts showing every space booked together.
+  group?: boolean;
   waitId?: number;
   requested?: BookingWindow;
   fields?: Field[];
@@ -249,6 +251,7 @@ export function resumeFrom(d: Data) {
   return {
     page,
     op,
+    group: op === "documents" && !!saved.group,
     id: stay ? saved.id : 0,
     space: space ? saved.space : 0,
     cid: person ? saved.cid : 0,

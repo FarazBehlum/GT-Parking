@@ -8,9 +8,9 @@ import {
   MessageSquare,
   Copy,
   Send,
+  Link2,
 } from "lucide-react";
 import {
-  billingPeriods,
   invoiceNumber,
   bookingNames,
   ledger,
@@ -23,46 +23,63 @@ import {
   type Data,
   type Rental,
 } from "./model";
-import { createDocument, type CustomerDocument, type Kind } from "./invoice";
+import {
+  createDocument,
+  prepareDocument,
+  spaceRanges,
+  type CustomerDocument,
+  type Kind,
+} from "./invoice";
 import {
   directEmail,
   download,
   emailDraft,
   printDocument,
   sendEmail,
+  smsLink,
   smsNumber,
 } from "./delivery";
+import { DocumentLinks } from "./document-links";
 
 function TextDraft({
   doc,
-  stay,
+  stays,
   paid,
   phone,
   setPhone,
 }: {
   doc: CustomerDocument;
-  stay: Rental;
+  stays: Rental[];
   paid: number;
   phone: string;
   setPhone: (v: string) => void;
 }) {
-  const start = stay.monthly_start || day(stay.checked_in || stay.arrival);
-  const end =
-    stay.checked_out && !stay.lease_type
-      ? day(stay.checked_out)
-      : outDate(stay);
+  const stay = stays[0];
+  const startOf = (s: Rental) =>
+    s.monthly_start || day(s.checked_in || s.arrival);
+  const endOf = (s: Rental) =>
+    s.checked_out && !s.lease_type ? day(s.checked_out) : outDate(s);
+  const many = stays.length > 1;
+  const start = stays.map(startOf).sort()[0];
+  const end = many
+    ? stays.map(endOf).filter(Boolean).sort().at(-1) || ""
+    : endOf(stay);
+  const discounts = stays.reduce((s, x) => s + discountTotal(x), 0);
+  const agreed = stays.reduce((s, x) => s + (x.price ?? 0), 0) - discounts;
   const [body, edit] = useState(
     [
       "GT Parking - " + doc.title + " " + doc.number,
-      (stay.space ? "Space " + stay.space + " | " : "") +
+      (many
+        ? "Spaces " + spaceRanges(stays.map((s) => s.space)) + " | "
+        : stay.space
+          ? "Space " + stay.space + " | "
+          : "") +
         calendarDate(start) +
         (end === start ? "" : end ? " - " + calendarDate(end) : " · Open stay"),
-      stay.price != null
+      stays.every((s) => s.price != null)
         ? "Total " +
-          money(stay.price - discountTotal(stay)) +
-          (discountTotal(stay)
-            ? " after " + money(discountTotal(stay)) + " discount"
-            : "") +
+          money(agreed) +
+          (discounts ? " after " + money(discounts) + " discount" : "") +
           " | Paid " +
           money(paid)
         : paid
@@ -76,17 +93,7 @@ function TextDraft({
   );
   const [notice, notify] = useState("");
   const recipient = smsNumber(phone);
-  const apple =
-    /iPad|iPhone|iPod/.test(navigator.userAgent) ||
-    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-  const href =
-    recipient && body.trim()
-      ? "sms:" +
-        recipient +
-        (apple ? "&" : "?") +
-        "body=" +
-        encodeURIComponent(body.trim())
-      : undefined;
+  const href = smsLink(phone, body);
   return (
     <div className="textDraft">
       <label>
@@ -149,12 +156,16 @@ export function Documents({
   customerId,
   initial,
   initialMonth,
+  grouped,
+  setGrouped,
   back,
 }: {
   d: Data;
   customerId: number;
   initial?: Rental;
   initialMonth?: number;
+  grouped: boolean;
+  setGrouped: (whole: boolean) => void;
   back: () => void;
 }) {
   const stays = d.rentals.filter(
@@ -165,42 +176,26 @@ export function Documents({
   const person = ledger(d).customer(customerId);
   const [to, setTo] = useState(person.email || "");
   const [phone, setPhone] = useState(person.phone || "");
-  const [texting, setTexting] = useState(false);
+  const [mode, setMode] = useState<"email" | "text" | "link">("email");
+  const texting = mode === "text";
   const [choice, choose] = useState<Kind>("Invoice");
   const [selected, setSelected] = useState<number | undefined>(initialMonth);
-  const periods = r ? billingPeriods(r) : [];
-  const index =
-    selected != null && selected < periods.length
-      ? selected
-      : Math.max(0, periods.length - 1);
-  const separated = !!r?.months?.length && choice !== "Confirmation";
-  const period = separated ? periods[index] : undefined;
-  const transactions = d.payments.filter(
-    (p) => p.rental === id && (!period || (p.billing_month || 1) === index + 1),
-  );
-  const bill =
-    period && r
-      ? {
-          ...r,
-          price: period.amount,
-          discounts: r.discounts?.filter((x) => x.month === index + 1),
-          monthly_start: period.start,
-          terms: period.due === period.start ? "advance" : "departure",
-          arrival: period.start + "T12:00:00Z",
-          checked_in: "",
-          checked_out: "",
-          departure_date: period.end,
-        }
-      : r;
-  const source = period ? { ...d, payments: transactions } : d;
-  const kind =
-    r?.price == null
-      ? choice === "Receipt" && transactions.length
-        ? "Receipt"
-        : "Confirmation"
-      : choice === "Receipt" && !transactions.length
-        ? "Invoice"
-        : choice;
+  // Spaces booked together can share one invoice, confirmation or link.
+  const group = r?.group_id
+    ? d.rentals
+        .filter((x) => x.group_id === r.group_id && x.state !== "cancelled")
+        .sort((a, b) => a.space - b.space || a.id - b.id)
+    : [];
+  const wholeGroup = grouped && group.length > 1;
+  const covered = r ? (wholeGroup ? group : [r]) : [];
+  const { periods, index, period, transactions, bills, source, kind } =
+    prepareDocument(d, covered, choice, selected);
+  const separated = period !== undefined;
+  const bill = bills[0];
+  const groupNumber = (i: number) =>
+    "INV-G" +
+    String(r?.group_id).padStart(6, "0") +
+    (i ? "-" + String(i + 1).padStart(2, "0") : "");
   const [ready, setReady] = useState<{ key: string; doc: CustomerDocument }>();
   const [message, say] = useState("");
   const [error, fail] = useState("");
@@ -208,12 +203,13 @@ export function Documents({
   const [sent, setSent] = useState("");
   const [notice, setNotice] = useState("");
   const key = JSON.stringify([
-    r,
+    bills,
     index,
     transactions,
     person,
-    d.vehicles.find((v) => v.id === r?.vehicle),
+    covered.map((s) => d.vehicles.find((v) => v.id === s.vehicle)),
     kind,
+    wholeGroup,
   ]);
   const doc = ready?.key === key ? ready.doc : undefined;
   useEffect(() => {
@@ -222,7 +218,7 @@ export function Documents({
     say("");
     setNotice("");
     if (bill)
-      createDocument(source, bill, kind, period ? index : undefined)
+      createDocument(source, bill, kind, period, wholeGroup ? bills : undefined)
         .then((result) => {
           if (active) setReady({ key, doc: result });
         })
@@ -323,6 +319,21 @@ export function Documents({
                 ))}
               </select>
             </label>
+            {group.length > 1 && (
+              <label>
+                Spaces
+                <select
+                  value={wholeGroup ? "group" : "one"}
+                  onChange={(e) => setGrouped(e.target.value === "group")}
+                >
+                  <option value="one">Space {r.space} only</option>
+                  <option value="group">
+                    All {group.length} group spaces ·{" "}
+                    {spaceRanges(group.map((s) => s.space))}
+                  </option>
+                </select>
+              </label>
+            )}
             <label>
               Document
               <select
@@ -330,8 +341,10 @@ export function Documents({
                 value={kind}
                 onChange={(e) => choose(e.target.value as Kind)}
               >
-                {r.price != null && <option>Invoice</option>}
-                {transactions.length > 0 && (
+                {covered.every((s) => s.price != null) && (
+                  <option>Invoice</option>
+                )}
+                {!wholeGroup && transactions.length > 0 && (
                   <option value="Receipt">Receipt</option>
                 )}
                 <option>Confirmation</option>
@@ -349,49 +362,60 @@ export function Documents({
                 >
                   {periods.map((p, i) => (
                     <option key={i} value={i}>
-                      {invoiceNumber(r.id, i)} · {calendarDate(p.start)} –{" "}
-                      {calendarDate(p.end)}
+                      {wholeGroup ? groupNumber(i) : invoiceNumber(r.id, i)} ·{" "}
+                      {calendarDate(p.start)} – {calendarDate(p.end)}
                     </option>
                   ))}
                 </select>
               </label>
             )}
-            {r.price == null && <p>Set an agreed price to issue an invoice.</p>}
+            {covered.some((s) => s.price == null) && (
+              <p>Set an agreed price to issue an invoice.</p>
+            )}
             <div
               className="deliveryOptions"
               role="group"
               aria-label="Delivery method"
             >
-              <button
-                aria-pressed={!texting}
-                onClick={() => {
-                  setTexting(false);
-                  say("");
-                  if (doc) fail("");
-                }}
-              >
-                <Mail size={16} />
-                Email
-              </button>
-              <button
-                aria-pressed={texting}
-                onClick={() => {
-                  setTexting(true);
-                  say("");
-                  if (doc) fail("");
-                }}
-              >
-                <MessageSquare size={16} />
-                Text
-              </button>
+              {(
+                [
+                  ["email", Mail, "Email"],
+                  ["text", MessageSquare, "Text"],
+                  ["link", Link2, "Link"],
+                ] as const
+              ).map(([value, Icon, name]) => (
+                <button
+                  key={value}
+                  aria-pressed={mode === value}
+                  onClick={() => {
+                    setMode(value);
+                    say("");
+                    if (doc) fail("");
+                  }}
+                >
+                  <Icon size={16} />
+                  {name}
+                </button>
+              ))}
             </div>
-            {texting ? (
+            {mode === "link" ? (
+              <DocumentLinks
+                rental={r.id}
+                wholeGroup={wholeGroup}
+                kind={kind}
+                period={period}
+                doc={doc}
+                phone={phone}
+                setPhone={setPhone}
+                email={to}
+              />
+            ) : texting ? (
               doc && (
                 <TextDraft
                   key={key}
                   doc={doc}
-                  stay={bill!}
-                  paid={ledger(source).paid(r)}
+                  stays={bills}
+                  paid={bills.reduce((s, x) => s + ledger(source).paid(x), 0)}
                   phone={phone}
                   setPhone={setPhone}
                 />

@@ -303,3 +303,20 @@ Extend [D-064](#d-064--performance-report-pdf) with full and filtered PDF downlo
 ## D-067 · Unused employee accounts
 
 Use [Team](../README.md#employee-access-and-activity) to remove duplicate logins. The existing employee write lock and version check protect the decision. Foreign keys prevent removal of employees linked to transactions, inspections or other work. Delete the employee and login together and record the administrator, prior account, and reason in the same transaction. Disable access for employees with history. See the [migration](../supabase/migrations/20261218160954_delete_unused_employee.sql).
+
+## D-068 · Group leases and group documents
+
+Let **Group reservation** create fixed-term leases. Each space is saved as its own lease through the existing single-lease rules, with one full amount per space, so moving, ending early and payments work exactly as for one lease. The spaces share a group, and the group’s first stay gives the group number.
+
+Offer one invoice and one confirmation for the whole group, numbered INV-G or CNF-G with that number and a period suffix for monthly groups. List every current space with its confirmation number and amount and total charges, discounts, payments and balance across them. Cancelled spaces drop off. Keep receipts per space, because each payment belongs to one stay. Recording one payment across several spaces is a later change. This extends the [lease rules](#d-024--fixed-term-leases) and [company accounts](../README.md#company-accounts) and needs the [group billing migration](../supabase/migrations/20261218201500_group_billing_links.sql) on hosted databases.
+
+## D-069 · Customer document links
+
+Let staff send any customer a link to an invoice, receipt or confirmation, for one stay or a whole group, as an alternative to a PDF. The link opens a page that rebuilds the document from current records, so it always shows the latest balance, and offers download and print. It needs no customer account.
+
+- **Code.** A random code with 244 bits of randomness goes after # in the link, so browsers do not send it to the server or its logs. The database keeps only its SHA-256 fingerprint and the full link is shown once.
+- **Limits.** Links expire after 30 days. Staff can turn one off at any time, and it stops working when its stays are cancelled. A receipt link needs a payment; group links cover invoices and confirmations.
+- **Access.** Visitors reach a single function that checks the code and returns only the fields printed on the document, never notes, drivers, employees or other stays. The links table and every staff operation stay closed to visitors.
+- **Records.** Creating and turning off a link go through the employee session checks and appear in the change log. Each open is counted with its first and latest time.
+
+Review the public page and function during [security sign-off](production.md#security-sign-off) before customers receive links. Not available in the desktop trial, which has no public address.

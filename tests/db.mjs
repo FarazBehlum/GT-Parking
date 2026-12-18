@@ -25,6 +25,7 @@ for (const f of [
   "supabase/migrations/20261216170000_lot_timeline.sql",
   "supabase/migrations/20261218075730_inspection_mark_empty.sql",
   "supabase/migrations/20261218160954_delete_unused_employee.sql",
+  "supabase/migrations/20261218201500_group_billing_links.sql",
 ])
   await db.exec(readFileSync(f, "utf8"));
 const call = async (op, p = {}) =>
@@ -496,6 +497,89 @@ assert.equal(
     .length,
   2,
 );
+// Group leases run the single lease checks for every space, all or nothing.
+const leaseGroup = {
+  ...group,
+  arrivalDate: "2039-01-03",
+  departureDate: "2039-07-02",
+  ratePlan: "lease",
+  price: 1500,
+  terms: "advance",
+  units: JSON.stringify([{ space: 120 }, { space: 121 }, { space: 122 }]),
+};
+await assert.rejects(call("groupReserve", { ...leaseGroup, ratePlan: "yearly" }), /group rate/);
+await assert.rejects(call("groupReserve", { ...leaseGroup, price: 0 }), /full-term amount/);
+const { rentals: leases } = await call("groupReserve", leaseGroup);
+const leaseRows = (await read()).rentals.filter((x) => leases.includes(x.id));
+assert.equal(leaseRows.length, 3);
+assert.ok(leaseRows.every((x) => x.lease_type === "term" && x.price === 1500 &&
+  x.group_id === leases[0] && x.terms === "advance" && !x.rate_plan));
+
+// Customer links: staff create them through parking; customers open them with
+// only the random code, which the database keeps as a hash.
+const shareLink = (p) => call("shareLink", { rental: leases[1], kind: "Invoice", ...p });
+const shared = async (token) =>
+  (await db.query("select shared_document($1) as value", [token])).rows[0].value;
+await assert.rejects(shareLink({ kind: "Receipt", wholeGroup: "true" }), /group invoice or confirmation/);
+await assert.rejects(shareLink({ kind: "Statement" }), /invoice, receipt or confirmation/);
+await assert.rejects(shareLink({ kind: "Receipt" }), /Record a payment/);
+await assert.rejects(shareLink({ kind: "Confirmation", period: 1 }), /billing period/);
+const groupLink = await shareLink({ wholeGroup: "true" });
+assert.match(groupLink.token, /^[A-Za-z0-9_-]{43}$/);
+assert.deepEqual(
+  (await db.query(
+    "select rental,whole_group,kind,opens,token_hash=sha256(convert_to($1,'UTF8')) as hashed,expires-created as lasts from document_links where id=$2",
+    [groupLink.token, groupLink.id],
+  )).rows[0],
+  { rental: leases[0], whole_group: true, kind: "Invoice", opens: 0, hashed: true, lasts: "30 days" },
+);
+await db.exec("set role anon");
+const opened = await shared(groupLink.token);
+await assert.rejects(db.query("select * from document_links"), /permission denied/);
+await assert.rejects(read(), /permission denied/);
+await assert.rejects(call("documentLinks", { rental: leases[1] }), /permission denied/);
+await db.exec("reset role");
+assert.equal(opened.kind, "Invoice");
+assert.equal(opened.wholeGroup, true);
+assert.deepEqual(opened.rentals.map((x) => x.space), [120, 121, 122]);
+assert.deepEqual(opened.customers.map((c) => c.id), [fleet]);
+assert.ok(opened.rentals.every((x) => !("notes" in x) && !("revision" in x) && !("driver" in x)));
+assert.equal((await db.query("select opens from document_links where id=$1", [groupLink.id])).rows[0].opens, 1);
+await assert.rejects(shared("short"), /not valid/);
+await assert.rejects(shared("A".repeat(43)), /expired or was turned off/);
+const listed = await call("documentLinks", { rental: leases[2] });
+assert.equal(listed.length, 1);
+assert.equal(listed[0].id, groupLink.id);
+assert.equal(listed[0].opens, 1);
+await call("payment", { rental: leases[0], method: "Zelle", amount: 500 });
+const receiptLink = await call("shareLink", { rental: leases[0], kind: "Receipt" });
+const receiptDoc = await shared(receiptLink.token);
+assert.deepEqual(receiptDoc.rentals.map((x) => x.id), [leases[0]]);
+assert.deepEqual(Object.keys(receiptDoc.payments[0]).sort(),
+  ["amount", "billing_month", "created", "id", "is_advance", "kind", "method", "rental"]);
+assert.equal((await call("documentLinks", { rental: leases[1] })).length, 1);
+await assert.rejects(call("revokeLink", { rental: leases[1], link: receiptLink.id }), /already off/);
+await call("revokeLink", { rental: leases[2], link: groupLink.id });
+await assert.rejects(shared(groupLink.token), /expired or was turned off/);
+await assert.rejects(call("revokeLink", { rental: leases[2], link: groupLink.id }), /already off/);
+await db.query("update document_links set created=now()-interval '31 days',expires=now()-interval '1 day' where id=$1", [receiptLink.id]);
+await assert.rejects(shared(receiptLink.token), /expired/);
+assert.deepEqual(
+  (await db.query("select action from events where action in ('shareLink','revokeLink') order by id")).rows.map((x) => x.action),
+  ["shareLink", "shareLink", "revokeLink"],
+);
+// A cancelled stay drops out of its group link; with none left the link stops.
+const { rentals: pair } = await call("groupReserve", {
+  ...group, arrivalDate: "2039-08-01", departureDate: "2039-08-03",
+  units: JSON.stringify([{ space: 124 }, { space: 125 }]),
+});
+const pairLink = await call("shareLink", { rental: pair[1], kind: "Confirmation", wholeGroup: "true" });
+await call("cancel", { rental: pair[0], reason: "Plans changed" });
+assert.deepEqual((await shared(pairLink.token)).rentals.map((x) => x.space), [125]);
+await assert.rejects(call("shareLink", { rental: pair[0], kind: "Confirmation" }), /current parking stay/);
+await call("cancel", { rental: pair[1], reason: "Plans changed" });
+await assert.rejects(shared(pairLink.token), /no longer available/);
+
 const arrival = { rental: ids[0], driver };
 await assert.rejects(call("checkin", arrival), /authorized/);
 await assert.rejects(

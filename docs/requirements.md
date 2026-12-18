@@ -142,4 +142,10 @@
 
 - R-085. Only an admin can permanently delete another employee and login after confirming the account and giving a reason. Protect linked transactions and work records, reject stale requests, and record the deletion in access history.
 
+- R-086. Let staff lease two or more spaces to one company in one step, with one agreed full amount per space and the payment timing. Save every space or none, and keep each space a normal lease afterward.
+
+- R-087. Offer one invoice and one confirmation for all current spaces booked together, listing each space and totalling charges, discounts, payments and balance. Keep receipts and payment entry per space and leave single-stay documents unchanged.
+
+- R-088. Let staff send any customer a link to an invoice, receipt or confirmation that opens without an account, shows the current version and supports download and print. Links expire after 30 days, can be turned off, show when they were opened and expose only the document’s own fields.
+
 [Setup](../README.md)

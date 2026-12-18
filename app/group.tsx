@@ -19,12 +19,14 @@ export function GroupBooking({
   d,
   company,
   show,
+  documents,
   back,
   reload,
 }: {
   d: Data;
   company: Person;
   show: (r: Rental) => void;
+  documents: (r: Rental) => void;
   back: () => void;
   reload: () => Promise<void>;
 }) {
@@ -33,13 +35,19 @@ export function GroupBooking({
     [departure, setDeparture] = useState(today);
   const [units, setUnits] = useState<Record<number, number>>({});
   const [plan, setPlan] = useState("standard"),
-    [monthly, setMonthly] = useState("");
+    [monthly, setMonthly] = useState(""),
+    [leaseTotal, setLeaseTotal] = useState("");
   const [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [saved, setSaved] = useState<number[]>([]);
   const days = calendarDays(arrival, departure);
+  const lease = plan === "lease";
   const price =
-    plan === "monthly" ? Number(monthly) : days * (plan === "credit" ? 31 : 30);
+    plan === "monthly"
+      ? Number(monthly)
+      : lease
+        ? Number(leaseTotal)
+        : days * (plan === "credit" ? 31 : 30);
   const { fits } = ledger(d);
   const start = days
     ? Math.max(Date.now(), Date.parse(stamp(arrival + "T00:00")))
@@ -70,7 +78,19 @@ export function GroupBooking({
       {error && <p role="alert">{error}</p>}
       {saved.length ? (
         <>
-          <h3 role="status">{saved.length} reservations saved</h3>
+          <h3 role="status">
+            {saved.length} {lease ? "leases" : "reservations"} saved
+          </h3>
+          {(() => {
+            const first = d.rentals.find((r) => r.id === saved[0]);
+            return (
+              first && (
+                <button className="primary" onClick={() => documents(first)}>
+                  Group invoice and link
+                </button>
+              )
+            );
+          })()}
           {saved.map((id) => {
             const stay = d.rentals.find((r) => r.id === id);
             return (
@@ -130,7 +150,7 @@ export function GroupBooking({
             <ReservationNames person={company} />
             <div className="historyFilters">
               <label>
-                Arrival
+                {lease ? "Lease starts" : "Arrival"}
                 <input
                   type="date"
                   min={today}
@@ -144,7 +164,7 @@ export function GroupBooking({
                 />
               </label>
               <label>
-                Departure
+                {lease ? "Lease ends" : "Departure"}
                 <input
                   type="date"
                   required
@@ -215,8 +235,29 @@ export function GroupBooking({
                 <option value="standard">Cash or Zelle · $30/day</option>
                 <option value="credit">Credit card · $31/day</option>
                 <option value="monthly">Monthly agreement</option>
+                <option value="lease">Fixed-term lease</option>
               </select>
             </label>
+            {lease && (
+              <>
+                <label>
+                  Full lease amount per space
+                  <input
+                    required
+                    type="number"
+                    min="0.01"
+                    step="0.01"
+                    inputMode="decimal"
+                    value={leaseTotal}
+                    onChange={(e) => setLeaseTotal(e.target.value)}
+                  />
+                </label>
+                <small>
+                  One agreed total for each space. Every space stays leased
+                  through the departure date, including days a truck is away.
+                </small>
+              </>
+            )}
             {plan === "monthly" && (
               <label>
                 Agreed total per space
@@ -239,7 +280,9 @@ export function GroupBooking({
                 Payment due
                 <select name="terms">
                   <option value="advance">In advance</option>
-                  <option value="departure">On departure</option>
+                  <option value="departure">
+                    {lease ? "At the end of the term" : "On departure"}
+                  </option>
                 </select>
               </label>
             )}
@@ -261,7 +304,7 @@ export function GroupBooking({
               className="primary"
               disabled={conflict || spaces.length < 2 || !days || !price}
             >
-              Reserve {spaces.length} spaces
+              {lease ? "Lease" : "Reserve"} {spaces.length} spaces
             </button>
           </fieldset>
         </form>

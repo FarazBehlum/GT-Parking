@@ -66,18 +66,20 @@ export async function call(op: string, p: Input = {}) {
       ).json()
     : op === "customerHistory"
       ? await client!.rpc("customer_history", { customer_id: p.customer })
-      : await client!.rpc(
-          op === "teamActivity"
-            ? "team_activity"
-            : op === "performance"
-              ? "lot_performance"
-              : op.startsWith("report")
-                ? "lot_reports"
-                : op.startsWith("inspection")
-                  ? "inspect_lot"
-                  : "parking",
-          { op, p },
-        );
+      : op === "sharedDocument"
+        ? await client!.rpc("shared_document", { token: p.token })
+        : await client!.rpc(
+            op === "teamActivity"
+              ? "team_activity"
+              : op === "performance"
+                ? "lot_performance"
+                : op.startsWith("report")
+                  ? "lot_reports"
+                  : op.startsWith("inspection")
+                    ? "inspect_lot"
+                    : "parking",
+            { op, p },
+          );
   if (localTrial && sent && (sent !== sessionKey || error)) {
     if (sent !== sessionKey) throw Error("Session ended.");
     if (

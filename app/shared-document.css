@@ -1,0 +1,137 @@
+/* Customer document page: phone first, same brand as the sign-in screen. */
+.shared {
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 0 0 32px;
+}
+.sharedBrand {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 18px 20px;
+  background: linear-gradient(135deg, #152b35, #1d3d4a);
+  color: white;
+  border-bottom: 3px solid #ffc34a;
+}
+.sharedBrand strong {
+  display: block;
+  font-size: 19px;
+  letter-spacing: -0.02em;
+}
+.sharedBrand small {
+  display: block;
+  color: #b9cbd3;
+  font-size: 13px;
+}
+.sharedCard {
+  margin: 16px;
+  padding: 20px;
+  background: white;
+  border: 1px solid #d5dfe5;
+  border-radius: 10px;
+  box-shadow: 0 1px 2px #10253a0d;
+}
+.sharedCard h1 {
+  margin: 2px 0 6px;
+  font-size: 26px;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+.sharedNumber {
+  margin: 0;
+  color: #11695e;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.sharedStatus {
+  margin: 0 0 16px;
+  font-size: 17px;
+  font-weight: 600;
+}
+.sharedActions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+}
+.sharedActions button {
+  margin: 0;
+  min-height: 48px;
+  font-size: 16px;
+  white-space: nowrap;
+}
+.sharedNote,
+.sharedLoading {
+  margin: 14px 0 0;
+  color: #42576b;
+  font-size: 14px;
+}
+.sharedCard [role="alert"] {
+  margin: 12px 0 0;
+  color: #9b2c1f;
+}
+.sharedPages {
+  margin: 0 16px;
+}
+.sharedPages img {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: 0 0 14px;
+  border-radius: 4px;
+  box-shadow: 0 3px 14px #12345018;
+}
+.sharedContact {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin: 8px 16px 0;
+  color: #42576b;
+  font-size: 15px;
+}
+.sharedContact span {
+  flex-basis: 100%;
+}
+.sharedContact a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  color: #11695e;
+  font-weight: 600;
+  text-decoration: none;
+}
+.sharedContact a:hover {
+  text-decoration: underline;
+}
+.sharedContact a:focus-visible {
+  outline: 3px solid #fa9839;
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+@media (min-width: 700px) {
+  .sharedBrand {
+    padding: 22px 28px;
+  }
+  .sharedCard {
+    margin: 24px 24px 16px;
+    padding: 24px 28px;
+  }
+  .sharedPages,
+  .sharedContact {
+    margin-left: 24px;
+    margin-right: 24px;
+  }
+}
+@media print {
+  .shared > :not(.sharedPages) {
+    display: none;
+  }
+  .sharedPages {
+    margin: 0;
+  }
+  .sharedPages img {
+    box-shadow: none;
+    break-after: page;
+  }
+}

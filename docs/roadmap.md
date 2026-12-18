@@ -6,7 +6,7 @@
 
 The [calendar](../README.md#calendar), [reservation editor](../README.md#changing-a-reservation) and [change log](../README.md#change-log) are available for review. Staff can change rates with a reason and correct shared profiles separately.
 
-[Company accounts](../README.md#company-accounts) support authorized drivers, group reservations, billing addresses and history across vehicles.
+[Company accounts](../README.md#company-accounts) support authorized drivers, group reservations and group leases, one invoice for a group, billing addresses and history across vehicles. Any customer can receive a [document link](../README.md#invoices-and-receipts) instead of a PDF.
 
 [Front desk](../README.md#front-desk) includes manual no-shows, a waiting list, duplicate warnings, shift handover and recent activity.
 
@@ -32,10 +32,10 @@ Proposed order after the December 18 review:
 2. Move to a separate production server (see the open questions below).
 3. A Needs attention panel on Front desk for overdue trucks, unpaid balances, renewals due and expiring leases, plus consistent tables and status badges.
 4. Square card payments that post to the folio, then automatic customer emails, then monthly autopay.
-5. Company billing with credit limits and statements, an accounting export and carrier details such as USDOT and MC numbers and insurance expiry.
+5. Company billing with credit limits and statements, one payment across a group’s spaces, an accounting export and carrier details such as USDOT and MC numbers and insurance expiry. Group leases and one invoice per group were added on December 18 ([D-068](decisions.md#d-068--group-leases-and-group-documents)).
 6. An installable phone app, then plate capture, gate access and driver self-service.
 
-Also added on December 18 at the operator’s request: marking the rest of an inspection empty ([D-063](decisions.md#d-063--marking-open-spaces-empty)) and a PDF performance report ([D-064](decisions.md#d-064--performance-report-pdf)).
+Also added on December 18 at the operator’s request: marking the rest of an inspection empty ([D-063](decisions.md#d-063--marking-open-spaces-empty)) and a PDF performance report ([D-064](decisions.md#d-064--performance-report-pdf)), group leases with one group invoice ([D-068](decisions.md#d-068--group-leases-and-group-documents)) and customer document links ([D-069](decisions.md#d-069--customer-document-links)).
 
 ## Other ideas for review
 
@@ -49,6 +49,8 @@ Also added on December 18 at the operator’s request: marking the rest of an in
 - Which email service and sender address should send one-click customer emails ([D-061](decisions.md#d-061--one-click-email-in-the-demo))? The business domain needs its sender records before live use.
 
 - How long should inspection photos, incident records and repair attachments be retained?
+
+- Is 30 days the right life for customer document links ([D-069](decisions.md#d-069--customer-document-links)), and should a paid receipt link last longer?
 
 - How should staff settle a lease that ends early if a credit or refund is agreed?
 
