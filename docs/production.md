@@ -81,3 +81,16 @@ docker build --build-arg NEXT_PUBLIC_SUPABASE_URL --build-arg NEXT_PUBLIC_SUPABA
 On a Docker host, use a separate container with memory and CPU limits. Publish container port 3000 only to the chosen loopback address and port. Validate the sign-in page, security headers, staging origin and absence of the demo API before adding a dedicated HTTPS host in the existing proxy. Validate configuration before any graceful reload. Confirm the other website responds normally before and after deployment.
 
 Deploy subsequent tested versions alongside the running version on another free loopback port. Check health before switching only the staging upstream. Keep the previous image and upstream for rollback. Do not import records or run migrations as part of app startup. Test recovery links separately before using them remotely.
+
+### Current staging host
+
+Activated on 2026-12-17 under [D-056](decisions.md#d-056--staging-on-the-shared-host). The address, server login and copies of the server scripts are in the operator's private notes in `.local-hosting/README.md`, which Git ignores. Never commit them.
+
+- **Runtime.** A Git checkout of `main` on the shared Hetzner server runs `next start` under pm2 on a private loopback port, with a memory cap. Its ignored production environment file holds only the staging Supabase origin and publishable key, with demo and local trial modes off. The demo API is removed before each build.
+- **Proxy and TLS.** A dedicated nginx site serves a staging subdomain of the business domain and proxies to that port. Certbot added the Let's Encrypt certificate and the HTTP to HTTPS redirect. The certificate renews on its own. The other website's nginx site, process and certificate are unchanged.
+- **DNS.** One A record for the staging subdomain sits at the domain's authoritative DNS provider. The main site's records are unchanged.
+- **Updates.** Push a tested commit to `main`, then run the server's deploy script over SSH. It pulls, installs, tests, builds, restarts the staging process and checks the sign-in page, the missing demo API, the security headers and the other website.
+- **Rollback.** Check out the previous commit on the server, rebuild and restart the staging process. Steps are in the private notes.
+- **Verified on activation.** HTTP redirects to HTTPS. The sign-in page loads with the expected security headers. The demo API returns 404. The other website returned HTTP 200 before and after.
+
+Differences from the plan above, kept open in the [roadmap](roadmap.md#open-questions-before-live-use): the app runs from a checkout built on the shared server instead of the Docker image, and it runs under the same system user as the other website. Production needs a separate server.

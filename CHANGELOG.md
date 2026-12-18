@@ -2,6 +2,8 @@
 
 ## 2026-12-17
 
+- Activated [private staging](docs/production.md#current-staging-host) on the shared server with nginx, an automatically renewed certificate and a deploy script. The other site was unchanged. See [D-056](docs/decisions.md#d-056--staging-on-the-shared-host).
+
 - Documented a [staff walkthrough](docs/staff-review.md) with fictional records on desktop and phone layouts.
 
 - Added a [continuous fictional shift](README.md#fictional-shift-rehearsal) to automated checks and verified the ledger through a post-close refund and recount.

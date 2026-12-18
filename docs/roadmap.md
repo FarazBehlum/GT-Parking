@@ -43,3 +43,4 @@ The [staff usability review](staff-review.md) prioritizes clear payment and chec
 - Which spaces are between the workshop and office?
 - Will the team enable [leaked-password protection](https://supabase.com/docs/guides/auth/password-security) on a qualifying paid plan before production?
 - Repeat the [local concurrency and recovery rehearsal](../README.md#local-recovery-rehearsal) in an isolated hosted environment. Resolve payment and space exceptions and verify [opening balances](import.md#opening-balances) before importing.
+- Before live use, move to a separate production server with its own system user, Docker or an equivalent runtime limit, and the production Supabase project. Staging currently [shares a server and system user](production.md#current-staging-host) with another website.

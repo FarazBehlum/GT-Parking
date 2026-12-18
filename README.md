@@ -306,7 +306,7 @@ The demo bypasses sign-in only in development and uses an in-memory PGlite datab
 
 ## Hosted staging
 
-See [isolated staging deployment](docs/production.md#isolated-staging-deployment) for builds and rollback.
+See [isolated staging deployment](docs/production.md#isolated-staging-deployment) for builds and rollback, and [current staging host](docs/production.md#current-staging-host) for how staging runs now and how to deploy updates.
 
 Use a fresh sign-in for each browser session. Only hosted administrators require an authenticator app. Managers and staff sign in with email and password. Existing authenticator enrollments remain intact. At first admin sign-in, choose **Set up authenticator**, scan the private code and enter the current six digits. Keep the setup screen private. Sign out before leaving a shared device. An idle session ends after 15 minutes and every session ends within 12 hours. See [release checks](docs/production.md#access-and-recovery-checks) before enabling access.
 

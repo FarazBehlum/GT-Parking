@@ -9,3 +9,5 @@ Publish relevant documentation changes to GitHub and verify the saved content an
 Use UI UX Pro Max for interface work. Review the phone layout, keyboard access, status indicators and large-touch list after map changes. Keep real exports and migration previews private.
 
 Use the official Supabase and Supabase Postgres Best Practices skills for database and employee authentication work. When a task needs unfamiliar expertise, use find-skills to evaluate relevant, reputable options before proceeding.
+
+Hosting: private staging runs on a shared server. Read [current staging host](docs/production.md#current-staging-host) before deploy or server work. The address, login, scripts and rollback steps are in `.local-hosting/README.md`, which Git ignores. Do not commit those details, and do not change the other website on that server.
