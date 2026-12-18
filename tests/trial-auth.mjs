@@ -93,12 +93,13 @@ try {
   assert(events.every((e) => e.employee === before.me));
   assert(!JSON.stringify(events).includes(reset.code));
   now += 890000;
+  await a("localCheck");
   await a("read");
   now += 10000;
   await assert.rejects(a("read"), /locked/);
   await a("localLogin", { ...admin, password });
   await a("localLogout");
-  await assert.rejects(a("read"), /locked/);
+  await assert.rejects(a("localCheck"), /locked/);
   console.log(
     "Trial authentication, attribution, access changes, revocation and idle lock passed",
   );

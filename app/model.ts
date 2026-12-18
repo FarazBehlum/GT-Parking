@@ -5,9 +5,23 @@ export const demo =
   process.env.NEXT_PUBLIC_DEMO === "true";
 export const localTrial =
   demo && process.env.NEXT_PUBLIC_LOCAL_TRIAL === "true";
+const trialStorageKey = "gt-parking-trial-session";
 let sessionKey = "";
+export function savedTrialKey() {
+  try {
+    return sessionStorage.getItem(trialStorageKey) || "";
+  } catch {
+    return "";
+  }
+}
 export function trialKey(key: string) {
   sessionKey = key;
+  try {
+    if (key) sessionStorage.setItem(trialStorageKey, key);
+    else sessionStorage.removeItem(trialStorageKey);
+  } catch {
+    // The current page can still use the in-memory session.
+  }
 }
 export function lockTrial() {
   const pending = call("localLogout").catch(() => {});
@@ -15,12 +29,25 @@ export function lockTrial() {
   window.dispatchEvent(new Event("trialLocked"));
   return pending;
 }
+function browserSessionStorage() {
+  try {
+    return window.sessionStorage;
+  } catch {
+    return undefined;
+  }
+}
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL,
   key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+const hostedStorage =
+  typeof window === "undefined" ? undefined : browserSessionStorage();
 export const client =
   !demo && url && key
     ? createClient(url, key, {
-        auth: { persistSession: false, detectSessionInUrl: false },
+        auth: {
+          persistSession: !!hostedStorage,
+          detectSessionInUrl: false,
+          storage: hostedStorage,
+        },
       })
     : null;
 export type Input = Record<string, string | number>;

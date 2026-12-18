@@ -230,7 +230,7 @@ Order [staff and manager navigation](../README.md#shift-navigation) by expected 
 
 ## D-050 · Hosted access and offline recovery
 
-Keep hosted browser credentials in memory. Require an active Supabase session, current employee access and administrator verification in the database. Use separate [desktop trial access](../README.md#private-trial-employee-access). Keep the offline recovery pair on a disconnected drive with its key stored separately. A synced folder alone cannot establish independent recovery. See [release checks](production.md#access-and-recovery-checks).
+The original hosted browser used in-memory credentials. [D-058](#d-058--session-restore-on-refresh) replaces that storage choice. Require an active Supabase session, current employee access and administrator verification in the database. Use separate [desktop trial access](../README.md#private-trial-employee-access). Keep the offline recovery pair on a disconnected drive with its key stored separately. A synced folder alone cannot establish independent recovery. See [release checks](production.md#access-and-recovery-checks).
 
 ## D-051 · Manager verification
 
@@ -261,3 +261,7 @@ Private staging is live on the existing Hetzner server at a subdomain of the Net
 ## D-057 - Missed checkout
 
 Allow administrators to record an earlier actual departure on an eligible active stay. Use the existing [daily charge rules](../README.md#daily-checkout) with the verified departure as the cutoff. Keep the staff and manager checkout flow unchanged. Do not infer a departure from a planned date or an inspection.
+
+## D-058 · Session restore on refresh
+
+Store the hosted and desktop trial session credentials in browser tab storage so a reload can restore a valid session. Validate active employee access and session expiry on the server before opening the workspace. Restoring a session does not count as activity. Follow the existing administrator verification and session limits in [hosted staging](../README.md#hosted-staging).

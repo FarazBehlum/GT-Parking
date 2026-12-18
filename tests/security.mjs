@@ -126,7 +126,9 @@ await assert.rejects(finish(), /active/);
 console.log(
   "Admin backdate, 24-hour boundary, stale preview, payment and audit passed",
 );
+assert.ok((await query("employee_session('check')")).expires);
 await query("employee_session('lock')");
+await assert.rejects(query("employee_session('check')"), /expired/);
 await assert.rejects(query("employee_session('start')"), /expired/);
 await actor(2, "aal1");
 await db.exec(
@@ -180,6 +182,7 @@ await db.exec(
 );
 for (const q of [
   "customer_history(1)",
+  "employee_session('check')",
   "employee_session('touch')",
   "employee_session('start')",
   "parking('read')",

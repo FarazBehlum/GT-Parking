@@ -16,9 +16,31 @@ export function HostedGate({ children }: { children: React.ReactNode }) {
   const [factors, setFactors] = useState<{ id: string; name: string }[]>([]);
   const [qr, setQr] = useState("");
   const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState(true);
   const deadline = useRef(0);
   const generation = useRef(0);
+  useEffect(() => {
+    let cancelled = false;
+    async function restore() {
+      try {
+        const { data } = await auth.getSession();
+        if (cancelled || !data.session) return;
+        // A reload can reopen only a completed, still-active employee session.
+        const result = await session("check");
+        if (cancelled) return;
+        deadline.current = Date.parse(result.expires);
+        setStep("open");
+      } catch {
+        if (!cancelled) setError("Session ended. Sign in again.");
+      } finally {
+        if (!cancelled) setBusy(false);
+      }
+    }
+    void restore();
+    return () => {
+      cancelled = true;
+    };
+  }, [auth]);
   useEffect(() => {
     if (step === "login") return;
     let last = Date.now(),
@@ -54,7 +76,10 @@ export function HostedGate({ children }: { children: React.ReactNode }) {
     const timer = setInterval(check, 5000);
     const events = ["pointerdown", "keydown", "wheel", "touchstart"];
     events.forEach((n) => window.addEventListener(n, activity));
-    window.addEventListener("focus", check);
+    function validateOnFocus() {
+      if (check() && step === "open") void session("check").catch(close);
+    }
+    window.addEventListener("focus", validateOnFocus);
     window.addEventListener("hostedLogout", close);
     const { data } = auth.onAuthStateChange((event) => {
       if (event === "SIGNED_OUT") close();
@@ -63,7 +88,7 @@ export function HostedGate({ children }: { children: React.ReactNode }) {
       data.subscription.unsubscribe();
       clearInterval(timer);
       events.forEach((n) => window.removeEventListener(n, activity));
-      window.removeEventListener("focus", check);
+      window.removeEventListener("focus", validateOnFocus);
       window.removeEventListener("hostedLogout", close);
     };
   }, [auth, step]);

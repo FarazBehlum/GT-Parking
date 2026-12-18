@@ -144,6 +144,7 @@ module.exports = function configure(first, now = Date.now) {
       [session.id],
     );
     if (!actor || actor.role === "disabled") locked();
+    if (op === "localCheck") return {};
     if (op === "localTouch") {
       session.last = now();
       return {};

@@ -118,4 +118,6 @@
 
 - R-073. Restrict [backdated checkout](../README.md#backdated-checkout) to admins. Validate the actual departure against check-in and current time, require a reason and confirmed current preview, preserve receipts, and audit both times.
 
+- R-074. Restore an active employee session when the same tab reloads. Check the session and employee access before opening the workspace. Reloading must not extend the idle limit.
+
 [Setup](../README.md)

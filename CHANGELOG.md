@@ -2,6 +2,8 @@
 
 ## 2026-12-17
 
+- Restored active employee sign-in after a tab refresh in hosted staging and the desktop trial. See [D-058](docs/decisions.md#d-058--session-restore-on-refresh).
+
 - Added [admin-only backdated checkout](README.md#backdated-checkout) with charge review and change history.
 
 - Activated [private staging](docs/production.md#current-staging-host) on the shared server with nginx, an automatically renewed certificate and a deploy script. The other site was unchanged. See [D-056](docs/decisions.md#d-056--staging-on-the-shared-host).

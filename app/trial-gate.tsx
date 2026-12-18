@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode, type FormEvent } from "react";
-import { call, lockTrial, trialKey } from "./model";
+import { call, lockTrial, savedTrialKey, trialKey } from "./model";
 import { LockKeyhole } from "lucide-react";
 import "./trial-gate.css";
 
@@ -20,10 +20,35 @@ export function TrialGate({ children }: { children: ReactNode }) {
       fail("Trial locked. Sign in again.");
     }
     window.addEventListener("trialLocked", locked);
-    call("localStatus")
-      .then(set)
-      .catch((e) => fail(e.message));
-    return () => window.removeEventListener("trialLocked", locked);
+    let cancelled = false;
+    async function restore() {
+      const key = savedTrialKey();
+      if (key) {
+        trialKey(key);
+        try {
+          await call("localCheck");
+          if (!cancelled) {
+            set({ setup: false });
+            open(true);
+          }
+          return;
+        } catch {
+          if (cancelled) return;
+          trialKey("");
+        }
+      }
+      try {
+        const result = await call("localStatus");
+        if (!cancelled) set(result);
+      } catch (e) {
+        if (!cancelled) fail((e as Error).message);
+      }
+    }
+    void restore();
+    return () => {
+      cancelled = true;
+      window.removeEventListener("trialLocked", locked);
+    };
   }, []);
   useEffect(() => {
     if (!active) return;
