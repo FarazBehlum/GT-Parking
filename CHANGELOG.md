@@ -2,6 +2,9 @@
 
 ## 2026-12-18
 
+- Fixed [report](README.md#performance-reports) percentages on refund days, kept date errors visible and added filtered PDFs for spaces and outstanding invoices. Browser checks now exercise exports and employee access on each push to main.
+- Added [admin deletion of unused employee accounts](README.md#employee-access-and-activity) with confirmation, history protection and an access log.
+
 - Fixed **Download PDF** on Reports in tabs left open during a deployment. The report generator now loads with the app, like customer documents. See [D-065](docs/decisions.md#d-065--customer-pdf-availability).
 
 - Fixed invoice, receipt and confirmation previews in tabs left open during a deployment. The app loads the PDF tools when it opens.

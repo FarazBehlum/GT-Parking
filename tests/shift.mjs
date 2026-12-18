@@ -265,6 +265,23 @@ async function reconcile(zelle) {
     Zelle: zelle * 100,
     Square: 9200,
   });
+  assert.equal(report.collections.Zelle, 61500);
+  // A refund of a prior period's payment leaves the collection shares intact.
+  const sample = input.payments[0];
+  const mixed = performanceReport(
+    {
+      ...input,
+      payments: [
+        { ...sample, amount: 100, method: "Cash" },
+        { ...sample, id: -1, amount: -20, method: "Square", kind: "refund" },
+      ],
+    },
+    today,
+    today,
+  );
+  assert.deepEqual(mixed.collections, { Cash: 10000, Square: 0, Zelle: 0 });
+  assert.equal(mixed.tenders.Square, -2000);
+  assert.equal(mixed.totals.receipts, 8000);
   assert.equal(report.totals.expenses, 600);
   assert.equal(report.totals.receipts, (35 + zelle + 92) * 100);
   // The 25-hour truck started before today. Its $62 receipt belongs to today.

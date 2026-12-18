@@ -103,17 +103,15 @@ try {
   await button("Review (1)").waitFor();
   await fits();
 
-  // Performance report PDF.
-  await button("Reports").click();
-  const download = button("Download PDF");
-  await download.waitFor();
-  await fits();
-  await page.setViewportSize({ width: 1366, height: 840 });
-  // A deployment retires script files this open tab has not loaded yet, so
-  // the report must not need any (D-065).
+  // Retire old scripts before the first visit to Reports (D-065).
   await page.route(/\/_next\/static\/.+\.js(\?|$)/, (route) =>
     route.fulfill({ status: 404, body: "" }),
   );
+  await button("Reports").click();
+  const download = button("Download full PDF");
+  await download.waitFor();
+  await fits();
+  await page.setViewportSize({ width: 1366, height: 840 });
   const [file] = await Promise.all([
     page.waitForEvent("download"),
     download.click(),
@@ -137,9 +135,41 @@ try {
     download.click(),
   ]);
   assert.notEqual(previous.suggestedFilename(), name);
-  // An impossible range disables the download.
+  const filtered = button("Download filtered PDF");
+  await button("By space").click();
+  await page.getByRole("searchbox", { name: "Space number" }).fill("14");
+  const [spaceFile] = await Promise.all([
+    page.waitForEvent("download"),
+    filtered.click(),
+  ]);
+  assert.match(spaceFile.suggestedFilename(), /^GT-Spaces-14-/);
+  const spacePdf = await PDFDocument.load(
+    await readFile(await spaceFile.path()),
+  );
+  assert.equal(spacePdf.getPageCount(), 1);
+  assert.match(spacePdf.getTitle(), /Space performance/);
+
+  // An impossible range blocks date-dependent reports but never hides the fix.
   await page.getByLabel("From").fill("2099-01-01");
   assert.ok(await download.isDisabled());
+  assert.ok(await filtered.isDisabled());
+  await button("Outstanding").click();
+  await page.getByText(/Choose a start date/).waitFor();
+  assert.ok(await page.getByLabel("From").isVisible());
+  await page.getByLabel("Invoice age").selectOption({ label: "Overdue" });
+  const [outstandingFile] = await Promise.all([
+    page.waitForEvent("download"),
+    filtered.click(),
+  ]);
+  assert.match(outstandingFile.suggestedFilename(), /^GT-Outstanding-Overdue-/);
+  const ledger = await PDFDocument.load(
+    await readFile(await outstandingFile.path()),
+  );
+  assert.match(ledger.getTitle(), /Outstanding invoices/);
+  await button("This month").click();
+  assert.ok(await download.isEnabled());
+  await page.setViewportSize({ width: 390, height: 844 });
+  await fits();
   assert.deepEqual(errors, []);
   console.log("Mark the rest empty and performance report PDF passed");
 } finally {

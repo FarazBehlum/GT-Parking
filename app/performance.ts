@@ -74,6 +74,7 @@ export function performanceReport(data: Snapshot, from: string, to: string) {
   const payments = new Map(data.payments.map((p) => [p.id, p]));
   const paid = new Map<string, number>();
   const tenders: Record<string, number> = { Cash: 0, Zelle: 0, Square: 0 };
+  const collections = { ...tenders };
   const balances: {
     rental: number;
     invoice: string;
@@ -100,6 +101,8 @@ export function performanceReport(data: Snapshot, from: string, to: string) {
     bay.rentals.add(r.id);
     totals.receipts += amount;
     tenders[p.method] = (tenders[p.method] || 0) + amount;
+    if (amount > 0)
+      collections[p.method] = (collections[p.method] || 0) + amount;
     months.get(date.slice(0, 7))!.receipts += amount;
     const daily = byDay.get(date);
     if (daily) daily.receipts += amount;
@@ -188,5 +191,6 @@ export function performanceReport(data: Snapshot, from: string, to: string) {
     balances,
     unpriced,
     tenders,
+    collections,
   };
 }

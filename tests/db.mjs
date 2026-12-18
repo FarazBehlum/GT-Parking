@@ -24,6 +24,7 @@ for (const f of [
   "supabase/migrations/20261216160000_daily_overstay.sql",
   "supabase/migrations/20261216170000_lot_timeline.sql",
   "supabase/migrations/20261218075730_inspection_mark_empty.sql",
+  "supabase/migrations/20261218160954_delete_unused_employee.sql",
 ])
   await db.exec(readFileSync(f, "utf8"));
 const call = async (op, p = {}) =>
@@ -1123,6 +1124,14 @@ await assert.rejects(activityLog(), /Supervisor/);
 await db.exec(admin);
 await call("employee", { ...sam, version: 3, role: "staff" });
 assert.equal((await read()).employees.find((e) => e.id === sam.id).version, 4);
+await assert.rejects(
+  call("deleteEmployee", { ...sam, version: 4, confirm: sam.id }),
+  /Disable access/,
+);
+await call("deleteEmployee", { ...newStaff, version: 1, confirm: newStaff.id, reason: "Duplicate" });
+const deletedLog = await activityLog({ category: "Access", employee: newStaff.id });
+assert.match(deletedLog.rows[0].summary, /Training employee.*deleted/);
+assert.equal(deletedLog.rows[0].reason, "Duplicate");
 await db.exec("update employees set role='disabled' where id=auth.uid()");
 await assert.rejects(snapshot(), /Employee access/);
 await assert.rejects(report("Read"), /Employee access/);

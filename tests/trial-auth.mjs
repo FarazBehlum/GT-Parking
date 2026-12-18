@@ -92,6 +92,18 @@ try {
   assert.equal(events.length, 4);
   assert(events.every((e) => e.employee === before.me));
   assert(!JSON.stringify(events).includes(reset.code));
+  const duplicate = { ...employee, email: "duplicate@example.test" };
+  const invite = await a("localInvite", duplicate);
+  await c("localActivate", { ...duplicate, password, code: invite.code });
+  const targetId = (await c("read")).me;
+  await a("deleteEmployee", {
+    id: targetId,
+    confirm: targetId,
+    reason: "Duplicate",
+    version: 1,
+  });
+  await assert.rejects(c("read"), /locked/);
+  await assert.rejects(c("localLogin", { ...duplicate, password }), /Check/);
   now += 45 * 60_000 - 1;
   await a("localCheck");
   await a("read");

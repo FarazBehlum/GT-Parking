@@ -58,6 +58,8 @@ Five minutes before an automatic sign-out or lock, a warning shows the time left
 
 In hosted staging, each person signs in with an individual Supabase Auth account. See [private trial employee access](#private-trial-employee-access) for the desktop version. Admins open **Team → Grant access** after inviting a user through Supabase Auth. Enter the user UUID once. For an existing employee, choose **Edit access**, set the role and enter a reason. Disabled accounts retain their history. An admin cannot change their own access.
 
+For a duplicate or unused account, open **Team → Edit access → Delete employee**. Check the name and account identifier, enter a reason, select the confirmation checkbox and choose **Delete permanently**. This removes the employee and their login. Transactions and other linked work such as inspection checks prevent deletion. In that case set the role to **Disabled**. Admins can review deletions in **Team → Activity → Access**.
+
 | Task | Staff | Manager | Admin |
 | --- | --- | --- | --- |
 | Manage stays, agreed rates with reasons, customers and drivers | Yes | Yes | Yes |
@@ -80,7 +82,8 @@ Open **Reports** or choose **View reports** on the Dashboard. The default is thi
 - **By space** lists all 130 spaces. Sort by charges, receipts or occupancy. Select a space to see hours and related confirmations. Charges count once at the start of each priced period, including separate monthly renewals and a single amount for each fixed lease. Receipts include advances by transaction date. Adjustments reduce the original receipt’s space on the adjustment date.
 - **Outstanding** always uses current balances across all dates. Filter by invoice age and open a stay to review or record payment. The difference between charges and receipts in a date range cannot tell you what customers owe.
 - **Export CSV** downloads the selected table locally. Keep exports private. For the calculation rules, see [reporting decisions](docs/decisions.md#d-030--reporting-basis).
-- **Download PDF** creates a printable report for the selected dates: headline figures, charges and receipts by day or month, receipts by payment method, what customers owe, occupancy, a grid of all spaces shaded by use, the top spaces, monthly figures, overdue invoices and how the figures are calculated. Ranges under 31 days are shown by day. It is built in your browser from the same figures as the page; keep it private like CSV exports. See [D-064](docs/decisions.md#d-064--performance-report-pdf).
+- **Download full PDF** covers the entire lot for the selected dates, including payment methods, occupancy and monthly figures. Open balances cover all dates. Payment percentages use positive payments only. Each method lists refunds and corrections separately from incoming payments and shows the net amount.
+- **Download filtered PDF** on **By space** follows the space search and sort order. On **Outstanding**, it includes every invoice matching the age filter and the total due, even if the date range needs correction. Keep reports private. See [D-064](docs/decisions.md#d-064--performance-report-pdf).
 
 ## Maintenance and incidents
 

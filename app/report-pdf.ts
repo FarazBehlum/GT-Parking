@@ -9,8 +9,8 @@ import {
   type PDFPage,
 } from "pdf-lib";
 import { logo } from "./brand";
-import { calendarDate, confirmationNumber, time } from "./model";
-import { performanceReport, type Snapshot } from "./performance";
+import { calendarDate, confirmationNumber, day, time } from "./model";
+import type { performanceReport } from "./performance";
 
 type Report = ReturnType<typeof performanceReport>;
 type Period = Report["months"][number];
@@ -109,21 +109,9 @@ const compact = (cents: number) => {
 
 export type ReportPdf = { file: File; pages: number };
 
-export function createReportPdf(input: {
-  data: Snapshot;
-  from: string;
-  to: string;
-  preparedBy?: string;
-}): Promise<ReportPdf> {
-  const { data, from, to } = input;
-  return renderReportPdf(performanceReport(data, from, to), {
-    from,
-    to,
-    asOf: data.asOf,
-    count: data.spaces.length,
-    preparedBy: input.preparedBy,
-  });
-}
+export type PdfSelection =
+  | { kind: "spaces"; rows: Report["spaces"]; sort: string }
+  | { kind: "outstanding"; rows: Report["balances"]; age: string };
 
 // Drawing only: takes figures already calculated by performanceReport.
 export async function renderReportPdf(
@@ -134,18 +122,29 @@ export async function renderReportPdf(
     asOf: string;
     count: number;
     preparedBy?: string;
+    selection?: PdfSelection;
   },
 ): Promise<ReportPdf> {
-  const { from, to, count } = input;
+  const { from, to, count, selection } = input;
   const { totals, months, days, balances, tenders } = report;
   const duration = totals.end - totals.start;
   const capacity = duration * count;
-  const period = periodLabel(from, to);
+  const outstanding = selection?.kind === "outstanding";
+  const period = outstanding
+    ? "As of " + calendarDate(day(input.asOf))
+    : periodLabel(from, to);
+  const title = outstanding
+    ? "Outstanding invoices"
+    : selection
+      ? "Space performance"
+      : "Performance report";
 
   const pdf = await PDFDocument.create();
-  pdf.setTitle("GT Parking | Performance report " + period);
+  pdf.setTitle("GT Parking | " + title + " " + period);
   pdf.setAuthor("GT Parking");
-  pdf.setSubject("Charges, receipts, occupancy and open balances");
+  pdf.setSubject(
+    selection ? title : "Charges, receipts, occupancy and open balances",
+  );
   pdf.setCreator("GT Parking");
   pdf.setLanguage("en-US");
   const regular = await pdf.embedFont(StandardFonts.Helvetica),
@@ -305,7 +304,7 @@ export async function renderReportPdf(
     box(0, 0, W, 4, ink);
     box(452, 0, 160, 4, teal);
     text("GT Truck Parking", M, 30, { size: 9, strong: true });
-    text("Performance report · " + period, R, 30, {
+    text(title + " · " + period, R, 30, {
       size: 9,
       fill: muted,
       align: "right",
@@ -330,7 +329,7 @@ export async function renderReportPdf(
   box(0, 0, W, 6, ink);
   box(452, 0, 160, 6, teal);
   page.drawImage(mark, { x: M, y: H - 30 - 60, width: 120, height: 60 });
-  text("Performance report", R, 56, {
+  text(title, R, 56, {
     size: 24,
     strong: true,
     align: "right",
@@ -346,6 +345,44 @@ export async function renderReportPdf(
     { size: 8.5, fill: muted, align: "right", max: 360 },
   );
   hline(M, R, 110);
+  if (selection) {
+    y = 138;
+    if (selection.kind === "spaces") {
+      spaceTable(
+        "Selected spaces",
+        "Sorted by " +
+          selection.sort.toLowerCase() +
+          " · " +
+          selection.rows.length +
+          " of " +
+          count +
+          " spaces",
+        selection.rows,
+      );
+      return finish(
+        "GT-Spaces-" +
+          (selection.rows.length === 1 ? selection.rows[0].id + "-" : "") +
+          from +
+          "-to-" +
+          to +
+          ".pdf",
+      );
+    }
+    const rows = selection.rows;
+    const total = rows.reduce((sum, row) => sum + row.amount, 0);
+    invoiceTable(
+      "Invoice age · " + selection.age,
+      rows.length + " invoices · " + usd(total) + " open across all dates",
+      rows,
+    );
+    return finish(
+      "GT-Outstanding-" +
+        selection.age.replace(/[^a-z0-9]+/gi, "-") +
+        "-" +
+        day(input.asOf) +
+        ".pdf",
+    );
+  }
   const tiles: [string, string, string][] = [
     ["Agreed charges", usd(totals.charges), "Periods starting in range"],
     ["Net receipts", usd(totals.receipts), "After refunds and corrections"],
@@ -465,25 +502,32 @@ export async function renderReportPdf(
   const colW = (R - M - 28) / 2,
     rightX = M + colW + 28;
   const top = y;
-  text("Receipts by payment method", M, y, { size: 13, strong: true });
-  text("Net of refunds, by transaction date", M, y + 15, {
+  text("Payments by method", M, y, { size: 13, strong: true });
+  text("Share of payments before refunds and corrections", M, y + 15, {
     size: 8,
     fill: muted,
   });
-  const methods = Object.entries(tenders).sort((a, b) => b[1] - a[1]);
-  const net = methods.reduce((n, [, v]) => n + v, 0);
-  const peak = Math.max(1, ...methods.map(([, v]) => v));
+  const methods = Object.entries(report.collections).sort(
+    (a, b) => b[1] - a[1],
+  );
+  const gross = methods.reduce((n, [, value]) => n + value, 0);
   let ly = y + 40;
   for (const [name, value] of methods) {
     text(name, M, ly, { size: 9.5, strong: true });
-    text(share(Math.max(value, 0), Math.max(net, 0)), M + 74, ly, {
-      size: 8.5,
-      fill: muted,
-    });
+    text(share(value, gross), M + 74, ly, { size: 8.5, fill: muted });
     text(usd(value), M + colW, ly, { size: 9.5, align: "right" });
     rounded(M, ly + 6, colW, 7, track);
-    if (value > 0) bar(M, ly + 6, (colW * value) / peak, 7, receipts);
-    ly += 34;
+    if (value > 0) bar(M, ly + 6, (colW * value) / gross, 7, receipts);
+    text(
+      "Refunds and corrections " +
+        usd(tenders[name] - value) +
+        "   ·   Net " +
+        usd(tenders[name]),
+      M,
+      ly + 25,
+      { size: 8, fill: muted, max: colW },
+    );
+    ly += 47;
   }
 
   const sum = (rows: typeof balances) => rows.reduce((n, b) => n + b.amount, 0);
@@ -676,21 +720,36 @@ export async function renderReportPdf(
     .filter((s) => s.charges || s.receipts || s.occupied || s.leased)
     .sort((a, b) => b.receipts - a.receipts || b.charges - a.charges)
     .slice(0, 10);
-  table(
-    "Top spaces by receipts",
-    undefined,
-    ["Space", "Agreed charges", "Net receipts", "Occupied", "Leased", "Stays"],
-    [92, 98, 98, 82, 82, 80],
-    active.map((s) => [
-      { v: "#" + s.id, strong: true },
-      usd(s.charges),
-      usd(s.receipts),
-      share(s.occupied, duration),
-      share(s.leased, duration),
-      String(s.rentals.size),
-    ]),
-    "No space activity in this period.",
-  );
+  spaceTable("Top spaces by receipts", undefined, active);
+
+  function spaceTable(
+    label: string,
+    note: string | undefined,
+    rows: Report["spaces"],
+  ) {
+    table(
+      label,
+      note,
+      [
+        "Space",
+        "Agreed charges",
+        "Net receipts",
+        "Occupied",
+        "Leased",
+        "Stays",
+      ],
+      [92, 98, 98, 82, 82, 80],
+      rows.map((s) => [
+        { v: "#" + s.id, strong: true },
+        usd(s.charges),
+        usd(s.receipts),
+        share(s.occupied, duration),
+        share(s.leased, duration),
+        String(s.rentals.size),
+      ]),
+      "No space activity in this period.",
+    );
+  }
 
   table(
     "Monthly figures",
@@ -733,21 +792,29 @@ export async function renderReportPdf(
 
   const overdue = balances.filter((b) => (b.age ?? 0) > 0);
   const shown = overdue.slice(0, 15);
-  table(
+  invoiceTable(
     "Overdue invoices",
     "Oldest first. Open the stay in GT Parking to record a payment.",
-    ["Invoice", "Confirmation", "Space", "Due", "Days overdue", "Open"],
-    [110, 96, 60, 92, 82, 92],
-    shown.map((b) => [
-      { v: b.invoice, strong: true },
-      confirmationNumber(b.rental),
-      "#" + b.space,
-      calendarDate(b.due),
-      String(Math.round(b.age ?? 0)),
-      usd(b.amount),
-    ]),
-    "No overdue invoices.",
+    shown,
   );
+
+  function invoiceTable(label: string, note: string, rows: Report["balances"]) {
+    table(
+      label,
+      note,
+      ["Invoice", "Confirmation", "Space", "Due", "Days overdue", "Open"],
+      [110, 96, 60, 92, 82, 92],
+      rows.map((b) => [
+        { v: b.invoice, strong: true },
+        confirmationNumber(b.rental),
+        "#" + b.space,
+        b.due ? calendarDate(b.due) : "No deadline",
+        b.age === null ? "–" : String(Math.max(0, b.age)),
+        usd(b.amount),
+      ]),
+      outstanding ? "No invoices in this group." : "No overdue invoices.",
+    );
+  }
   if (overdue.length > shown.length) {
     const rest = overdue.slice(shown.length);
     text(
@@ -775,31 +842,36 @@ export async function renderReportPdf(
     y += 6;
   }
 
-  // ---- Footers, once the page count is known ----
-  const pages = pdf.getPages();
-  pages.forEach((p, i) => {
-    page = p;
-    hline(M, R, 762, rule, 0.6);
-    text(
-      "GT Truck Parking · Performance report · " +
-        period +
-        " · Internal use, keep private",
-      M,
-      776,
-      { size: 7.5, fill: muted, max: 420 },
-    );
-    text("Page " + (i + 1) + " of " + pages.length, R, 776, {
-      size: 7.5,
-      fill: muted,
-      align: "right",
-    });
-  });
+  return finish("GT-Performance-" + from + "-to-" + to + ".pdf");
 
-  const name = "GT-Performance-" + from + "-to-" + to + ".pdf";
-  return {
-    file: new File([new Uint8Array(await pdf.save())], name, {
-      type: "application/pdf",
-    }),
-    pages: pages.length,
-  };
+  async function finish(name: string): Promise<ReportPdf> {
+    // ---- Footers, once the page count is known ----
+    const pages = pdf.getPages();
+    pages.forEach((p, i) => {
+      page = p;
+      hline(M, R, 762, rule, 0.6);
+      text(
+        "GT Truck Parking · " +
+          title +
+          " · " +
+          period +
+          " · Internal use, keep private",
+        M,
+        776,
+        { size: 7.5, fill: muted, max: 420 },
+      );
+      text("Page " + (i + 1) + " of " + pages.length, R, 776, {
+        size: 7.5,
+        fill: muted,
+        align: "right",
+      });
+    });
+
+    return {
+      file: new File([new Uint8Array(await pdf.save())], name, {
+        type: "application/pdf",
+      }),
+      pages: pages.length,
+    };
+  }
 }

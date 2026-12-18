@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { UserPlus, ArrowLeft, History } from "lucide-react";
+import { UserPlus, ArrowLeft, History, Trash2 } from "lucide-react";
 import {
   call,
   localTrial,
@@ -61,6 +61,7 @@ export function Team({ d, admin, reload, show }: Props) {
   const [person, select] = useState("");
   const [query, search] = useState("");
   const [edit, change] = useState<Employee>();
+  const [deleting, setDeleting] = useState(false);
   const [role, assign] = useState("staff");
   const [message, say] = useState("");
   const [error, fail] = useState("");
@@ -73,6 +74,7 @@ export function Team({ d, admin, reload, show }: Props) {
   );
   function editor(e?: Employee) {
     issued(undefined);
+    setDeleting(false);
     change(e);
     assign(e?.role || "staff");
     say("");
@@ -107,7 +109,89 @@ export function Team({ d, admin, reload, show }: Props) {
       lock(false);
     }
   }
-  if (edit && admin)
+  async function removeEmployee(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!admin || busy || !deleting || !edit?.id || edit.id === d.me) return;
+    const form = new FormData(event.currentTarget);
+    lock(true);
+    fail("");
+    try {
+      const result = await call("deleteEmployee", {
+        id: edit.id,
+        version: edit.version,
+        reason: String(form.get("reason")).trim(),
+        confirm: String(form.get("confirm")),
+      });
+      if (result?.deleted !== edit.id)
+        throw Error("Refresh Team to check the account.");
+      await reload();
+      editor();
+      search("");
+      say(edit.name + " · Account ending " + edit.id.slice(-8) + " deleted");
+    } catch (e) {
+      fail((e as Error).message);
+    } finally {
+      lock(false);
+    }
+  }
+  if (edit && admin) {
+    const hasTransactions =
+      d.payments.some((p) => p.employee === edit.id) ||
+      d.expenses.some((e) => e.employee === edit.id) ||
+      d.closes?.some((c) => c.employee === edit.id);
+    const account =
+      d.localTeam?.[edit.id] || "Account ending " + edit.id.slice(-8);
+    if (deleting)
+      return (
+        <div className="team">
+          <section>
+            <h2>Delete {edit.name}?</h2>
+            <p>
+              {roles[edit.role]} · {account}
+            </p>
+            <p>
+              This permanently deletes the employee and their login. The access
+              log keeps a record of this change.
+            </p>
+            <form onSubmit={removeEmployee}>
+              <label>
+                Reason for deletion
+                <input autoFocus required maxLength={300} name="reason" />
+              </label>
+              <label>
+                <input
+                  type="checkbox"
+                  name="confirm"
+                  value={edit.id}
+                  required
+                />{" "}
+                Permanently delete {edit.name} · {account}
+              </label>
+              {error && <p role="alert">{error}</p>}
+              <div className="links">
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => editor(edit)}
+                >
+                  Cancel
+                </button>
+                <button
+                  className="deleteEmployee"
+                  disabled={busy || !!hasTransactions}
+                >
+                  {busy ? "Deleting…" : "Delete permanently"}
+                </button>
+              </div>
+              {hasTransactions && (
+                <p role="alert">
+                  Transactions are on file. Disable access instead.
+                </p>
+              )}
+            </form>
+          </section>
+        </div>
+      );
     return (
       <div className="team">
         <button disabled={busy} onClick={() => editor()}>
@@ -213,8 +297,37 @@ export function Team({ d, admin, reload, show }: Props) {
             </button>
           )}
         </section>
+        {edit.id && edit.id !== d.me && (
+          <section>
+            <h2>Delete employee</h2>
+            {hasTransactions ? (
+              <p>
+                This employee has transactions on file. Use the Disabled role to
+                remove access and keep their history.
+              </p>
+            ) : (
+              <>
+                <p>
+                  Only accounts with no transactions or linked work can be
+                  deleted.
+                </p>
+                <button
+                  className="deleteEmployee"
+                  disabled={busy}
+                  onClick={() => {
+                    fail("");
+                    setDeleting(true);
+                  }}
+                >
+                  <Trash2 size={16} /> Delete employee…
+                </button>
+              </>
+            )}
+          </section>
+        )}
       </div>
     );
+  }
   return (
     <div className="team">
       <div className="cashTabs">

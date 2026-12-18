@@ -295,3 +295,11 @@ Offer **Download PDF** on Reports. Build it in the browser from the same figures
 Load the invoice, receipt and confirmation generator with the app. This increases the initial download so employees can still open documents after a deployment retires older JavaScript files. Generate each PDF only when requested.
 
 The [performance report PDF](#d-064--performance-report-pdf) follows the same rule. Its generator first loaded on demand and failed in tabs left open during a deployment; it now loads with the app as well.
+
+## D-066 · Report scope and payment shares
+
+Extend [D-064](#d-064--performance-report-pdf) with full and filtered PDF downloads. Space results follow the period, search and sort. Outstanding invoices use their current age across all dates. Show the share of incoming payments before refunds and corrections so a refund for a previous period cannot inflate a method’s share. Keep signed adjustments and net receipts visible.
+
+## D-067 · Unused employee accounts
+
+Use [Team](../README.md#employee-access-and-activity) to remove duplicate logins. The existing employee write lock and version check protect the decision. Foreign keys prevent removal of employees linked to transactions, inspections or other work. Delete the employee and login together and record the administrator, prior account, and reason in the same transaction. Disable access for employees with history. See the [migration](../supabase/migrations/20261218160954_delete_unused_employee.sql).

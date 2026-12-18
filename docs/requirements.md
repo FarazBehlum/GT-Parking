@@ -138,4 +138,8 @@
 
 - R-083. Keep customer PDF previews and downloads, and the performance report PDF, available in an open tab after the server deploys a new version.
 
+- R-084. Calculate payment shares from incoming payments. Show adjustments and net receipts by method. Keep date errors visible and provide filtered space and outstanding invoice PDFs with the same rows as the screen.
+
+- R-085. Only an admin can permanently delete another employee and login after confirming the account and giving a reason. Protect linked transactions and work records, reject stale requests, and record the deletion in access history.
+
 [Setup](../README.md)

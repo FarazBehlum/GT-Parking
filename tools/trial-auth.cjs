@@ -150,7 +150,9 @@ module.exports = function configure(first, now = Date.now) {
       return {};
     }
     await db.query("select set_config('demo.actor',$1,false)", [session.id]);
-    if (["localInvite", "localReset", "employee"].includes(op)) {
+    if (
+      ["localInvite", "localReset", "employee", "deleteEmployee"].includes(op)
+    ) {
       if (actor.role !== "admin") fail("Administrator access required.");
       const invite = op === "localInvite",
         id = invite ? crypto.randomUUID() : p.id;
@@ -163,10 +165,10 @@ module.exports = function configure(first, now = Date.now) {
         ));
       if (!invite && (!target || session.id === target.id))
         fail("Choose another trial employee.");
-      if (op === "employee") {
+      if (op === "employee" || op === "deleteEmployee") {
         const result = await execute();
         revoke(target.id);
-        if (p.role === "disabled")
+        if (op === "employee" && p.role === "disabled")
           await db.query(
             "update auth.trial_accounts set challenge=null,expires=null where id=$1",
             [target.id],

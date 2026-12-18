@@ -99,6 +99,22 @@ try {
   await page.getByText("Review manager", { exact: true }).first().waitFor();
   await page.getByText("Review disabled", { exact: true }).first().waitFor();
   await fits();
+  await click("Employees");
+  await click("Edit Sam Demo");
+  await click("Delete employee…");
+  await page.getByLabel("Reason for deletion").waitFor();
+  await fits();
+  await click("Cancel");
+  await click("Delete employee…");
+  await page.getByLabel("Reason for deletion").fill("Duplicate account");
+  await click("Delete permanently");
+  assert.ok(
+    await page.getByRole("checkbox").evaluate((c) => !c.validity.valid),
+  );
+  await page.getByRole("checkbox").check();
+  await click("Delete permanently");
+  await page.getByText(/Sam Demo .* deleted/).waitFor();
+  assert.equal(await btn("Edit Sam Demo").count(), 0);
   await page.setViewportSize({ width: 1366, height: 840 });
   await fits();
   // Simulate a role change in the UI without exposing an impersonation feature.

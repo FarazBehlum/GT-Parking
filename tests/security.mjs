@@ -63,6 +63,73 @@ const action = async (op, payload = {}) =>
       JSON.stringify(payload),
     ])
   ).rows[0].value;
+// Run deletion through the same hosted session and role checks as the UI.
+const unusedId = "00000000-0000-0000-0000-000000000003";
+const deletion = {
+  id: unusedId,
+  confirm: unusedId,
+  version: 1,
+  reason: "Duplicate invite",
+};
+await db.exec(
+  `reset role; insert into auth.users(id) values ('${unusedId}'); set role authenticated`,
+);
+await action("employee", {
+  id: unusedId,
+  version: 0,
+  name: "Duplicate",
+  role: "staff",
+  reason: "Train",
+});
+await assert.rejects(
+  action("deleteEmployee", { ...deletion, id: (await action("read")).me }),
+  /own account/,
+);
+await assert.rejects(
+  action("deleteEmployee", { ...deletion, confirm: "" }),
+  /Confirm/,
+);
+await assert.rejects(
+  action("deleteEmployee", { ...deletion, reason: "" }),
+  /reason/,
+);
+await assert.rejects(
+  action("deleteEmployee", { ...deletion, version: 2 }),
+  /changed/,
+);
+await actor(2, "aal1");
+await query("employee_session('start')");
+await assert.rejects(action("deleteEmployee", deletion), /Admin required/);
+await actor(1, "aal2");
+await db.exec(`reset role;
+  insert into expenses(employee,amount,day,category,description)
+    values ('${unusedId}',1,current_date,'Test','Fixture');
+  set role authenticated`);
+await assert.rejects(action("deleteEmployee", deletion), /Disable access/);
+assert.ok((await action("read")).employees.some((e) => e.id === unusedId));
+await db.exec(
+  `reset role; delete from expenses where employee='${unusedId}'; set role authenticated`,
+);
+assert.deepEqual(await action("deleteEmployee", deletion), {
+  deleted: unusedId,
+});
+await assert.rejects(action("deleteEmployee", deletion), /changed/);
+await db.exec("reset role");
+assert.equal(
+  await query(`exists(select from auth.users where id='${unusedId}')`),
+  false,
+);
+assert.equal(
+  await query(`exists(select from employees where id='${unusedId}')`),
+  false,
+);
+assert.equal(
+  await query(
+    `(select details->'input'->>'reason' from events where action='employee' and details->'input'->>'role'='deleted')`,
+  ),
+  deletion.reason,
+);
+await db.exec("set role authenticated");
 const { rental } = await action("walk", {
   space: 2,
   name: "Fictional departure",
@@ -138,6 +205,7 @@ assert.equal((await query("employee_session('status')")).mfa, false);
 await query("employee_session('start')");
 assert.ok((await query("parking('read')")).timeline);
 await assert.rejects(finish(), /Admin required/);
+await assert.rejects(action("deleteEmployee", deletion), /Admin required/);
 // A role change must take effect before another read on the same session.
 await db.exec(
   "reset role; update public.employees set role='admin' where id=auth.uid(); set role authenticated",

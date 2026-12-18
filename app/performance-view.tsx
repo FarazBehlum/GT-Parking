@@ -14,7 +14,7 @@ import {
 import { performanceReport, type Snapshot } from "./performance";
 // Loaded with the app so an open tab can still make the PDF after a deployment
 // retires older script files (D-065).
-import { createReportPdf } from "./report-pdf";
+import { renderReportPdf, type PdfSelection } from "./report-pdf";
 
 const dollars = (n: number) => money(n / 100);
 const pct = (n: number, capacity: number) =>
@@ -96,7 +96,7 @@ function Results({ data, d, show }: Props & { data: Snapshot }) {
   const [space, find] = useState("");
   const [age, filter] = useState(0);
   const [selected, expand] = useState(0);
-  const [making, make] = useState(false),
+  const [making, make] = useState<"full" | "filtered">(),
     [pdfNote, notePdf] = useState(""),
     [pdfError, failPdf] = useState("");
   const error =
@@ -201,17 +201,19 @@ function Results({ data, d, show }: Props & { data: Snapshot }) {
         ]),
       ]);
   }
-  // The PDF covers the selected dates; balances are current, as on screen.
-  async function downloadPdf() {
-    make(true);
+  async function downloadPdf(selection?: PdfSelection) {
+    if (making || (error && selection?.kind !== "outstanding")) return;
+    make(selection ? "filtered" : "full");
     notePdf("");
     failPdf("");
     try {
-      const { file, pages } = await createReportPdf({
-        data,
+      const { file, pages } = await renderReportPdf(report, {
         from,
         to,
+        count: data.spaces.length,
+        asOf: data.asOf,
         preparedBy: d.employees.find((e) => e.id === d.me)?.name,
+        selection,
       });
       const url = URL.createObjectURL(file);
       const link = document.createElement("a");
@@ -223,7 +225,7 @@ function Results({ data, d, show }: Props & { data: Snapshot }) {
     } catch (e) {
       failPdf("The PDF could not be created. " + (e as Error).message);
     } finally {
-      make(false);
+      make(undefined);
     }
   }
   return (
@@ -238,72 +240,95 @@ function Results({ data, d, show }: Props & { data: Snapshot }) {
           <button disabled={!!error && tab !== 2} onClick={exportRows}>
             <Download size={16} /> Export CSV
           </button>
-          <button disabled={!!error || making} onClick={downloadPdf}>
-            <FileDown size={16} /> {making ? "Preparing PDF…" : "Download PDF"}
+          <button disabled={!!error || !!making} onClick={() => downloadPdf()}>
+            <FileDown size={16} />{" "}
+            {making === "full" ? "Preparing PDF…" : "Download full PDF"}
           </button>
+          {tab !== 0 && (
+            <button
+              disabled={!!making || (tab === 1 && !!error)}
+              onClick={() =>
+                downloadPdf(
+                  tab === 1
+                    ? { kind: "spaces", rows: spaces, sort }
+                    : { kind: "outstanding", rows: list, age: ages[age] },
+                )
+              }
+            >
+              <FileDown size={16} />{" "}
+              {making === "filtered"
+                ? "Preparing PDF…"
+                : "Download filtered PDF"}
+            </button>
+          )}
         </span>
       </div>
       {pdfError && <p role="alert">{pdfError}</p>}
       <p role="status" className="pdfNote">
         {pdfNote}
       </p>
+      {tab === 2 && (
+        <small>
+          Dates apply only to the full PDF. Filter outstanding invoices by age
+          below.
+        </small>
+      )}
+      <div className="rangeBar">
+        <label>
+          From
+          <input
+            type="date"
+            max={today}
+            value={from}
+            onChange={(e) => start(e.target.value)}
+          />
+        </label>
+        <label>
+          Through
+          <input
+            type="date"
+            max={today}
+            value={to}
+            onChange={(e) => end(e.target.value)}
+          />
+        </label>
+        <button
+          onClick={() => {
+            start(first);
+            end(today);
+          }}
+        >
+          This month
+        </button>
+        <button
+          onClick={() => {
+            start(anniversary(first, -1));
+            end(anniversary(first, 0, -1));
+          }}
+        >
+          Last month
+        </button>
+        <button
+          onClick={() => {
+            start(anniversary(first, -5));
+            end(today);
+          }}
+        >
+          6 months
+        </button>
+        <button
+          onClick={() => {
+            start(first.slice(0, 4) + "-01-01");
+            end(today);
+          }}
+        >
+          Year to date
+        </button>
+      </div>
+      {error && <p role="alert">{error}</p>}
       {tab !== 2 ? (
         <>
-          <div className="rangeBar">
-            <label>
-              From
-              <input
-                type="date"
-                max={today}
-                value={from}
-                onChange={(e) => start(e.target.value)}
-              />
-            </label>
-            <label>
-              Through
-              <input
-                type="date"
-                max={today}
-                value={to}
-                onChange={(e) => end(e.target.value)}
-              />
-            </label>
-            <button
-              onClick={() => {
-                start(first);
-                end(today);
-              }}
-            >
-              This month
-            </button>
-            <button
-              onClick={() => {
-                start(anniversary(first, -1));
-                end(anniversary(first, 0, -1));
-              }}
-            >
-              Last month
-            </button>
-            <button
-              onClick={() => {
-                start(anniversary(first, -5));
-                end(today);
-              }}
-            >
-              6 months
-            </button>
-            <button
-              onClick={() => {
-                start(first.slice(0, 4) + "-01-01");
-                end(today);
-              }}
-            >
-              Year to date
-            </button>
-          </div>
-          {error ? (
-            <p role="alert">{error}</p>
-          ) : (
+          {!error && (
             <>
               <div className="performanceStats">
                 <div>

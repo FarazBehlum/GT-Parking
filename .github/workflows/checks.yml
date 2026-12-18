@@ -24,3 +24,14 @@ jobs:
       - run: npm run test:shift
       - run: python3 -m unittest discover tests
       - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - name: Check report downloads and employee controls in a fictional lot
+        env:
+          BROWSER: chromium
+        run: |
+          node tools/qa-demo.mjs &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          curl --retry 15 --retry-connrefused --retry-delay 2 -fsS http://127.0.0.1:3197/api/demo
+          node tests/inspection-report.mjs
+          node tests/team.mjs

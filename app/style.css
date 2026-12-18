@@ -2494,6 +2494,15 @@ section details summary {
 .team form label {
   margin: 16px 0;
 }
+.team button.deleteEmployee {
+  background: #a52c26;
+  border-color: #a52c26;
+  color: white;
+  min-height: 44px;
+}
+.team button.deleteEmployee:hover:not(:disabled) {
+  background: #81201c;
+}
 .teamHint {
   border-left: 3px solid #147564;
   background: #eef6f5;
