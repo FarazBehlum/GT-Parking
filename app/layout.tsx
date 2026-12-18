@@ -1,6 +1,7 @@
 import "./style.css";
 import "./navigation.css";
 import "./polish.css";
+import "./map.css";
 // Internal tool: keep every deployment out of search results.
 export const metadata = {
   title: "GT Truck Parking · Operations",

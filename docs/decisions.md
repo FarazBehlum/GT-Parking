@@ -269,3 +269,7 @@ Store the hosted and desktop trial session credentials in browser tab storage so
 ## D-059 · Interface polish and search exclusion
 
 Keep the existing palette, layout and workflows, and match hover colors to that palette. Present sign-in and loading on one branded card with the same labels and messages. Align money and action columns in receipt and stay lists. Keep status colors visible when pointing at a map space or list item. Add a skip link past the header and navigation. Serve a site icon, a robots file that disallows all paths and a no-index tag on every deployment. These changes leave permissions, data and billing rules unchanged.
+
+## D-060 · Map status colors
+
+Keep the status meanings, symbols and order. Choose space colors that stay distinguishable as a set, including for common color blindness, and keep at least 4.5:1 text contrast on every filled space. Monthly in the date view shares the Leased hue at a lighter shade because seven distinct solid colors cannot all stay separable. Every space keeps its number and symbol, so status never depends on color alone. Separate neighbouring spaces with a thin gap. This replaces the earlier space colors. The hover behaviour in [D-059](#d-059--interface-polish-and-search-exclusion) still applies.

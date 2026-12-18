@@ -232,6 +232,8 @@ The map follows the lot’s approximate layout, with Entrance 1 beside spaces 11
 | Outstanding | An advance balance remains unpaid or a balance is still due after the expected departure. |
 | Blocked | Staff have taken the space out of service and recorded a reason. |
 
+Each status also has a symbol, shown on the space and in **Lot overview**, so spaces can be told apart without relying on color.
+
 A truck stays on the map until an employee checks it out, even after its departure date.
 
 ## Customer corrections

@@ -122,4 +122,6 @@
 
 - R-075. Keep every deployment out of search results. Let keyboard users skip the header and navigation on each page. Keep space status colors visible during pointer and keyboard interaction.
 
+- R-076. Keep map status colors distinguishable for color-blind viewers and pair each with a symbol. Filled spaces keep at least 4.5:1 text contrast.
+
 [Setup](../README.md)

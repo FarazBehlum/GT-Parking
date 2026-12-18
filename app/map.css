@@ -1,0 +1,79 @@
+/* Parking map: a quiet site plan with crisp, separated spaces.
+   Status colors live in style.css (.s0 to .s8) so the list, legend and bar match. */
+
+/* A faint survey grid fills the space around the lot. */
+.lot .viewport:not(.spaces) {
+  background-color: #eef2f3;
+  background-image: radial-gradient(#d3dbdf 1px, transparent 1.3px);
+  background-size: 22px 22px;
+}
+
+/* Spaces: semibold tabular numbers and a 1px surface gap between neighbours. */
+.lot .bay {
+  border-radius: 3px;
+  font-family: "Segoe UI", system-ui, sans-serif;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
+  box-shadow: 0 0 0 1px #e6ebed;
+}
+.lot .bay.s0 {
+  color: #24404d;
+  font-weight: 600;
+  box-shadow:
+    inset 0 0 0 1px #7f959f,
+    0 0 0 1px #e6ebed;
+}
+.lot .bay span {
+  opacity: 0.9;
+}
+.lot .bay:hover,
+.lot .bay:focus-visible {
+  outline: 2px solid #102a38;
+  outline-offset: 1px;
+}
+
+/* Occupancy bar: separated segments with rounded ends. */
+.lot .strip {
+  gap: 2px;
+  height: 10px;
+  border: 0;
+  border-radius: 0;
+  overflow: visible;
+}
+.lot .strip i {
+  min-width: 3px;
+  border-radius: 2px;
+}
+.lot .strip i:first-child {
+  border-radius: 5px 2px 2px 5px;
+}
+.lot .strip i:last-child {
+  border-radius: 2px 5px 5px 2px;
+}
+.lot .strip .s0 {
+  box-shadow: inset 0 0 0 1px #9fb2ba;
+}
+
+/* Legend squares echo the space shape. */
+.lot .dot {
+  border-radius: 4px;
+  font-weight: 700;
+}
+.lot .dot.s0 {
+  border-color: #7f959f;
+}
+.lot .occupancy strong {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+
+/* List view tiles share the map's spacing and shape. */
+.lot .spaces button {
+  border-radius: 6px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.lot .spaces button.s0 {
+  box-shadow: inset 0 0 0 1px #9fb2ba;
+}

@@ -529,19 +529,19 @@ aside .resetFilter {
   box-shadow: inset 0 0 0 1px #93a6b0;
 }
 .s1 {
-  background: #385fac;
+  background: #2f5fcf;
   color: white;
 }
 .s2 {
-  background: #137566;
+  background: #008167;
   color: white;
 }
 .s3 {
-  background: #f4c058;
-  color: #402b08;
+  background: #dfa035;
+  color: #3a2606;
 }
 .s4 {
-  background: #ba423a;
+  background: #c23a2c;
   color: white;
 }
 .s5 {
@@ -1805,7 +1805,7 @@ button.periodRow {
 }
 
 .s6 {
-  background: #654697;
+  background: #8b3d8f;
   color: white;
 }
 .calStay.Leased {
@@ -2700,7 +2700,7 @@ section details summary {
 .datedLot .filters .row{padding:8px 4px;min-height:44px}
 .datedLot aside>button{margin-top:10px}
 .datedLot aside>small{padding:9px 0;font-size:12px}
-.datedLot .s7{background:#694995;color:white}
+.datedLot .s7{background:#c48ac6;color:#3b1240}
 .datedLot .s8{background:#e2e8ec;color:#405664;box-shadow:inset 0 0 0 1px #b0bfc9}
 .dateSpace{width:min(410px,94vw);max-height:85dvh;overflow:auto;overflow-wrap:anywhere;border:1px solid #c4d2da;border-radius:10px;padding:20px;color:#183343}
 .dateSpace>div{display:flex;align-items:center;justify-content:space-between}

@@ -558,9 +558,9 @@ export function Lot({
           </span>
         </div>
         <div className="strip">
-          {counts.map((n, i) => (
-            <i key={i} className={"s" + i} style={{ flex: n }} />
-          ))}
+          {counts.map((n, i) =>
+            n ? <i key={i} className={"s" + i} style={{ flex: n }} /> : null,
+          )}
         </div>
         {view && (
           <div className="lotTraffic">
