@@ -56,6 +56,76 @@ await assert.rejects(
   query(`parking('read','{"photo":"data:image/jpeg;base64,QUJD"}')`),
   /Invalid JPEG/,
 );
+const action = async (op, payload = {}) =>
+  (
+    await db.query("select parking($1,$2) as value", [
+      op,
+      JSON.stringify(payload),
+    ])
+  ).rows[0].value;
+const { rental } = await action("walk", {
+  space: 2,
+  name: "Fictional departure",
+  terms: "departure",
+  price: 30,
+  ratePlan: "standard",
+  departureDate: await query(
+    "(now() at time zone 'America/New_York')::date::text",
+  ),
+});
+await db.exec(
+  "reset role;update rentals set checked_in=now()-interval '52 hours',arrival=now()-interval '52 hours' where id=" +
+    rental +
+    ";set role authenticated",
+);
+const saved = async () =>
+  (await action("read")).rentals.find((x) => x.id === rental);
+const entered = Date.parse((await saved()).checked_in);
+const back = {
+  rental,
+  actualCheckout: new Date(entered + 86400000).toISOString(),
+  reason: "Driver left yesterday",
+  revision: (await saved()).revision,
+  lastReceipt: 0,
+  confirmExtraDays: 0,
+  confirmBackdate: "yes",
+};
+const finish = (p = {}) => action("backdate", { ...back, ...p });
+await assert.rejects(finish({ reason: "  " }), /reason/);
+await assert.rejects(
+  finish({ actualCheckout: new Date(entered).toISOString() }),
+  /after check-in/,
+);
+await assert.rejects(
+  finish({ actualCheckout: new Date(Date.now() + 60000).toISOString() }),
+  /past/,
+);
+await assert.rejects(finish({ revision: "old" }), /changed/);
+await assert.rejects(
+  finish({ actualCheckout: new Date(entered + 86401000).toISOString() }),
+  /changed/,
+);
+await assert.rejects(finish({ confirmBackdate: "no" }), /changed/);
+const receipt = await action("payment", {
+  rental,
+  amount: 30,
+  method: "Zelle",
+});
+await assert.rejects(finish(), /changed/);
+back.lastReceipt = receipt.record;
+await finish();
+const closed = await saved();
+assert.equal(closed.state, "closed");
+assert.equal(closed.price, 30);
+assert.equal(Date.parse(closed.checked_out), entered + 86400000);
+const auditEntry = (await action("history", { rental }))[0];
+assert.equal(auditEntry.reason, back.reason);
+assert.equal(auditEntry.action, "checkout");
+assert.ok(auditEntry.actor && auditEntry.at);
+await assert.rejects(finish(), /active/);
+console.log(
+  "Admin backdate, 24-hour boundary, stale preview, payment and audit passed",
+);
 await query("employee_session('lock')");
 await assert.rejects(query("employee_session('start')"), /expired/);
 await actor(2, "aal1");
@@ -65,6 +135,7 @@ await db.exec(
 assert.equal((await query("employee_session('status')")).mfa, false);
 await query("employee_session('start')");
 assert.ok((await query("parking('read')")).timeline);
+await assert.rejects(finish(), /Admin required/);
 // A role change must take effect before another read on the same session.
 await db.exec(
   "reset role; update public.employees set role='admin' where id=auth.uid(); set role authenticated",
@@ -76,6 +147,7 @@ await db.exec(
 assert.equal((await query("employee_session('status')")).mfa, false);
 await query("employee_session('start')");
 await query("employee_session('touch')");
+await assert.rejects(finish(), /Admin required/);
 const person = (await query("parking('read')")).customers[0];
 const correction = {
   ...person,

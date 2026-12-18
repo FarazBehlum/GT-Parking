@@ -116,4 +116,6 @@
 
 - R-072. Run fictional browser workflows only against a dedicated test server. Exercise the complete migration sequence in access and recovery checks.
 
+- R-073. Restrict [backdated checkout](../README.md#backdated-checkout) to admins. Validate the actual departure against check-in and current time, require a reason and confirmed current preview, preserve receipts, and audit both times.
+
 [Setup](../README.md)

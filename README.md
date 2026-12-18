@@ -117,6 +117,12 @@ Open a stay by confirmation number. The folio shows the agreed charge, net recei
 
 For a $90 stay, enter $30 Cash, choose **Split payment**, then enter $20 Zelle. Both receipts post together and leave $40 due. Changing the method leaves the agreement intact. Use **Edit reservation** with a reason to change the rate. For a planned extension, review the new total in **Edit dates** and select **Save dates**.
 
+### Backdated checkout
+
+Only an **admin** can open an active, priced daily or fixed stay and choose **Backdated checkout**. Verify the truck's actual departure first. Enter the Eastern date and time and a reason. Review the extra days, price and balance, check the confirmation box, then select **Confirm backdated checkout**. Use normal checkout when the truck leaves now.
+
+The departure must be after check-in and in the past. The original minimum and any already billed days remain in effect. The system adds only the extra 24-hour periods started by the actual departure. Payments and discounts are preserved. The space reopens and the change log separates the departure time from when the admin recorded it. A changed stay or new receipt requires a fresh review. Monthly agreements, leases and previously closed stays are excluded.
+
 ### Daily checkout
 
 The folio shows when the billed window ends. For daily parking, each started 24-hour period from actual check-in costs one day at the agreed rate. Exactly 24 hours uses one day. A stay of 24 hours and one second uses two. Days already billed count toward coverage, including extensions. Moving spaces does not restart the clock.

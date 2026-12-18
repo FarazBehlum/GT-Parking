@@ -1,6 +1,7 @@
 "use client";
 import { TrialGate } from "./trial-gate";
 import { discountTotal, localTrial, lockTrial } from "./model";
+import { BackdatedCheckout } from "./backdate";
 import { PaymentsDesk, ExtraDays, DiscountPanel } from "./folio";
 import {
   Contracts,
@@ -640,6 +641,7 @@ const names: Record<string, string> = {
   walk: "Walk-in check-in",
   checkin: "Check in",
   checkout: "Check out",
+  backdate: "Backdated checkout",
   cancel: "Cancel reservation",
   endLease: "End lease early",
   renew: "Renew month",
@@ -764,7 +766,7 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
     c = customer(cid);
   const staff = (id: string) => d.employees.find((e) => e.id === id)?.name;
   function open(action: string) {
-    if (action === "checkout") void reload();
+    if (action === "checkout" || action === "backdate") void reload();
     setInvoiceMonth(undefined);
     if (action === "noShow" || action === "endLease")
       setNoShowRevision(r?.revision || "");
@@ -902,7 +904,7 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
           "checkout",
           "endLease",
           "renew",
-          "checkout",
+          "backdate",
           "noShow",
           "cancel",
           "reschedule",
@@ -960,6 +962,11 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
             })),
         );
       }
+      if (
+        op === "backdate" &&
+        (!admin || !p.actualCheckout || !p.reason || !p.confirmBackdate)
+      )
+        throw Error("Confirm the actual departure and reason.");
       const result = await call(op === "payment" ? "collect" : op, p);
       await reload();
       if (op === "details") C(Number(p.customer));
@@ -1903,6 +1910,14 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
                   btn("payment")}
                 {r.state === "active" &&
                   (r.price == null ? btn("price") : btn("checkout"))}
+                {admin &&
+                  r.state === "active" &&
+                  !!r.checked_in &&
+                  r.price != null &&
+                  !r.lease_type &&
+                  !r.monthly_start &&
+                  r.rate_plan !== "monthly" &&
+                  btn("backdate")}
                 {!r.lease_type && r.state === "reserved" && (
                   <>
                     {btn("checkin")}
@@ -2266,7 +2281,22 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
                   />
                 )}
                 {err && <p role="alert">{err}</p>}
-                {op === "renew" && r ? (
+                {op === "backdate" ? (
+                  admin &&
+                  r && (
+                    <BackdatedCheckout
+                      r={r}
+                      customer={customer(r.customer).name}
+                      balance={balance(r)}
+                      busy={busy}
+                      lastReceipt={d.payments.reduce(
+                        (last, p) =>
+                          p.rental === r.id ? Math.max(last, p.id) : last,
+                        0,
+                      )}
+                    />
+                  )
+                ) : op === "renew" && r ? (
                   <Renewal stay={r} d={d} />
                 ) : (
                   <button disabled={busy} className="primary">

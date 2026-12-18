@@ -257,3 +257,7 @@ Keep hosting on hold. Require a dedicated [fictional browser test server](../REA
 Accepted on 2026-12-17 by the project owner. Carries out [D-054](#d-054--staging-isolation) and leaves the hosting hold from [D-055](#d-055---pre-hosting-checks) in place for real records.
 
 Private staging is live on the existing Hetzner server at a subdomain of the Netlify-registered business domain, using the staging Supabase project. It uses pm2 with a Git checkout instead of Docker because Docker is not installed on that server. DNS was added at the provider that already manages the domain. Real records, migrations and public release stay on hold. A separate production server remains a requirement before live use. See [current staging host](production.md#current-staging-host).
+
+## D-057 - Missed checkout
+
+Allow administrators to record an earlier actual departure on an eligible active stay. Use the existing [daily charge rules](../README.md#daily-checkout) with the verified departure as the cutoff. Keep the staff and manager checkout flow unchanged. Do not infer a departure from a planned date or an inspection.

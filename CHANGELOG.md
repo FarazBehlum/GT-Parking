@@ -2,6 +2,8 @@
 
 ## 2026-12-17
 
+- Added [admin-only backdated checkout](README.md#backdated-checkout) with charge review and change history.
+
 - Activated [private staging](docs/production.md#current-staging-host) on the shared server with nginx, an automatically renewed certificate and a deploy script. The other site was unchanged. See [D-056](docs/decisions.md#d-056--staging-on-the-shared-host).
 
 - Documented a [staff walkthrough](docs/staff-review.md) with fictional records on desktop and phone layouts.

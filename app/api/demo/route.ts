@@ -162,6 +162,20 @@ async function withDiscounts(pending: Promise<PGlite>) {
         "utf8",
       ),
     );
+  if (
+    !(
+      await db.query(
+        "select 1 where strpos(pg_get_functiondef('gt_internal.parking_before_discounts(text,jsonb)'::regprocedure),'backdate')>0",
+      )
+    ).rows.length
+  )
+    await db.exec(
+      readFileSync(
+        process.cwd() +
+          "/supabase/migrations/20261218003740_admin_backdated_checkout.sql",
+        "utf8",
+      ),
+    );
   return db;
 }
 let ready: Promise<PGlite> | undefined;
