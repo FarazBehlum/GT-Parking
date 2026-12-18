@@ -1,6 +1,6 @@
 import { PGlite } from "@electric-sql/pglite";
 import assert from "node:assert/strict";
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 const db = new PGlite();
 await db.exec(readFileSync("demo/bootstrap.sql", "utf8"));
 await db.exec(`
@@ -199,8 +199,14 @@ await assert.rejects(query("employee_session('status')"), /expired/);
 // One-click email stays in the fictional demo until a real sender is reviewed.
 const delivery = readFileSync("app/delivery.ts", "utf8");
 assert.match(delivery, /export const directEmail = demo && !localTrial;/);
-const demoRoute = readFileSync("app/api/demo/route.ts", "utf8");
-assert.match(demoRoute, /NEXT_PUBLIC_LOCAL_TRIAL === "true"\)\s*return fail\(/);
-assert.match(demoRoute, /\x27delivered\x27,false/);
+// Staging deploys delete the demo route before testing, so check it only when present.
+if (existsSync("app/api/demo/route.ts")) {
+  const demoRoute = readFileSync("app/api/demo/route.ts", "utf8");
+  assert.match(
+    demoRoute,
+    /NEXT_PUBLIC_LOCAL_TRIAL === "true"\)\s*return fail\(/,
+  );
+  assert.match(demoRoute, /\x27delivered\x27,false/);
+}
 await db.close();
 console.log("Hosted session, MFA, attachment and permissions checks passed");
