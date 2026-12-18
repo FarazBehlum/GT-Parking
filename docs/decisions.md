@@ -289,3 +289,7 @@ During an inspection round, let an employee mark every unchecked space with no v
 ## D-064 · Performance report PDF
 
 Offer **Download PDF** on Reports. Build it in the browser from the same figures as the page, for the selected dates, with balances as of the latest refresh, so nothing is uploaded and no server change is needed. Match the invoice style: GT logo, navy and teal, Helvetica. Charts use two series colors checked for color-blind separation and contrast, and a single teal scale for the space grid, with numbers on every cell so color is never the only cue. For ranges under 31 days, daily figures now also carry charges, receipts and expenses; monthly figures and totals are unchanged. The calculation rules remain those in [D-030](#d-030--reporting-basis).
+
+## D-065 · Customer PDF availability
+
+Load the invoice, receipt and confirmation generator with the app. This increases the initial download so employees can still open documents after a deployment retires older JavaScript files. Generate each PDF only when requested.

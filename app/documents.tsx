@@ -23,7 +23,7 @@ import {
   type Data,
   type Rental,
 } from "./model";
-import type { CustomerDocument, Kind } from "./invoice";
+import { createDocument, type CustomerDocument, type Kind } from "./invoice";
 import {
   directEmail,
   download,
@@ -222,10 +222,7 @@ export function Documents({
     say("");
     setNotice("");
     if (bill)
-      import("./invoice")
-        .then((m) =>
-          m.createDocument(source, bill, kind, period ? index : undefined),
-        )
+      createDocument(source, bill, kind, period ? index : undefined)
         .then((result) => {
           if (active) setReady({ key, doc: result });
         })

@@ -2,6 +2,8 @@
 
 ## 2026-12-18
 
+- Fixed invoice, receipt and confirmation previews in tabs left open during a deployment. The app loads the PDF tools when it opens.
+
 - Added **Mark the rest empty** to inspections: after logging the vehicles you see, mark every unchecked space with no vehicle on record empty in one confirmed step. Checked-in and leased spaces still need a check each. Hosted staging needs the [new migration](supabase/migrations/20261218075730_inspection_mark_empty.sql) before this works there. See [D-063](docs/decisions.md#d-063--marking-open-spaces-empty).
 
 - Added **Download PDF** to Reports: a designed, printable performance report for the selected dates, built in the browser. Daily figures now include charges, receipts and expenses for ranges under 31 days; monthly figures and totals are unchanged. See [D-064](docs/decisions.md#d-064--performance-report-pdf).

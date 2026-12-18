@@ -184,7 +184,7 @@ GT Parking’s office number is **(864) 524-8244**. The office email is **gt.bus
 4. Choose **Text** to review the customer's phone number and edit the summary. Use **Open Messages** and send from your messaging app. Use **Copy message** if the device does not prefill the text. Changes to the number apply only to the draft.
 5. To text the full file, choose **Share PDF**, select Messages and verify the recipient there. Devices without file sharing download the PDF for manual attachment. **Print** opens a printable copy.
 
-Invoices, confirmations and receipts show parking and payment due dates without times. Payment history keeps transaction timestamps. Each document uses a stable reference based on the stay number. Regenerating it shows the current balance and issue date. Keep a copy of any issued PDF for your records. Files contain customer information and must stay out of the repository.
+The browser loads customer PDF tools with the app so an open tab can prepare documents across a deployment. Invoices, confirmations and receipts show parking and payment due dates without times. Payment history keeps transaction timestamps. Each document uses a stable reference based on the stay number. Regenerating it shows the current balance and issue date. Keep a copy of any issued PDF for your records. Files contain customer information and must stay out of the repository.
 
 **Pending tax review.** Documents show the agreed total without a tax breakdown. Confirm how Florida sales tax and county surtax apply to the quoted rates before issuing live invoices.
 

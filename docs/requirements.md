@@ -136,4 +136,6 @@
 
 - R-082. Let employees download the performance report for the selected dates as a printable PDF that matches the figures on the Reports page and the customer document style.
 
+- R-083. Keep customer PDF previews and downloads available in an open tab after the server deploys a new version.
+
 [Setup](../README.md)
