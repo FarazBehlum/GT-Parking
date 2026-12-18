@@ -1,6 +1,12 @@
 import "./style.css";
 import "./navigation.css";
-export const metadata = { title: "GT Truck Parking · Operations" };
+import "./polish.css";
+// Internal tool: keep every deployment out of search results.
+export const metadata = {
+  title: "GT Truck Parking · Operations",
+  robots: { index: false, follow: false },
+};
+export const viewport = { themeColor: "#152b35" };
 import { connection } from "next/server";
 export default async function Layout({
   children,

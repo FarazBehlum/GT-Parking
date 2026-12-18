@@ -265,3 +265,7 @@ Allow administrators to record an earlier actual departure on an eligible active
 ## D-058 · Session restore on refresh
 
 Store the hosted and desktop trial session credentials in browser tab storage so a reload can restore a valid session. Validate active employee access and session expiry on the server before opening the workspace. Restoring a session does not count as activity. Follow the existing administrator verification and session limits in [hosted staging](../README.md#hosted-staging).
+
+## D-059 · Interface polish and search exclusion
+
+Keep the existing palette, layout and workflows, and match hover colors to that palette. Present sign-in and loading on one branded card with the same labels and messages. Align money and action columns in receipt and stay lists. Keep status colors visible when pointing at a map space or list item. Add a skip link past the header and navigation. Serve a site icon, a robots file that disallows all paths and a no-index tag on every deployment. These changes leave permissions, data and billing rules unchanged.

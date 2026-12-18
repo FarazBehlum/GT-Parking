@@ -6,6 +6,8 @@
 
 - Added [admin-only backdated checkout](README.md#backdated-checkout) with charge review and change history.
 
+- Refined the [sign-in and loading screens](README.md#hosted-staging), aligned receipt and stay lists, matched hover colors to the app palette and added a skip link for keyboard users. Map spaces now keep their status color on hover. Every page asks search engines not to index it. See [D-059](docs/decisions.md#d-059--interface-polish-and-search-exclusion).
+
 - Activated [private staging](docs/production.md#current-staging-host) on the shared server with nginx, an automatically renewed certificate and a deploy script. The other site was unchanged. See [D-056](docs/decisions.md#d-056--staging-on-the-shared-host).
 
 - Documented a [staff walkthrough](docs/staff-review.md) with fictional records on desktop and phone layouts.

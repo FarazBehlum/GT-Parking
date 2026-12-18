@@ -120,4 +120,6 @@
 
 - R-074. Restore an active employee session when the same tab reloads. Check the session and employee access before opening the workspace. Reloading must not extend the idle limit.
 
+- R-075. Keep every deployment out of search results. Let keyboard users skip the header and navigation on each page. Keep space status colors visible during pointer and keyboard interaction.
+
 [Setup](../README.md)

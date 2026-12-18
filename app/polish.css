@@ -1,0 +1,194 @@
+/* Visual refinements layered on style.css and navigation.css. Loaded last. */
+
+/* Sign-in and loading screens */
+.login {
+  width: min(calc(100% - 24px), 420px);
+  margin: clamp(32px, 12vh, 120px) auto 32px;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 16px;
+  border-color: #d5dfe5;
+  box-shadow:
+    0 1px 2px #10253a0d,
+    0 12px 32px #10253a14;
+}
+.loginBrand {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 22px 26px;
+  background: linear-gradient(135deg, #152b35, #1d3d4a);
+  color: white;
+  border-bottom: 3px solid #ffc34a;
+}
+.loginMark {
+  font:
+    italic 900 30px/1 Arial,
+    sans-serif;
+  letter-spacing: -2px;
+  color: #ffc34a;
+  padding-right: 14px;
+  border-right: 1px solid #56717d;
+}
+.loginBrand h1 {
+  margin: 0;
+  font-size: 21px;
+  letter-spacing: -0.02em;
+}
+.loginBrand small {
+  color: #b9cbd3;
+  font-size: 13px;
+  margin-top: 2px;
+}
+.loginBody {
+  padding: 22px 26px 8px;
+}
+.loginBody h2 {
+  margin: 0 0 10px;
+  font-size: 18px;
+}
+.loginLead {
+  margin: 0 0 6px;
+  color: #3f5666;
+}
+.loginLoading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.loginLoading svg {
+  color: #11695e;
+}
+.login form input:not([type="checkbox"]),
+.login form select {
+  min-height: 46px;
+}
+.login form button {
+  width: 100%;
+  min-height: 46px;
+  justify-content: center;
+  margin: 10px 0 0;
+}
+.login form button.primary {
+  margin-top: 18px;
+}
+.login [role="alert"]:empty {
+  margin: 0;
+}
+.loginFoot {
+  margin: 0;
+  padding: 12px 26px 14px;
+  border-top: 1px solid #e3eaee;
+  background: #f7fafb;
+  font-size: 13px;
+  color: #5b6f7c;
+}
+
+/* Keyboard users can jump past the header and navigation. */
+.skipLink {
+  position: absolute;
+  left: 12px;
+  top: -60px;
+  z-index: 10;
+  padding: 10px 16px;
+  border-radius: 8px;
+  background: #ffc34a;
+  color: #152b35;
+  font-weight: 700;
+  text-decoration: none;
+}
+.skipLink:focus {
+  top: 8px;
+  outline: 3px solid #fa9839;
+  outline-offset: 2px;
+}
+#main:focus {
+  outline: none;
+}
+
+/* Quiet depth on page-level cards. */
+main > section,
+.lot {
+  box-shadow:
+    0 1px 2px #10253a0a,
+    0 2px 10px #10253a0a;
+}
+
+/* Smooth, consistent state changes. */
+button,
+input,
+select {
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  button,
+  input,
+  select {
+    transition: none;
+  }
+}
+input:not([type="checkbox"]):not([type="radio"]):hover,
+select:hover {
+  border-color: #9fb3bf;
+}
+
+/* Stays: keep names aligned whatever the space number width. */
+.stayRow > b:first-child {
+  min-width: 3.4em;
+  font-variant-numeric: tabular-nums;
+}
+.stayRow > :last-child {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Receipts: fixed columns for amounts and actions. */
+.receiptRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  column-gap: 14px;
+}
+.receiptRow > button:first-child {
+  grid-column: 1 / -1;
+  justify-self: start;
+  text-align: left;
+}
+.receiptRow > span {
+  min-width: 0;
+}
+.receiptRow > b {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+.receiptRow > b + button {
+  margin: 0;
+}
+@media (min-width: 801px) {
+  .receiptRow {
+    grid-template-columns: minmax(220px, 1.1fr) minmax(0, 1.4fr) 112px 88px;
+  }
+  .receiptRow > button:first-child {
+    grid-column: auto;
+  }
+  .receiptRow > b + button {
+    justify-self: end;
+  }
+}
+/* The stay panel is narrow at every screen size. */
+dialog .receiptRow {
+  grid-template-columns: minmax(0, 1fr) auto auto;
+}
+dialog .receiptRow > button:first-child {
+  grid-column: 1 / -1;
+}
+
+/* Large-touch space list: outline on hover, like the map. */
+.spaces > button:hover {
+  outline: 2px solid #132f40;
+  outline-offset: -2px;
+}

@@ -224,10 +224,11 @@ button {
   gap: 8px;
   margin: 3px 3px 3px 0;
 }
-button:hover,
+/* Map spaces keep their status color on hover. */
+button:where(:not(.bay, .spaces > button)):hover,
 .chosen {
-  background: #e0f1ff;
-  color: #104b81;
+  background: #e6f2ef;
+  color: #0e4f46;
 }
 button:disabled {
   opacity: 0.5;
@@ -657,7 +658,7 @@ article {
   padding: 12px 18px;
 }
 .primary:hover {
-  background: #134271;
+  background: #0c5249;
   color: white;
 }
 label {

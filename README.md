@@ -44,7 +44,7 @@ Staff and managers open on the live parking map. On desktop, the first five link
 | Lot work | Inspections, Maintenance |
 | Office | Expenses and Reports for both roles, Dashboard for staff, Team for managers |
 
-On phones and smaller tablets, use **Map**, **Front desk**, **Availability** or **More**. Press Escape to close More. Admins retain the full menu, including Settings and Migration Center. Navigation groups do not change [employee permissions](#employee-access-and-activity).
+On phones and smaller tablets, use **Map**, **Front desk**, **Availability** or **More**. Press Escape to close More. With a keyboard, press Tab once on any page and choose **Skip to main content** to bypass the header and menu. Admins retain the full menu, including Settings and Migration Center. Navigation groups do not change [employee permissions](#employee-access-and-activity).
 
 ## Employee access and activity
 
@@ -314,7 +314,7 @@ The demo bypasses sign-in only in development and uses an in-memory PGlite datab
 
 See [isolated staging deployment](docs/production.md#isolated-staging-deployment) for builds and rollback, and [current staging host](docs/production.md#current-staging-host) for how staging runs now and how to deploy updates.
 
-Refreshing the same tab restores an active employee session. Sign in again after closing the tab or after the session expires. Only hosted administrators require an authenticator app. Managers and staff sign in with email and password. Existing authenticator enrollments remain intact. At first admin sign-in, choose **Set up authenticator**, scan the private code and enter the current six digits. Keep the setup screen private. Sign out before leaving a shared device. An idle session ends after 15 minutes and every session ends within 12 hours. See [release checks](docs/production.md#access-and-recovery-checks) before enabling access.
+Refreshing the same tab restores an active employee session. Sign in again after closing the tab or after the session expires. Every page asks search engines not to index it. Only hosted administrators require an authenticator app. Managers and staff sign in with email and password. Existing authenticator enrollments remain intact. At first admin sign-in, choose **Set up authenticator**, scan the private code and enter the current six digits. Keep the setup screen private. Sign out before leaving a shared device. An idle session ends after 15 minutes and every session ends within 12 hours. See [release checks](docs/production.md#access-and-recovery-checks) before enabling access.
 
 Use the [production cutover checklist](docs/production.md) for rehearsal results, release checks and rollback steps. Complete [security sign-off](docs/production.md#security-sign-off) before accepting traffic. Real-data migration remains on hold.
 

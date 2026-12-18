@@ -61,6 +61,7 @@ import { ReservationNames, ReservationFields, ProfileFields } from "./editors";
 import { Reports, type ReportSource } from "./reports";
 import { Navigation, pages } from "./navigation";
 import { HostedGate } from "./hosted-gate";
+import { LoginBrand } from "./login-brand";
 import { compress as prepareImage } from "./inspections";
 import { MigrationCenter } from "./migration";
 import { Team } from "./team";
@@ -702,23 +703,27 @@ function Session() {
   }, []);
   if (!d)
     return (
-      <main className="login">
-        <Truck size={44} />
-        <h1>GT Truck Parking</h1>
-        {!ready ? (
-          "Opening lot…"
-        ) : client ? (
-          <button
-            onClick={() => window.dispatchEvent(new Event("hostedLogout"))}
-          >
-            Sign out
-          </button>
-        ) : demo ? (
-          "Demo unavailable"
-        ) : (
-          "Configure Supabase to sign in."
-        )}
-        <p role="alert">{error}</p>
+      <main className="login" aria-busy={!ready}>
+        <LoginBrand />
+        <div className="loginBody">
+          {!ready ? (
+            <p className="loginLead loginLoading">
+              <Truck size={18} aria-hidden="true" />
+              Opening lot…
+            </p>
+          ) : client ? (
+            <button
+              onClick={() => window.dispatchEvent(new Event("hostedLogout"))}
+            >
+              Sign out
+            </button>
+          ) : demo ? (
+            <p className="loginLead">Demo unavailable</p>
+          ) : (
+            <p className="loginLead">Configure Supabase to sign in.</p>
+          )}
+          <p role="alert">{error}</p>
+        </div>
       </main>
     );
   return (
@@ -1041,7 +1046,7 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
   const rows = (list: Rental[]) =>
     list.length ? (
       list.map((a) => (
-        <button key={a.id} className="row" onClick={() => show(a)}>
+        <button key={a.id} className="row stayRow" onClick={() => show(a)}>
           <b>#{a.space}</b>
           <span>
             {bookingNames(customer(a.customer), a).label}
@@ -1091,7 +1096,7 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
     list.map((a) => {
       const b = d.rentals.find((x) => x.id === a.rental)!;
       return (
-        <div className="row" key={a.id}>
+        <div className="row receiptRow" key={a.id}>
           <button onClick={() => show(b)}>
             #{b.space} {bookingNames(customer(b.customer), b).label}
             <small>{confirmationNumber(b.id)}</small>
@@ -1146,6 +1151,9 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
   const availability = d.spaces.filter((x) => status(x) === 0).length;
   return (
     <>
+      <a className="skipLink" href="#main">
+        Skip to main content
+      </a>
       <header>
         <strong>
           <em>GT</em> Truck Parking
@@ -1180,7 +1188,7 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
           Q("");
         }}
       />
-      <main>
+      <main id="main" tabIndex={-1}>
         <div className="heading">
           <h1>{page === 12 ? "Maintenance & incidents" : pages[page]}</h1>
           {page !== 7 &&
