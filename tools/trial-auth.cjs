@@ -4,7 +4,7 @@ module.exports = function configure(first, now = Date.now) {
   const derive = require("node:util").promisify(crypto.scrypt);
   const sessions = new Map(),
     attempts = new Map();
-  const idle = 900000;
+  const idle = 45 * 60_000;
   function fail(message) {
     throw Object.assign(Error(message), { code: "P0001" });
   }

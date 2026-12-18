@@ -178,7 +178,11 @@ assert.deepEqual(desktop.rows[0].data, audit);
 await db.exec("set role authenticated");
 await query("parking('read')");
 await db.exec(
-  "reset role;update gt_internal.employee_sessions set touched=now()-interval '16 min';set role authenticated",
+  "reset role;update gt_internal.employee_sessions set touched=now()-interval '44 minutes';set role authenticated",
+);
+assert.ok((await query("employee_session('check')")).expires);
+await db.exec(
+  "reset role;update gt_internal.employee_sessions set touched=now()-interval '45 minutes';set role authenticated",
 );
 for (const q of [
   "customer_history(1)",

@@ -264,7 +264,7 @@ Allow administrators to record an earlier actual departure on an eligible active
 
 ## D-058 · Session restore on refresh
 
-Store the hosted and desktop trial session credentials in browser tab storage so a reload can restore a valid session. Validate active employee access and session expiry on the server before opening the workspace. Restoring a session does not count as activity. Follow the existing administrator verification and session limits in [hosted staging](../README.md#hosted-staging).
+Store the hosted and desktop trial session credentials in browser tab storage so a reload can restore a valid session. Validate active employee access and session expiry on the server before opening the workspace. Use a 45-minute inactivity timeout for hosted and desktop trial sessions. Restoring a session does not count as activity. Follow the existing administrator verification and session limits in [hosted staging](../README.md#hosted-staging).
 
 ## D-059 · Interface polish and search exclusion
 

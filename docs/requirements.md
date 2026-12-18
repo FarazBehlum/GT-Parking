@@ -102,7 +102,7 @@
 
 - R-064. Include new trial stays and expenses by default. Let admins exclude or reinstate test transactions in [financial reports](../README.md#private-trial-financial-reports), protect closed days and preserve all original operational records.
 
-- R-065. Require [individual trial sign-in](../README.md#private-trial-employee-access) before reads and writes, enforce role checks and record the signed-in actor. Invalidate sessions on access changes and after 15 idle minutes. Preserve existing operational records and historical identities.
+- R-065. Require [individual trial sign-in](../README.md#private-trial-employee-access) before reads and writes, enforce role checks and record the signed-in actor. Invalidate sessions on access changes and after 45 idle minutes. Preserve existing operational records and historical identities.
 
 - R-066. Preserve local backups and create [portable encrypted snapshots](../README.md#portable-onedrive-backups) for the designated OneDrive account. Keep the recovery secret separate, distinguish local verification from cloud sync and restore only to a separate folder.
 
@@ -118,7 +118,7 @@
 
 - R-073. Restrict [backdated checkout](../README.md#backdated-checkout) to admins. Validate the actual departure against check-in and current time, require a reason and confirmed current preview, preserve receipts, and audit both times.
 
-- R-074. Restore an active employee session when the same tab reloads. Check the session and employee access before opening the workspace. Reloading must not extend the idle limit.
+- R-074. Restore an active employee session when the same tab reloads. Check the session and employee access before opening the workspace. Reloading must not extend the 45-minute idle limit.
 
 - R-075. Keep every deployment out of search results. Let keyboard users skip the header and navigation on each page. Keep space status colors visible during pointer and keyboard interaction.
 

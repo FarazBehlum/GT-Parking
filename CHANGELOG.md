@@ -1,5 +1,9 @@
 # Change log
 
+## 2026-12-18
+
+- Increased the employee inactivity timeout to 45 minutes in hosted staging and the desktop trial.
+
 ## 2026-12-17
 
 - Restored active employee sign-in after a tab refresh in hosted staging and the desktop trial. See [D-058](docs/decisions.md#d-058--session-restore-on-refresh).

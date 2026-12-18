@@ -92,10 +92,10 @@ try {
   assert.equal(events.length, 4);
   assert(events.every((e) => e.employee === before.me));
   assert(!JSON.stringify(events).includes(reset.code));
-  now += 890000;
+  now += 45 * 60_000 - 1;
   await a("localCheck");
   await a("read");
-  now += 10000;
+  now += 1;
   await assert.rejects(a("read"), /locked/);
   await a("localLogin", { ...admin, password });
   await a("localLogout");

@@ -60,7 +60,7 @@ export function HostedGate({ children }: { children: React.ReactNode }) {
         .finally(() => auth.signOut({ scope: "local" }));
     }
     function check() {
-      if (Date.now() - last >= 900000 || Date.now() >= deadline.current) {
+      if (Date.now() - last >= 45 * 60_000 || Date.now() >= deadline.current) {
         close();
         return false;
       }

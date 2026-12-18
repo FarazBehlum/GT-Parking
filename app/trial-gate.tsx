@@ -55,7 +55,7 @@ export function TrialGate({ children }: { children: ReactNode }) {
     let last = Date.now(),
       sent = last;
     function check() {
-      if (Date.now() - last >= 900000) {
+      if (Date.now() - last >= 45 * 60_000) {
         void lockTrial();
         return false;
       }
@@ -196,7 +196,7 @@ export function TrialGate({ children }: { children: ReactNode }) {
             )}
           </form>
         )}
-        <small>Locks after 15 minutes of inactivity.</small>
+        <small>Locks after 45 minutes of inactivity.</small>
       </section>
     </main>
   );
