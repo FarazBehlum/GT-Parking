@@ -1627,7 +1627,7 @@ button.accountRow:hover {
 }
 
 .desk .deskQueues {
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(7, minmax(0, 1fr));
 }
 .deskTools {
   margin-top: 20px;
@@ -1704,7 +1704,7 @@ button.accountRow:hover {
 }
 @media (max-width: 1300px) {
   .desk .deskQueues {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
 @media (max-width: 600px) {

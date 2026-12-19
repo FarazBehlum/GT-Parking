@@ -39,7 +39,7 @@ Recording a payment keeps the quoted rate. Credit card bookings default to manua
 
 ## Shift navigation
 
-Staff and managers open on the live parking map. A reload in the same tab returns to the page that was open (see [picking up where you left off](#picking-up-where-you-left-off)). On desktop, the first five links follow daily work. Use **Front desk** for arrivals, departures and overdue stays, **Availability** to find a space for dates, **Payments** for collections and daily close, and **Customers** for profiles. Managers also have a direct **Dashboard** link.
+Staff and managers open on the live parking map. A reload in the same tab returns to the page that was open (see [picking up where you left off](#picking-up-where-you-left-off)). On desktop, the first five links follow daily work. Use **Front desk** for arrivals, departures, who is staying and overdue stays, **Availability** to find a space for dates, **Payments** for collections and daily close, and **Customers** for profiles. Managers also have a direct **Dashboard** link.
 
 | Expand | Pages |
 | --- | --- |
@@ -218,9 +218,10 @@ Duplicate warnings flag matching phones, truck plates, waiting requests and over
 
 - **Arrivals** shows reservations due today and flags earlier arrivals still awaiting check-in.
 - **Departures** shows parked trucks due out today.
+- **Staying** lists every truck checked in right now, by space number. Each row shows when it came in and when it is due out, marks **Due out today** and **Overdue**, and shows the balance. The line above the list counts them and follows the search. Leases are not listed because they hold a space without a check-in; see the map or **Monthly & leases**. See [D-072](docs/decisions.md#d-072--staying-list).
 - **Overdue** shows trucks still parked after their departure date. They keep their spaces until checkout. Open-ended stays remain under **Stays**.
 
-To see **Arrivals** or **Departures** for another day, use the date box above the list, or the arrows to step one day at a time. A later day lists every stay booked to arrive or leave that day. An earlier day lists who arrived or left, with times, plus reservations that never arrived and trucks that stayed past that departure date. Leases are not listed. **Today** returns to the day’s work queue. The chosen day stays while you open and close a stay. See [D-070](docs/decisions.md#d-070--front-desk-days).
+To see **Arrivals** or **Departures** for another day, use the date box above the list, or the arrows to step one day at a time. A later day lists every stay booked to arrive or leave that day. An earlier day lists who arrived or left, with times, plus reservations that never arrived and trucks that stayed past that departure date. Leases are not listed. **Today** returns to the day’s work queue. The chosen day stays while you open and close a stay. **Staying** and **Overdue** always show now. See [D-070](docs/decisions.md#d-070--front-desk-days).
 
 Use **Find a space** to open Availability for a new customer.
 
@@ -310,7 +311,7 @@ The local trial server uses [trial reporting](tools/trial-reporting.cjs) with a 
 
 ## Fictional shift rehearsal
 
-Run **npm run test:shift** after installing dependencies. This compiles the reporting and Front desk list code into an ignored directory, checks arrivals and departures by day against fixed fictional stays and runs one business day against a new in-memory database. It uses simulated employee sessions, synthetic payments and an accelerated stay. It requires no server, credentials, customer exports or external payment services.
+Run **npm run test:shift** after installing dependencies. This compiles the reporting and Front desk list code into an ignored directory, checks the Front desk lists against fixed fictional stays and runs one business day against a new in-memory database. It uses simulated employee sessions, synthetic payments and an accelerated stay. It requires no server, credentials, customer exports or external payment services.
 
 The [December 17 rehearsal](docs/production.md#fictional-shift-results) covers handover, check-in, a 130-space inspection, the initial close and a refund followed by a recount. This supplements the [browser tests](#fictional-browser-tests).
 
@@ -340,7 +341,7 @@ Use a disposable checkout with dependencies installed and no private configurati
 
 Run `node tests/phone.mjs` with Edge installed on a fresh demo. Run `node tests/concurrency.mjs` to race two browser sessions for one space and check both display the same reservation within the refresh window. These tests use one fictional operator and an embedded database. Repeat with separate staff accounts against staging before rollout.
 
-Run `node tests/extra-charges.mjs` on a fresh demo for extra charges on a stay, the invoice PDF, removal rules, a customer link and a group invoice. Run `node tests/desk-dates.mjs` on a fresh demo for Front desk arrivals and departures on other days. Run `node tests/group-links.mjs` on a fresh demo for a company group lease, the group invoice and customer links, including the customer page on a phone, a reload and turning a link off. Run `node tests/inspection-report.mjs` on a fresh demo for marking the rest of an inspection empty and the performance report PDF, including a download after a simulated deployment. Run `node tests/resume.mjs` on a fresh demo for space quick actions and reopening pages and unfinished walk-ins after a reload. For the sign-out warning, also run `npm run qa:hosted` in another terminal, then `node tests/session.mjs`. That server runs hosted mode against a Supabase address that does not exist; the test answers those requests itself, blocks real Supabase addresses and reads lot data from the fictional demo, so no account or key is used.
+Run `node tests/extra-charges.mjs` on a fresh demo for extra charges on a stay, the invoice PDF, removal rules, a customer link and a group invoice. Run `node tests/desk-dates.mjs` on a fresh demo for Front desk arrivals and departures on other days. Run `node tests/desk-staying.mjs` on a fresh demo for the Front desk **Staying** list, including search, the keyboard and the phone layout. Run `node tests/group-links.mjs` on a fresh demo for a company group lease, the group invoice and customer links, including the customer page on a phone, a reload and turning a link off. Run `node tests/inspection-report.mjs` on a fresh demo for marking the rest of an inspection empty and the performance report PDF, including a download after a simulated deployment. Run `node tests/resume.mjs` on a fresh demo for space quick actions and reopening pages and unfinished walk-ins after a reload. For the sign-out warning, also run `npm run qa:hosted` in another terminal, then `node tests/session.mjs`. That server runs hosted mode against a Supabase address that does not exist; the test answers those requests itself, blocks real Supabase addresses and reads lot data from the fictional demo, so no account or key is used.
 
 The demo bypasses sign-in only in development and uses an in-memory PGlite database seeded with fictional records. Restart to reset it. Keep it on loopback. Never enter live records in this mode.
 

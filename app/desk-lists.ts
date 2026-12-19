@@ -7,10 +7,13 @@ export function shiftDay(date: string, by: number) {
   return next.toISOString().slice(0, 10);
 }
 
+export type DeskList = "arrivals" | "departures" | "staying" | "overdue";
+
 // Front desk lists. Today is the work queue: arrivals still expected through
 // today and departures still due today. Any other day lists every stay that
 // arrived or is booked to arrive that day, and every stay that left or is due
-// to leave. Leases and cancelled stays are left out.
+// to leave. Leases and cancelled stays are left out. Staying is everyone
+// checked in right now, overdue stays included, whatever the chosen day.
 export function deskLists(d: Data, date: string, now = new Date()) {
   const today = day(now),
     time = now.getTime();
@@ -43,26 +46,27 @@ export function deskLists(d: Data, date: string, now = new Date()) {
             Date.parse(r.departure) > time,
         )
       : stays.filter((r) => leavesOn(r) === date),
+    staying: active,
     overdue: active.filter(
       (r) => r.departure && Date.parse(r.departure) <= time,
     ),
   };
 }
 
-// What a row says: 0 arrivals, 1 departures, 2 overdue.
+// What a row says in each list.
 export function deskStatus(
   r: Rental,
-  list: number,
+  list: DeskList,
   date: string,
   now = new Date(),
 ) {
   const today = day(now);
-  const arrived = list === 0 && !!r.checked_in;
-  const left = list === 1 && r.state === "closed";
+  const arrived = list === "arrivals" && !!r.checked_in;
+  const left = list === "departures" && r.state === "closed";
   const late =
-    list === 2 ||
-    (list === 0 && !arrived && day(r.arrival) < today) ||
-    (list === 1 &&
+    list === "overdue" ||
+    (list === "arrivals" && !arrived && day(r.arrival) < today) ||
+    (list !== "arrivals" &&
       r.state === "active" &&
       !!r.departure &&
       Date.parse(r.departure) <= now.getTime());
@@ -71,7 +75,7 @@ export function deskStatus(
       ? "Arrived"
       : left
         ? "Left"
-        : list === 0
+        : list === "arrivals"
           ? late
             ? date === today
               ? "Late arrival"
@@ -79,9 +83,33 @@ export function deskStatus(
             : "Expected arrival"
           : late
             ? "Overdue"
-            : "Due out",
+            : list === "staying"
+              ? outDate(r) === today
+                ? "Due out today"
+                : "Staying"
+              : "Due out",
     late,
     at: arrived ? r.checked_in : left ? r.checked_out : "",
-    date: list === 0 ? day(r.arrival) : outDate(r),
+    date: list === "arrivals" ? day(r.arrival) : outDate(r),
   };
+}
+
+// When a checked-in stay came in and is due out, such as "In Dec 15 · Out
+// Dec 22". Dates outside the current year show the year.
+export function stayWindow(r: Rental, now = new Date()) {
+  const year = day(now).slice(0, 4);
+  const short = (date: string) =>
+    new Date(date + "T12:00:00Z").toLocaleDateString("en-US", {
+      timeZone: "UTC",
+      month: "short",
+      day: "numeric",
+      year: date.startsWith(year) ? undefined : "numeric",
+    });
+  const out = outDate(r);
+  return (
+    "In " +
+    short(day(r.checked_in || r.arrival)) +
+    " · " +
+    (out ? "Out " + short(out) : "No departure date")
+  );
 }

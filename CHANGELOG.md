@@ -1,5 +1,9 @@
 # Change log
 
+## 2026-12-19
+
+- Added **Staying** to [Front desk](README.md#front-desk): everyone checked in right now, by space, with when each truck came in and is due out, due-out and overdue stays marked, and a count above the list. See [D-072](docs/decisions.md#d-072--staying-list).
+
 ## 2026-12-18
 
 - Added [extra charges](README.md#extra-charges): staff can add a charge for any extra service a customer asks for, with a note of what it is for. It prints as its own line under the parking charge on invoices, receipts, confirmations and customer links, and the balance due includes it. Removing one needs a reason, keeps both entries and waits for a refund if it was paid. Needs the [extra charges migration](supabase/migrations/20261218233000_extra_charges.sql) before deploying. See [D-071](docs/decisions.md#d-071--extra-charges).

@@ -152,4 +152,6 @@
 
 - R-090. Let staff add a charge for an extra service to a stay, with a note of what it is for, and show it as its own line with the parking charge on the customer's invoice, receipt, confirmation and link. Include it in the balance due and payments, require a reason to remove it and keep a paid charge until it is refunded.
 
+- R-091. Let Front desk list everyone checked in right now, with when each truck came in and is due out, beside arrivals and departures.
+
 [Setup](../README.md)

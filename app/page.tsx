@@ -1,6 +1,12 @@
 "use client";
 import { TrialGate } from "./trial-gate";
-import { deskLists, deskStatus, shiftDay } from "./desk-lists";
+import {
+  deskLists,
+  deskStatus,
+  shiftDay,
+  stayWindow,
+  type DeskList,
+} from "./desk-lists";
 import { chargeTotal, discountTotal, localTrial, lockTrial } from "./model";
 import { BackdatedCheckout } from "./backdate";
 import { PaymentsDesk, ExtraDays, DiscountPanel, ChargePanel } from "./folio";
@@ -511,7 +517,7 @@ function FrontDesk({
   request: (item: DeskItem) => void;
   filter: (r: Rental) => boolean;
 }) {
-  const [queue, setQueue] = useState(0);
+  const [queue, setQueue] = useState<DeskList | number>("arrivals");
   // Arrivals and departures for another day; undefined follows today.
   const [picked, setPicked] = useState<string>();
   const { customer, vehicle, balance } = ledger(d);
@@ -524,8 +530,14 @@ function FrontDesk({
   const onDay = isToday
     ? ""
     : " " + (past ? "on" : "for") + " " + longDate(date);
-  const queues = [
+  const queues: {
+    key: DeskList;
+    name: string;
+    empty: string;
+    items: Rental[];
+  }[] = [
     {
+      key: "arrivals",
       name: "Arrivals",
       empty: isToday
         ? "No outstanding arrivals through today."
@@ -533,6 +545,7 @@ function FrontDesk({
       items: lists.arrivals,
     },
     {
+      key: "departures",
       name: "Departures",
       empty: isToday
         ? "No more departures scheduled today."
@@ -540,19 +553,45 @@ function FrontDesk({
       items: lists.departures,
     },
     {
+      key: "staying",
+      name: "Staying",
+      empty: "No trucks are checked in right now.",
+      items: lists.staying,
+    },
+    {
+      key: "overdue",
       name: "Overdue",
       empty: "No trucks past their departure time.",
       items: lists.overdue,
     },
   ];
-  const eventTime = (r: Rental) =>
-    queue === 0
-      ? r.checked_in || r.arrival
-      : (r.state === "closed" && r.checked_out) || r.departure;
-  const current = queues[queue] || queues[0];
+  const dated = queue === "arrivals" || queue === "departures";
+  const current = queues.find((x) => x.key === queue) || queues[0];
+  const list = current.key;
+  // Staying reads like the lot, by space; the other lists go by time.
+  const order = (r: Rental) =>
+    list === "staying"
+      ? r.space || Infinity
+      : Date.parse(
+          list === "arrivals"
+            ? r.checked_in || r.arrival
+            : (r.state === "closed" && r.checked_out) || r.departure,
+        );
   const items = current.items
     .filter(filter)
-    .sort((a, b) => Date.parse(eventTime(a)) - Date.parse(eventTime(b)));
+    .sort((a, b) => order(a) - order(b));
+  const statuses = new Map(
+    items.map((r) => [r.id, deskStatus(r, list, date, now)] as const),
+  );
+  const count = (label: string) =>
+    items.filter((r) => statuses.get(r.id)?.label === label).length;
+  const staying = [
+    items.length + " checked in now",
+    count("Due out today") && count("Due out today") + " due out today",
+    count("Overdue") && count("Overdue") + " overdue",
+  ]
+    .filter(Boolean)
+    .join(" · ");
   return (
     <section className="desk">
       <div className="deskTop">
@@ -571,11 +610,11 @@ function FrontDesk({
         </button>
       </div>
       <div className="deskQueues" role="group" aria-label="Front desk lists">
-        {queues.map(({ name, items }, i) => (
+        {queues.map(({ key, name, items }) => (
           <button
-            key={name}
-            aria-pressed={queue === i}
-            onClick={() => setQueue(i)}
+            key={key}
+            aria-pressed={queue === key}
+            onClick={() => setQueue(key)}
           >
             {name}
             <b>{items.filter(filter).length}</b>
@@ -600,7 +639,7 @@ function FrontDesk({
           </button>
         ))}
       </div>
-      {queue < 2 && (
+      {dated && (
         <div
           className="deskDate"
           role="group"
@@ -631,7 +670,7 @@ function FrontDesk({
           )}
         </div>
       )}
-      {queue >= 3 ? (
+      {typeof queue === "number" ? (
         <DeskTools
           key={queue}
           q={q}
@@ -644,11 +683,14 @@ function FrontDesk({
       ) : (
         <>
           <div role="status">
-            {!isToday && queue < 2 && items.length > 0 && (
+            {!isToday && dated && items.length > 0 && (
               <p className="deskSummary">
-                {items.length} {queue === 0 ? "arrival" : "departure"}
+                {items.length} {list === "arrivals" ? "arrival" : "departure"}
                 {items.length === 1 ? "" : "s"} {onDay.trim()}
               </p>
+            )}
+            {list === "staying" && items.length > 0 && (
+              <p className="deskSummary">{staying}</p>
             )}
             {!items.length && (
               <p>
@@ -658,7 +700,7 @@ function FrontDesk({
           </div>
           {items.map((r) => {
             const truck = vehicle(r.vehicle);
-            const status = deskStatus(r, queue, date, now);
+            const status = statuses.get(r.id) || deskStatus(r, list, date, now);
             const due = balance(r);
             return (
               <button className="deskRow" key={r.id} onClick={() => show(r)}>
@@ -679,7 +721,11 @@ function FrontDesk({
                 <span className={status.late ? "deskLate" : ""}>
                   {status.label}
                   <small>
-                    {status.at ? time(status.at) : calendarDate(status.date)}
+                    {list === "staying"
+                      ? stayWindow(r, now)
+                      : status.at
+                        ? time(status.at)
+                        : calendarDate(status.date)}
                   </small>
                 </span>
                 <span>
