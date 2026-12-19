@@ -3,7 +3,7 @@
   "private": true,
   "scripts": {
     "staging": "node tools/staging.mjs",
-    "test:shift": "tsc app/performance.ts --target es2022 --module commonjs --skipLibCheck --outDir .local-shift && node tests/shift.mjs",
+    "test:shift": "tsc app/performance.ts app/desk-lists.ts --target es2022 --module commonjs --skipLibCheck --outDir .local-shift && node tests/shift.mjs && node tests/desk-lists.mjs",
     "qa:demo": "node tools/qa-demo.mjs",
     "qa:hosted": "node tools/qa-hosted.mjs",
     "dev": "next dev --webpack",

@@ -320,3 +320,7 @@ Let staff send any customer a link to an invoice, receipt or confirmation, for o
 - **Records.** Creating and turning off a link go through the employee session checks and appear in the change log. Each open is counted with its first and latest time.
 
 Review the public page and function during [security sign-off](production.md#security-sign-off) before customers receive links. Not available in the desktop trial, which has no public address.
+
+## D-070 · Front desk days
+
+Let **Arrivals** and **Departures** on Front desk show any day. Today stays a work queue, unchanged: reservations still to arrive through today, and trucks still due out today. Any other day is a list for that date in Eastern time. A stay counts as arriving on the day it checked in, or on its booked arrival if it has not arrived, and as leaving on the day it checked out, or on its booked departure if it has not left. Earlier days therefore show who arrived and left, with times, plus reservations that never arrived and trucks that overstayed. Later days show bookings. Leases and cancelled stays are not listed, as for today. **Overdue** and the other lists ignore the chosen day. The rules live in [desk-lists.ts](../app/desk-lists.ts) and are checked with fixed dates by `npm run test:shift`.

@@ -212,6 +212,8 @@ Duplicate warnings flag matching phones, truck plates, waiting requests and over
 - **Departures** shows parked trucks due out today.
 - **Overdue** shows trucks still parked after their departure date. They keep their spaces until checkout. Open-ended stays remain under **Stays**.
 
+To see **Arrivals** or **Departures** for another day, use the date box above the list, or the arrows to step one day at a time. A later day lists every stay booked to arrive or leave that day. An earlier day lists who arrived or left, with times, plus reservations that never arrived and trucks that stayed past that departure date. Leases are not listed. **Today** returns to the day’s work queue. The chosen day stays while you open and close a stay. See [D-070](docs/decisions.md#d-070--front-desk-days).
+
 Use **Find a space** to open Availability for a new customer.
 
 ## Availability
@@ -300,7 +302,7 @@ The local trial server uses [trial reporting](tools/trial-reporting.cjs) with a 
 
 ## Fictional shift rehearsal
 
-Run **npm run test:shift** after installing dependencies. This compiles the reporting code into an ignored directory and runs one business day against a new in-memory database. It uses simulated employee sessions, synthetic payments and an accelerated stay. It requires no server, credentials, customer exports or external payment services.
+Run **npm run test:shift** after installing dependencies. This compiles the reporting and Front desk list code into an ignored directory, checks arrivals and departures by day against fixed fictional stays and runs one business day against a new in-memory database. It uses simulated employee sessions, synthetic payments and an accelerated stay. It requires no server, credentials, customer exports or external payment services.
 
 The [December 17 rehearsal](docs/production.md#fictional-shift-results) covers handover, check-in, a 130-space inspection, the initial close and a refund followed by a recount. This supplements the [browser tests](#fictional-browser-tests).
 
@@ -330,7 +332,7 @@ Use a disposable checkout with dependencies installed and no private configurati
 
 Run `node tests/phone.mjs` with Edge installed on a fresh demo. Run `node tests/concurrency.mjs` to race two browser sessions for one space and check both display the same reservation within the refresh window. These tests use one fictional operator and an embedded database. Repeat with separate staff accounts against staging before rollout.
 
-Run `node tests/group-links.mjs` on a fresh demo for a company group lease, the group invoice and customer links, including the customer page on a phone, a reload and turning a link off. Run `node tests/inspection-report.mjs` on a fresh demo for marking the rest of an inspection empty and the performance report PDF, including a download after a simulated deployment. Run `node tests/resume.mjs` on a fresh demo for space quick actions and reopening pages and unfinished walk-ins after a reload. For the sign-out warning, also run `npm run qa:hosted` in another terminal, then `node tests/session.mjs`. That server runs hosted mode against a Supabase address that does not exist; the test answers those requests itself, blocks real Supabase addresses and reads lot data from the fictional demo, so no account or key is used.
+Run `node tests/desk-dates.mjs` on a fresh demo for Front desk arrivals and departures on other days. Run `node tests/group-links.mjs` on a fresh demo for a company group lease, the group invoice and customer links, including the customer page on a phone, a reload and turning a link off. Run `node tests/inspection-report.mjs` on a fresh demo for marking the rest of an inspection empty and the performance report PDF, including a download after a simulated deployment. Run `node tests/resume.mjs` on a fresh demo for space quick actions and reopening pages and unfinished walk-ins after a reload. For the sign-out warning, also run `npm run qa:hosted` in another terminal, then `node tests/session.mjs`. That server runs hosted mode against a Supabase address that does not exist; the test answers those requests itself, blocks real Supabase addresses and reads lot data from the fictional demo, so no account or key is used.
 
 The demo bypasses sign-in only in development and uses an in-memory PGlite database seeded with fictional records. Restart to reset it. Keep it on loopback. Never enter live records in this mode.
 

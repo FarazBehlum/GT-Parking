@@ -148,4 +148,6 @@
 
 - R-088. Let staff send any customer a link to an invoice, receipt or confirmation that opens without an account, shows the current version and supports download and print. Links expire after 30 days, can be turned off, show when they were opened and expose only the document’s own fields.
 
+- R-089. Let Front desk show arrivals and departures for any chosen day, with a one-step return to today. Keep today’s work queue unchanged, show arrival and departure times for earlier days and keep the chosen day while a stay is open.
+
 [Setup](../README.md)

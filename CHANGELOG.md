@@ -2,6 +2,7 @@
 
 ## 2026-12-18
 
+- Added a day choice to [Front desk](README.md#front-desk) **Arrivals** and **Departures**: step through days or type a date to see what is booked for a later day or what happened on an earlier one. **Today** keeps the current work queue. See [D-070](docs/decisions.md#d-070--front-desk-days).
 - Added group leases: **Group reservation** for a company now offers **Fixed-term lease** with one full amount per space. See [D-068](docs/decisions.md#d-068--group-leases-and-group-documents).
 - Added one invoice or confirmation for every space booked together, numbered like INV-G000041, with each space, its confirmation number and amount, and group totals. Open it with **Group invoice and link** or **Spaces** in [Invoices & receipts](README.md#invoices-and-receipts).
 - Added customer document links for any customer: **Link** in Invoices & receipts creates a private 30-day link to the current invoice, receipt or confirmation, which opens without signing in. Staff can see when it was opened and turn it off. The [new migration](supabase/migrations/20261218201500_group_billing_links.sql) was applied to hosted staging by hand on December 18, ahead of the app code; see [current staging host](docs/production.md#current-staging-host). See [D-069](docs/decisions.md#d-069--customer-document-links).
