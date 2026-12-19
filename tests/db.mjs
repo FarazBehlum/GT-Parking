@@ -26,6 +26,7 @@ for (const f of [
   "supabase/migrations/20261218075730_inspection_mark_empty.sql",
   "supabase/migrations/20261218160954_delete_unused_employee.sql",
   "supabase/migrations/20261218201500_group_billing_links.sql",
+  "supabase/migrations/20261218233000_extra_charges.sql",
 ])
   await db.exec(readFileSync(f, "utf8"));
 const call = async (op, p = {}) =>
@@ -1216,6 +1217,71 @@ await call("deleteEmployee", { ...newStaff, version: 1, confirm: newStaff.id, re
 const deletedLog = await activityLog({ category: "Access", employee: newStaff.id });
 assert.match(deletedLog.rows[0].summary, /Training employee.*deleted/);
 assert.equal(deletedLog.rows[0].reason, "Duplicate");
+{
+ // Extra charges: what each is for, paid with parking, removed only with a reason.
+ await db.exec(staff);
+ const id=(await call("reserve",{space:3,name:"Charge test",plate:"CHG1",price:60,terms:"advance",arrival:new Date("2036-03-01T15:00:00Z"),departure:new Date("2036-03-03T15:00:00Z")})).rental;
+ const get=async()=>(await read()).rentals.find(x=>x.id===id);
+ const charge=async(extra={})=>call("charge",{rental:id,revision:(await get()).revision,month:1,amount:25,description:"Trailer wash",...extra});
+ assert.deepEqual((await get()).charges,[]);
+ await assert.rejects(charge({description:"   "}),/what the charge is for/);
+ await assert.rejects(charge({description:"x".repeat(101)}),/100 characters/);
+ await assert.rejects(charge({amount:0}),/\$0\.01/);
+ await assert.rejects(charge({amount:10000.01}),/\$0\.01/);
+ await assert.rejects(charge({amount:1.005}),/\$0\.01/);
+ await assert.rejects(charge({month:2}),/invoice/);
+ const stale=(await get()).revision;
+ const added=await charge({description:"  Trailer \n  wash "});
+ assert.equal(added.charge.description,"Trailer wash");
+ assert.equal(added.charge.actor,"Sam Demo");
+ await assert.rejects(charge({revision:stale}),/changed/);
+ await assert.rejects(call("payment",{rental:id,method:"Cash",amount:85.01}),/balance/);
+ await call("payment",{rental:id,method:"Cash",amount:85});
+ const remove=async(extra={})=>call("removeCharge",{rental:id,revision:(await get()).revision,original:1,reason:"Service not done",...extra});
+ await assert.rejects(remove({reason:" "}),/reason/);
+ await assert.rejects(remove({original:2}),/active charge/);
+ await assert.rejects(remove(),/Record a refund first/);
+ const receipt=(await read()).payments.find(p=>p.rental===id).id;
+ await db.exec(admin);
+ await call("refund",{original:receipt,amount:25,reason:"Wash refunded"});
+ await db.exec(staff);
+ await remove();
+ await assert.rejects(remove(),/active charge/);
+ const after=await get();
+ assert.deepEqual(after.charges.map(x=>[x.amount,x.original,x.description,x.reason]),[[25,null,"Trailer wash",null],[-25,1,"Trailer wash","Service not done"]]);
+ const log=await call("history",{rental:id});
+ assert.deepEqual([log[0].action,log[0].charge.amount,log[0].reason],["removeCharge",-25,"Service not done"]);
+ const first=log.find(e=>e.action==="charge");
+ assert.deepEqual([first.charge.amount,first.charge.description,first.reason,first.actor],[25,"Trailer wash","Trailer wash","Sam Demo"]);
+ // Shortening a stay counts charges against payments received.
+ await charge({amount:40,description:"Jump start"});
+ await call("payment",{rental:id,method:"Zelle",amount:40});
+ const base={rental:id,customer:after.customer,vehicle:after.vehicle,terms:"advance",notes:"",ratePlan:"fixed"};
+ await assert.rejects(call("details",{...base,revision:(await get()).revision,price:59,reason:"Lower price"}),/below payments/);
+ await call("details",{...base,revision:(await get()).revision,price:60,reason:"Rate review"});
+ // Customer links show active charges only, without staff details.
+ await charge({amount:12.5,description:"Air for tires"});
+ await call("removeCharge",{rental:id,revision:(await get()).revision,original:4,reason:"Entered twice"});
+ const link=await call("shareLink",{rental:id,kind:"Invoice"});
+ await db.exec("set role anon");
+ const opened=await shared(link.token);
+ await db.exec("reset role");
+ assert.deepEqual(opened.rentals[0].charges.map(x=>[x.id,x.month,x.amount,x.description]),[[3,1,40,"Jump start"]]);
+ assert.equal(opened.rentals[0].charges[0].actor,undefined);
+ assert.equal(opened.rentals[0].charges[0].employee,undefined);
+ // Monthly agreements take charges on one invoice period.
+ const monthly=await saved(agreement);
+ const third=monthly.months.length>=3?3:monthly.months.length;
+ const paidThird=(await read()).payments.filter(p=>p.rental===agreement&&(p.billing_month||1)===third).reduce((s,p)=>s+Math.round(p.amount*100),0)/100;
+ const owed=Math.round((monthly.months[third-1].amount-paidThird)*100)/100;
+ await call("charge",{rental:agreement,revision:monthly.revision,month:third,amount:10,description:"Pressure wash"});
+ await assert.rejects(call("payment",{rental:agreement,billingMonth:third,amount:owed+10.01,method:"Cash"}),/monthly invoice balance/);
+ await call("payment",{rental:agreement,billingMonth:third,amount:owed+10,method:"Cash"});
+ await db.exec(admin);
+ await db.exec("set role authenticated");
+ await assert.rejects(db.query("select gt_internal.charge_total('[]')"),/permission denied/);
+ await db.exec("reset role");
+}
 await db.exec("update employees set role='disabled' where id=auth.uid()");
 await assert.rejects(snapshot(), /Employee access/);
 await assert.rejects(report("Read"), /Employee access/);

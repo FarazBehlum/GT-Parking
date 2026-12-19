@@ -150,4 +150,6 @@
 
 - R-089. Let Front desk show arrivals and departures for any chosen day, with a one-step return to today. Keep today’s work queue unchanged, show arrival and departure times for earlier days and keep the chosen day while a stay is open.
 
+- R-090. Let staff add a charge for an extra service to a stay, with a note of what it is for, and show it as its own line with the parking charge on the customer's invoice, receipt, confirmation and link. Include it in the balance due and payments, require a reason to remove it and keep a paid charge until it is refunded.
+
 [Setup](../README.md)

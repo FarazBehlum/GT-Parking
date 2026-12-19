@@ -218,6 +218,19 @@ async function withDiscounts(pending: Promise<PGlite>) {
         "utf8",
       ),
     );
+  if (
+    !(
+      await db.query(
+        "select 1 from information_schema.columns where table_schema='public' and table_name='rentals' and column_name='charges'",
+      )
+    ).rows.length
+  )
+    await db.exec(
+      readFileSync(
+        process.cwd() + "/supabase/migrations/20261218233000_extra_charges.sql",
+        "utf8",
+      ),
+    );
   return db;
 }
 let ready: Promise<PGlite> | undefined;

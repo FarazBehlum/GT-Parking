@@ -1,4 +1,4 @@
-import { discountTotal } from "./model";
+import { chargeTotal, discountTotal } from "./model";
 import {
   type Data,
   type Rental,
@@ -122,7 +122,11 @@ export function performanceReport(data: Snapshot, from: string, to: string) {
     else
       billingPeriods(r).forEach((bill, i) => {
         const invoice = invoiceNumber(r.id, i);
-        const amount = cents(bill.amount) - cents(discountTotal(r, i));
+        // Extra charges count with the invoice period they were added to.
+        const amount =
+          cents(bill.amount) +
+          cents(chargeTotal(r, i)) -
+          cents(discountTotal(r, i));
         if (inRange(bill.start)) {
           const at = Math.max(
             midnight(bill.start),

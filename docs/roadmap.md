@@ -54,7 +54,7 @@ Also added on December 18 at the operator’s request: marking the rest of an in
 
 - How should staff settle a lease that ends early if a credit or refund is agreed?
 
-- Do agreed prices include sales tax?
+- Do agreed prices include sales tax? Do [extra charges](../README.md#extra-charges) for services need it?
 - Which spaces are between the workshop and office?
 - Will the team enable [leaked-password protection](https://supabase.com/docs/guides/auth/password-security) on a qualifying paid plan before production?
 - Repeat the [local concurrency and recovery rehearsal](../README.md#local-recovery-rehearsal) in an isolated hosted environment. Resolve payment and space exceptions and verify [opening balances](import.md#opening-balances) before importing.

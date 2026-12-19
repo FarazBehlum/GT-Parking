@@ -1,9 +1,9 @@
 "use client";
 import { TrialGate } from "./trial-gate";
 import { deskLists, deskStatus, shiftDay } from "./desk-lists";
-import { discountTotal, localTrial, lockTrial } from "./model";
+import { chargeTotal, discountTotal, localTrial, lockTrial } from "./model";
 import { BackdatedCheckout } from "./backdate";
-import { PaymentsDesk, ExtraDays, DiscountPanel } from "./folio";
+import { PaymentsDesk, ExtraDays, DiscountPanel, ChargePanel } from "./folio";
 import {
   Contracts,
   ContractSummary,
@@ -297,6 +297,8 @@ function EditDates({
     ? days * original.daily_rate
     : original.price;
   const received = paid(stay) + discountTotal(stay);
+  // Extra charges stay on the invoice whatever the dates.
+  const extras = chargeTotal(stay);
   const changed = arrival !== initialDate || departure !== outDate(original);
   const stale =
     original.state !== stay.state ||
@@ -327,7 +329,7 @@ function EditDates({
   )
     warning =
       "This space is unavailable for those dates. Choose different dates or move the stay first.";
-  else if (total != null && total < received)
+  else if (total != null && total + extras < received)
     warning =
       "The new total is below payments received. Review payments before shortening this stay.";
   return (
@@ -409,6 +411,11 @@ function EditDates({
               <output>
                 New total <strong>{money(total)}</strong>
               </output>
+              {extras > 0 && (
+                <output>
+                  Extra charges <span>{money(extras)}</span>
+                </output>
+              )}
               <output>
                 Paid <span>{money(paid(stay))}</span>
               </output>
@@ -418,8 +425,8 @@ function EditDates({
                 </output>
               )}
               <output aria-live="polite">
-                {total >= received ? "Balance due" : "Excess payment"}{" "}
-                <strong>{money(Math.abs(total - received))}</strong>
+                {total + extras >= received ? "Balance due" : "Excess payment"}{" "}
+                <strong>{money(Math.abs(total + extras - received))}</strong>
               </output>
             </>
           )}
@@ -2065,6 +2072,9 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
                         ? "In advance"
                         : "Due at departure"}
                   </p>
+                  {chargeTotal(r) > 0 && (
+                    <p>Extra charges {money(chargeTotal(r))}</p>
+                  )}
                   <p>
                     Received {money(paid(r))}
                     <small>Net of refunds and corrections</small>
@@ -2079,6 +2089,12 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
                         : "Balance " + money(balance(r))}
                   </b>
                 </div>
+                <ChargePanel
+                  key={"charges-" + r.id}
+                  r={r}
+                  d={d}
+                  reload={reload}
+                />
                 <DiscountPanel key={r.id} r={r} d={d} reload={reload} />
                 <ExtraDays r={r} />
                 {contract(r) && r.state !== "cancelled" ? (

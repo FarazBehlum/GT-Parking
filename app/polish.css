@@ -458,3 +458,15 @@ dialog.sessionWarning::backdrop {
   color: #42576b;
   font-weight: 600;
 }
+
+/* Extra charges reuse the discount panel; these cover the extra pieces. */
+.chargeHint {
+  margin: 10px 0;
+  color: #4a6277;
+}
+.chargePanel label small {
+  display: block;
+  margin-top: 4px;
+  color: #4a6277;
+  font-weight: 400;
+}

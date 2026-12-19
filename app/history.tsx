@@ -30,8 +30,11 @@ type Entry = {
   reason?: string;
   legacy: boolean;
   discount?: { month: number; amount: number };
+  charge?: { month: number; amount: number; description: string };
 };
 export const actions: Record<string, string> = {
+  charge: "Extra charge added",
+  removeCharge: "Extra charge removed",
   discount: "Discount applied",
   reverseDiscount: "Discount reversed",
   reserve: "Reservation created",
@@ -258,7 +261,14 @@ export function ChangeLog({
                   <time dateTime={e.at}>{timestamp(e.at)}</time>
                   {e.legacy ? " · Historical" : ""}
                 </p>
-                {e.discount ? (
+                {e.charge ? (
+                  <p>
+                    Invoice {e.charge.month} ·{" "}
+                    {money(Math.abs(e.charge.amount))}
+                    <br />
+                    <b>For</b> · {e.charge.description}
+                  </p>
+                ) : e.discount ? (
                   <p>
                     Invoice {e.discount.month} ·{" "}
                     {money(Math.abs(e.discount.amount))}
@@ -266,7 +276,7 @@ export function ChangeLog({
                 ) : (
                   <Differences entry={e} d={d} />
                 )}
-                {e.reason && (
+                {e.reason && e.action !== "charge" && (
                   <p>
                     <b>Reason</b> · {e.reason}
                   </p>

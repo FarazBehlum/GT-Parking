@@ -102,6 +102,19 @@ export type Space = {
   repair?: number;
 };
 export type Month = { start: string; end: string; due: string; amount: number };
+// An extra service on a stay's invoice. Removing one adds a negative entry
+// that points to the original; customer links receive active charges only.
+export type Charge = {
+  id: number;
+  month: number;
+  amount: number;
+  original?: number | null;
+  description: string;
+  reason?: string | null;
+  actor?: string;
+  employee?: string;
+  created: string;
+};
 export type Discount = {
   id: number;
   month: number;
@@ -114,6 +127,7 @@ export type Discount = {
 };
 export type Rental = {
   discounts?: Discount[];
+  charges?: Charge[];
   booking_name?: string;
   company_name?: string;
   lease_type?: "term";
@@ -273,12 +287,30 @@ export const discountTotal = (r: Rental, index?: number) =>
       (x) => index === undefined || x.month === index + 1,
     ),
   );
+// Net extra charges, for one invoice period or the whole stay.
+export const chargeTotal = (r: Rental, index?: number) =>
+  sum(
+    (r.charges || []).filter(
+      (x) => index === undefined || x.month === index + 1,
+    ),
+  );
+// Charges still on the invoice: added and not removed.
+export const activeCharges = (r: Rental, index?: number) =>
+  (r.charges || []).filter(
+    (x) =>
+      x.amount > 0 &&
+      !x.original &&
+      !r.charges!.some((y) => y.original === x.id) &&
+      (index === undefined || x.month === index + 1),
+  );
 export function ledger(d: Data) {
   const paid = (r: Rental) => sum(d.payments.filter((p) => p.rental === r.id));
   const balance = (r: Rental) =>
     r.state === "cancelled" || r.price == null
       ? 0
-      : Math.round((r.price - discountTotal(r) - paid(r)) * 100) / 100;
+      : Math.round(
+          (r.price + chargeTotal(r) - discountTotal(r) - paid(r)) * 100,
+        ) / 100;
   const customer = (id: number) => d.customers.find((c) => c.id === id)!;
   const vehicle = (id: number) => d.vehicles.find((v) => v.id === id);
   const live = d.rentals.filter((r) =>
@@ -362,7 +394,8 @@ export function billingPeriods(r: Rental): Month[] {
 }
 export const installmentBalance = (d: Data, r: Rental, index: number) =>
   Math.round(
-    (billingPeriods(r)[index].amount -
+    (billingPeriods(r)[index].amount +
+      chargeTotal(r, index) -
       discountTotal(r, index) -
       sum(
         d.payments.filter(

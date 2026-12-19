@@ -2,6 +2,7 @@
 
 ## 2026-12-18
 
+- Added [extra charges](README.md#extra-charges): staff can add a charge for any extra service a customer asks for, with a note of what it is for. It prints as its own line under the parking charge on invoices, receipts, confirmations and customer links, and the balance due includes it. Removing one needs a reason, keeps both entries and waits for a refund if it was paid. Needs the [extra charges migration](supabase/migrations/20261218233000_extra_charges.sql) before deploying. See [D-071](docs/decisions.md#d-071--extra-charges).
 - Added a day choice to [Front desk](README.md#front-desk) **Arrivals** and **Departures**: step through days or type a date to see what is booked for a later day or what happened on an earlier one. **Today** keeps the current work queue. See [D-070](docs/decisions.md#d-070--front-desk-days).
 - Added group leases: **Group reservation** for a company now offers **Fixed-term lease** with one full amount per space. See [D-068](docs/decisions.md#d-068--group-leases-and-group-documents).
 - Added one invoice or confirmation for every space booked together, numbered like INV-G000041, with each space, its confirmation number and amount, and group totals. Open it with **Group invoice and link** or **Spaces** in [Invoices & receipts](README.md#invoices-and-receipts).

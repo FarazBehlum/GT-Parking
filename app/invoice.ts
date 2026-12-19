@@ -1,4 +1,4 @@
-import { discountTotal } from "./model";
+import { activeCharges, chargeTotal, discountTotal } from "./model";
 import { PDFDocument, StandardFonts, rgb, type PDFPage } from "pdf-lib";
 import { logo } from "./brand";
 import {
@@ -85,6 +85,7 @@ export function prepareDocument(
         ...s,
         price: month.amount,
         discounts: s.discounts?.filter((x) => x.month === period + 1),
+        charges: s.charges?.filter((x) => x.month === period + 1),
         monthly_start: month.start,
         terms: month.due === month.start ? "advance" : "departure",
         arrival: month.start + "T12:00:00Z",
@@ -261,6 +262,30 @@ export async function createDocument(
         }),
       );
     }
+  }
+  // Splits text into at most `limit` lines that fit `max`; text() shrinks
+  // whatever still overflows on the last line.
+  function wrap(value: string, size: number, strong: boolean, max: number) {
+    const font = strong ? bold : regular;
+    const width = (str: string) => {
+      try {
+        return font.widthOfTextAtSize(str, size);
+      } catch {
+        ctx.font = (strong ? "bold " : "") + size + "px Arial";
+        return ctx.measureText(str).width;
+      }
+    };
+    const lines: string[] = [];
+    let current = "";
+    for (const word of value.replace(/\s+/g, " ").trim().split(" ")) {
+      const next = current ? current + " " + word : word;
+      if (current && lines.length < 1 && width(next) > max) {
+        lines.push(current);
+        current = word;
+      } else current = next;
+    }
+    if (current) lines.push(current);
+    return lines;
   }
   function start() {
     page = pdf.addPage([612, 792]);
@@ -460,6 +485,37 @@ export async function createDocument(
       y += 34;
       box(40, y, 532, 1, line);
     }
+    // Extra services, each under its space and confirmation.
+    for (const s of stays) {
+      for (const c of activeCharges(s)) {
+        const lines = wrap(c.description, 10, true, 258);
+        const height = 21 + lines.length * 13;
+        if (y + height > 684) {
+          finish();
+          start();
+          y = 190;
+          head();
+        }
+        text(s.space ? String(s.space) : "—", 53, y + 20, 11, false, muted);
+        lines.forEach((value, i) =>
+          text(value, 118, y + 15 + i * 13, 10, true, ink, false, 258),
+        );
+        text(
+          "Extra charge · Added " + date(new Date(c.created)),
+          118,
+          y + 15 + lines.length * 13,
+          9,
+          false,
+          muted,
+          false,
+          258,
+        );
+        text(confirmationNumber(s.id), 388, y + 20, 10, true, teal);
+        text(money(c.amount), 559, y + 20, 11, true, ink, true);
+        y += height;
+        box(40, y, 532, 1, line);
+      }
+    }
     y += 24;
     function paymentHeading() {
       text("PAYMENT HISTORY", 40, y, 9, true, teal);
@@ -506,6 +562,7 @@ export async function createDocument(
       y += 21;
     }
     const agreed = cents(stays.map((s) => s.price ?? 0)),
+      extras = cents(stays.map((s) => chargeTotal(s))),
       discounted = cents(stays.map((s) => discountTotal(s)));
     // Keep the totals box above the footer rule at 727.
     const lines = priced
@@ -566,12 +623,16 @@ export async function createDocument(
     }
     if (priced) {
       total(
-        kind === "Invoice" && !discounted ? "Invoice total" : "Agreed total",
-        money(agreed),
+        kind === "Invoice" && !discounted
+          ? "Invoice total"
+          : extras
+            ? "Total"
+            : "Agreed total",
+        money(cents([agreed, extras])),
       );
       if (discounted) {
         total("Discount", "-" + money(discounted));
-        total("After discount", money(agreed - discounted));
+        total("After discount", money(cents([agreed, extras, -discounted])));
       }
       total("Net payments", money(net));
       if (due === 0) total("Balance due", money(0));
@@ -719,7 +780,42 @@ export async function createDocument(
   );
   text(priced ? money(r.price) : "Pending", 559, 390, 11, true, ink, true);
   box(40, 419, 532, 1, line);
-  let y = 445;
+  let y = 419;
+  // Extra services the customer asked for, each with what it is for.
+  for (const c of activeCharges(r)) {
+    const lines = wrap(c.description, 10, true, 280);
+    const height = 23 + lines.length * 13;
+    if (y + height > 700) {
+      finish();
+      start();
+      y = 190;
+      box(40, y, 532, 29, ink);
+      text("SERVICE", 53, y + 19, 9, true, white);
+      text("QTY", 350, y + 19, 9, true, white, true);
+      text("RATE", 448, y + 19, 9, true, white, true);
+      text("AMOUNT", 559, y + 19, 9, true, white, true);
+      y += 29;
+    }
+    lines.forEach((value, i) =>
+      text(value, 53, y + 17 + i * 13, 10, true, ink, false, 280),
+    );
+    text(
+      "Extra charge · Added " + date(new Date(c.created)),
+      53,
+      y + 17 + lines.length * 13,
+      9,
+      false,
+      muted,
+      false,
+      280,
+    );
+    text("1", 350, y + 18, 10, false, ink, true);
+    text(money(c.amount), 448, y + 18, 10, false, ink, true);
+    text(money(c.amount), 559, y + 18, 11, true, ink, true);
+    y += height;
+    box(40, y, 532, 1, line);
+  }
+  y += 26;
   if (kind === "Confirmation" && r.daily_rate) {
     text(
       "Daily rates · One-day minimum. Cash or Zelle $30.00   /   Credit card $31.00",
@@ -762,7 +858,15 @@ export async function createDocument(
     text(money(p.amount), 572, y, 10, true, ink, true);
     y += 21;
   }
-  if (y > (discountTotal(r) ? 505 : 550)) {
+  const extras = chargeTotal(r),
+    off = discountTotal(r);
+  // Keep the totals box above the footer rule at 727.
+  const lines = priced
+    ? 2 + (off ? 2 : 0) + (due === 0 ? 1 : 0)
+    : payments.length
+      ? 1
+      : 0;
+  if (y > 638 - lines * 20) {
     finish();
     start();
     y = 196;
@@ -775,7 +879,10 @@ export async function createDocument(
     monthIndex === undefined && r.months?.length
       ? r.months.find(
           (month, index) =>
-            Math.round((month.amount - discountTotal(r, index)) * 100) >
+            Math.round(
+              (month.amount + chargeTotal(r, index) - discountTotal(r, index)) *
+                100,
+            ) >
             payments
               .filter((p) => (p.billing_month || 1) === index + 1)
               .reduce((total, p) => total + Math.round(p.amount * 100), 0),
@@ -817,14 +924,16 @@ export async function createDocument(
   }
   if (priced) {
     total(
-      kind === "Invoice" && !discountTotal(r)
+      kind === "Invoice" && !off
         ? "Invoice total"
-        : "Agreed total",
-      money(r.price),
+        : extras
+          ? "Total"
+          : "Agreed total",
+      money(cents([r.price, extras])),
     );
-    if (discountTotal(r)) {
-      total("Discount", "-" + money(discountTotal(r)));
-      total("After discount", money(r.price - discountTotal(r)));
+    if (off) {
+      total("Discount", "-" + money(off));
+      total("After discount", money(cents([r.price, extras, -off])));
     }
     total("Net payments", money(net));
     if (due === 0) total("Balance due", money(0));

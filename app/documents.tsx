@@ -1,4 +1,4 @@
-import { discountTotal } from "./model";
+import { chargeTotal, discountTotal } from "./model";
 import { useState, useEffect } from "react";
 import {
   Download,
@@ -65,7 +65,9 @@ function TextDraft({
     ? stays.map(endOf).filter(Boolean).sort().at(-1) || ""
     : endOf(stay);
   const discounts = stays.reduce((s, x) => s + discountTotal(x), 0);
-  const agreed = stays.reduce((s, x) => s + (x.price ?? 0), 0) - discounts;
+  const extras = stays.reduce((s, x) => s + chargeTotal(x), 0);
+  const agreed =
+    stays.reduce((s, x) => s + (x.price ?? 0), 0) + extras - discounts;
   const [body, edit] = useState(
     [
       "GT Parking - " + doc.title + " " + doc.number,
@@ -79,6 +81,7 @@ function TextDraft({
       stays.every((s) => s.price != null)
         ? "Total " +
           money(agreed) +
+          (extras ? " including " + money(extras) + " extra charges" : "") +
           (discounts ? " after " + money(discounts) + " discount" : "") +
           " | Paid " +
           money(paid)

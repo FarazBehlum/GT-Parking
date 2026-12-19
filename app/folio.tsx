@@ -3,6 +3,7 @@ import {
   type Data,
   type Rental,
   type Payment,
+  type Charge,
   day,
   calendarDate,
   money,
@@ -11,6 +12,7 @@ import {
   billingPeriods,
   installmentBalance,
   discountTotal,
+  chargeTotal,
   type Discount,
   invoiceNumber,
   confirmationNumber,
@@ -700,6 +702,238 @@ export function DiscountPanel({
                 : original
                   ? "Confirm reversal"
                   : "Confirm discount"}
+            </button>
+          </div>
+        </form>
+      )}
+    </section>
+  );
+}
+
+// Extra services a customer asked for, each with what it is for. They appear
+// on the invoice with the parking charge. Removing one keeps both entries.
+export function ChargePanel({
+  r,
+  d,
+  reload,
+}: {
+  r: Rental;
+  d: Data;
+  reload: () => Promise<void>;
+}) {
+  const [mode, setMode] = useState<{ original?: Charge; revision: string }>();
+  const [index, select] = useState(0);
+  const [what, describe] = useState("");
+  const [value, change] = useState("");
+  const [reason, explain] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [message, note] = useState("");
+  const [error, warn] = useState("");
+  const entries = r.charges || [];
+  const periods = billingPeriods(r);
+  const active = r.price != null && r.state !== "cancelled";
+  const original = mode?.original;
+  // New charges go on the first invoice still owing money, else the latest.
+  const open = periods.findIndex((_, i) => installmentBalance(d, r, i) > 0);
+  function start(item?: Charge) {
+    select(item ? item.month - 1 : open >= 0 ? open : periods.length - 1);
+    describe("");
+    change("");
+    explain("");
+    note("");
+    warn("");
+    setMode({ original: item, revision: r.revision });
+  }
+  const due = periods[index] ? installmentBalance(d, r, index) : 0;
+  const amount = original ? -original.amount : Number(value);
+  const priced =
+    /^\d+(\.\d{1,2})?$/.test(value) && amount > 0 && amount <= 10000;
+  // Removing a paid charge would leave payments above the invoice total.
+  const overpaid = !!original && due + amount < 0;
+  const valid = original
+    ? !overpaid && !!reason.trim()
+    : priced && !!what.trim();
+  const stale = mode && r.revision !== mode.revision;
+  if (r.state === "cancelled" && !entries.length) return null;
+  if (r.price == null)
+    return r.state === "cancelled" ? null : (
+      <p className="chargeHint">Set the agreed price to add extra charges.</p>
+    );
+  return (
+    <section className="discountPanel chargePanel" aria-label="Extra charges">
+      {entries.length > 0 && (
+        <details>
+          <summary>Extra charges · {money(chargeTotal(r))}</summary>
+          {entries
+            .slice()
+            .reverse()
+            .map((item) => {
+              const removed = entries.some((x) => x.original === item.id);
+              return (
+                <div className="discountEntry" key={item.id}>
+                  <strong>
+                    {item.original
+                      ? "Removal"
+                      : removed
+                        ? "Removed charge"
+                        : "Extra charge"}{" "}
+                    · {money(Math.abs(item.amount))}
+                  </strong>
+                  <span>{item.description}</span>
+                  <small>
+                    {invoiceNumber(r.id, item.month - 1)} · {item.actor} ·{" "}
+                    {time(item.created)}
+                  </small>
+                  {item.reason && <span>Reason · {item.reason}</span>}
+                  {active && !mode && !item.original && !removed && (
+                    <button type="button" onClick={() => start(item)}>
+                      Remove charge
+                    </button>
+                  )}
+                </div>
+              );
+            })}
+        </details>
+      )}
+      {message && <p role="status">{message}</p>}
+      {!mode && active && (
+        <button type="button" onClick={() => start()}>
+          Add extra charge
+        </button>
+      )}
+      {mode && (
+        <form
+          onSubmit={async (event) => {
+            event.preventDefault();
+            if (!valid || busy || stale) return;
+            setBusy(true);
+            warn("");
+            try {
+              await call(original ? "removeCharge" : "charge", {
+                rental: r.id,
+                revision: mode.revision,
+                ...(original
+                  ? { original: original.id, reason: reason.trim() }
+                  : {
+                      month: index + 1,
+                      amount: value,
+                      description: what.trim(),
+                    }),
+              });
+              await reload();
+              setMode(undefined);
+              note(
+                original
+                  ? money(original.amount) +
+                      " charge for " +
+                      original.description +
+                      " removed."
+                  : money(amount) + " charge added for " + what.trim() + ".",
+              );
+            } catch (e) {
+              warn((e as Error).message);
+            } finally {
+              setBusy(false);
+            }
+          }}
+        >
+          <strong>
+            {original
+              ? "Remove " + money(original.amount) + " charge"
+              : "Add extra charge"}
+          </strong>
+          {original ? (
+            <span>{original.description}</span>
+          ) : (
+            <label>
+              What is it for?
+              <input
+                autoFocus
+                required
+                maxLength={100}
+                disabled={busy}
+                value={what}
+                aria-describedby={"charge-help-" + r.id}
+                onChange={(e) => describe(e.target.value)}
+              />
+              <small id={"charge-help-" + r.id}>
+                Printed on the customer’s invoice, for example Trailer wash.
+              </small>
+            </label>
+          )}
+          {!original && periods.length > 1 ? (
+            <label>
+              Invoice
+              <select
+                value={index}
+                disabled={busy}
+                onChange={(e) => select(Number(e.target.value))}
+              >
+                {periods.map((period, i) => (
+                  <option key={i} value={i}>
+                    {invoiceNumber(r.id, i)} · {calendarDate(period.start)} ·{" "}
+                    {money(installmentBalance(d, r, i))} due
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : (
+            <small>
+              {invoiceNumber(r.id, index)} · {money(due)} due now
+            </small>
+          )}
+          {original ? (
+            <label>
+              Reason for removal
+              <input
+                autoFocus
+                required
+                maxLength={300}
+                disabled={busy}
+                value={reason}
+                onChange={(e) => explain(e.target.value)}
+              />
+            </label>
+          ) : (
+            <label>
+              Amount ($)
+              <input
+                type="number"
+                inputMode="decimal"
+                min="0.01"
+                max="10000"
+                step="0.01"
+                required
+                disabled={busy}
+                value={value}
+                onChange={(e) => change(e.target.value)}
+              />
+            </label>
+          )}
+          <output aria-live="polite">
+            {overpaid
+              ? "Payments exceed this invoice without the charge. Record a refund first."
+              : original || priced
+                ? "New invoice balance " + money(due + amount)
+                : "Enter an amount from $0.01 to $10,000.00"}
+          </output>
+          {(stale || error) && (
+            <p role="alert">
+              {stale
+                ? "Stay changed. Cancel and review the current balance."
+                : error}
+            </p>
+          )}
+          <div>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => setMode(undefined)}
+            >
+              Cancel
+            </button>{" "}
+            <button className="primary" disabled={busy || !!stale || !valid}>
+              {busy ? "Saving…" : original ? "Remove charge" : "Add charge"}
             </button>
           </div>
         </form>
