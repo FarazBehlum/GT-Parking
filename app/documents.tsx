@@ -9,6 +9,8 @@ import {
   Copy,
   Send,
   Link2,
+  Image as ImageIcon,
+  FileImage,
 } from "lucide-react";
 import {
   invoiceNumber,
@@ -31,8 +33,11 @@ import {
   type Kind,
 } from "./invoice";
 import {
+  copyImage,
   directEmail,
+  documentImage,
   download,
+  imageFile,
   emailDraft,
   printDocument,
   sendEmail,
@@ -233,12 +238,27 @@ export function Documents({
       active = false;
     };
   }, [key]);
-  async function act(action: "print" | "draft" | "share" | "send") {
+  async function act(
+    action: "print" | "draft" | "share" | "send" | "copy" | "jpg",
+  ) {
     if (!doc || !r) return;
     say("");
     fail("");
     setNotice("");
     try {
+      // Copy first, before anything waits, so the browser still counts the tap.
+      if (action === "copy") {
+        await copyImage(doc);
+        say(
+          "Copied " +
+            doc.title.toLowerCase() +
+            " " +
+            doc.number +
+            " as an image. Paste it into a text or email to the customer.",
+        );
+      }
+      if (action === "jpg")
+        download(imageFile(doc, await documentImage(doc, "image/jpeg")));
       if (action === "send") {
         const recipient = to.trim();
         setSending(true);
@@ -289,9 +309,11 @@ export function Documents({
       fail(
         action === "share"
           ? "Sharing failed. Download the PDF and attach it manually."
-          : e instanceof Error
-            ? e.message
-            : "Could not prepare the document.",
+          : action === "copy" && e instanceof Error && e.name !== "Error"
+            ? "Copying was blocked. Use Download JPG and attach the file."
+            : e instanceof Error
+              ? e.message
+              : "Could not prepare the document.",
       );
     }
   }
@@ -481,6 +503,14 @@ export function Documents({
             <button disabled={!doc} onClick={() => doc && download(doc.file)}>
               <Download size={17} />
               Download PDF
+            </button>
+            <button disabled={!doc} onClick={() => act("copy")}>
+              <ImageIcon size={17} />
+              Copy image
+            </button>
+            <button disabled={!doc} onClick={() => act("jpg")}>
+              <FileImage size={17} />
+              Download JPG
             </button>
             <button disabled={!doc} onClick={() => act("print")}>
               <Printer size={17} />
