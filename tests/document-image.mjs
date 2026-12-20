@@ -138,10 +138,7 @@ try {
     await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth),
     "Document panel fits a phone",
   );
-  await page.screenshot({
-    path: process.env.SHOT || "/dev/null",
-    fullPage: false,
-  });
+  if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT });
   assert.deepEqual(errors, []);
   console.log(
     "Document image copy, JPG download, fallback, keyboard and phone layout passed",

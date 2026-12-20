@@ -3,6 +3,7 @@
 ## 2026-12-20
 
 - Added **Copy image** and **Download JPG** to [Invoices & receipts](README.md#invoices-and-receipts): copy an invoice, receipt or confirmation as one picture and paste it into a text, or save it as a JPG to attach. See [D-073](docs/decisions.md#d-073--invoice-as-an-image).
+- Fixed the document image browser check, which failed at its last step unless `SHOT` named a screenshot file. It now takes the screenshot only when `SHOT` is set, like the other browser checks.
 
 ## 2026-12-19
 
