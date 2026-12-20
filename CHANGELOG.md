@@ -1,5 +1,9 @@
 # Change log
 
+## 2026-12-20
+
+- Added **Copy image** and **Download JPG** to [Invoices & receipts](README.md#invoices-and-receipts): copy an invoice, receipt or confirmation as one picture and paste it into a text, or save it as a JPG to attach. See [D-073](docs/decisions.md#d-073--invoice-as-an-image).
+
 ## 2026-12-19
 
 - Added **Staying** to [Front desk](README.md#front-desk): everyone checked in right now, by space, with when each truck came in and is due out, due-out and overdue stays marked, and a count above the list. See [D-072](docs/decisions.md#d-072--staying-list).

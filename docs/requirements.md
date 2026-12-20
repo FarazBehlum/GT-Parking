@@ -154,4 +154,6 @@
 
 - R-091. Let Front desk list everyone checked in right now, with when each truck came in and is due out, beside arrivals and departures.
 
+- R-092. Let staff copy an invoice, receipt or confirmation to the clipboard as a picture, or download it as a JPG, beside the PDF options, so it can be pasted or attached in a text.
+
 [Setup](../README.md)

@@ -60,6 +60,60 @@ export function download(file: File) {
   setTimeout(() => URL.revokeObjectURL(href), 60000);
 }
 
+// One picture of the whole document, pages stacked top to bottom, built from
+// the same page images as the PDF. JPEG for files to send, PNG for the
+// clipboard, which browsers accept only as PNG.
+export async function documentImage(
+  doc: CustomerDocument,
+  type: "image/jpeg" | "image/png",
+) {
+  const pages = await Promise.all(
+    doc.pages.map(async (src) => {
+      const img = new Image();
+      img.src = src;
+      await img.decode();
+      return img;
+    }),
+  );
+  const gap = pages.length > 1 ? 24 : 0;
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(...pages.map((p) => p.naturalWidth));
+  canvas.height =
+    pages.reduce((s, p) => s + p.naturalHeight, 0) + gap * (pages.length - 1);
+  const ctx = canvas.getContext("2d")!;
+  // JPEG has no transparency; the gap between pages shows as light grey.
+  ctx.fillStyle = gap ? "#d4e0e7" : "#ffffff";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  let y = 0;
+  for (const p of pages) {
+    ctx.drawImage(p, 0, y);
+    y += p.naturalHeight + gap;
+  }
+  const blob = await new Promise<Blob | null>((done) =>
+    canvas.toBlob(done, type, 0.92),
+  );
+  if (!blob) throw Error("Could not prepare the image.");
+  return blob;
+}
+
+export function imageFile(doc: CustomerDocument, blob: Blob) {
+  return new File([blob], doc.file.name.replace(/\.pdf$/, ".jpg"), {
+    type: "image/jpeg",
+  });
+}
+
+// Safari needs clipboard.write called straight from the tap, so the image is
+// handed over as a promise that finishes afterwards.
+export async function copyImage(doc: CustomerDocument) {
+  if (!navigator.clipboard?.write || typeof ClipboardItem === "undefined")
+    throw Error(
+      "This browser cannot copy images. Use Download JPG and attach the file.",
+    );
+  await navigator.clipboard.write([
+    new ClipboardItem({ "image/png": documentImage(doc, "image/png") }),
+  ]);
+}
+
 function mime64(bytes: Uint8Array) {
   let encoded = "";
   for (let i = 0; i < bytes.length; i += 57) {
