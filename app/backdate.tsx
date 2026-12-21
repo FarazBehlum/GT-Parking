@@ -9,6 +9,15 @@ import {
   zone,
 } from "./model";
 
+// A clock time can occur twice in November or be skipped in March.
+export function easternOptions(local: string) {
+  if (!/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(local)) return [];
+  const base = Date.parse(stamp(local));
+  return [base - 3600000, base, base + 3600000].filter(
+    (t) => formatInTimeZone(t, zone, "yyyy-MM-dd'T'HH:mm") === local,
+  );
+}
+
 export function BackdatedCheckout({
   r,
   customer,
@@ -27,11 +36,7 @@ export function BackdatedCheckout({
   const [offset, setOffset] = useState("");
   const entered = Date.parse(r.checked_in);
   const format = (t: number) => formatInTimeZone(t, zone, "yyyy-MM-dd'T'HH:mm");
-  const base = local ? Date.parse(stamp(local)) : NaN;
-  // A clock time can occur twice in November or be skipped in March.
-  const options = Number.isFinite(base)
-    ? [base - 3600000, base, base + 3600000].filter((t) => format(t) === local)
-    : [];
+  const options = easternOptions(local);
   const actual =
     options.length === 1
       ? options[0]

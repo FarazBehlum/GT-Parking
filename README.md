@@ -71,6 +71,7 @@ For a duplicate or unused account, open **Team → Edit access → Delete employ
 | Inspect the lot and manage maintenance and incidents | Yes | Yes | Yes |
 | Record refunds and corrections with reasons | No | Yes | Yes |
 | Review team activity | No | Yes | Yes |
+| Record a [backdated check-in](#backdated-check-in) | No | Yes | Yes |
 | Record a [backdated checkout](#backdated-checkout) | No | Yes | Yes |
 | Edit the map layout, manage accounts and review access changes | No | No | Yes |
 
@@ -142,6 +143,18 @@ To correct a mistake, expand **Extra charges**, choose **Remove charge** on that
 Open a stay by confirmation number. The folio shows the agreed charge, net receipts, balance and individual employee entries. **Record payment** accepts a partial amount. For a deposit, select **Advance toward parking**. An open stay with no agreed price accepts advances only. Staff must agree a price before checkout.
 
 For a $90 stay, enter $30 Cash, choose **Split payment**, then enter $20 Zelle. Both receipts post together and leave $40 due. Changing the method leaves the agreement intact. Use **Edit reservation** with a reason to change the rate. For a planned extension, review the new total in **Edit dates** and select **Save dates**.
+
+### Backdated check-in
+
+For a vehicle already on the lot with no active stay in GT Parking, an admin or manager can open **Parking map → available space → Backdated check-in**. Search for the customer and vehicle first to avoid duplicates. Enter the original Eastern arrival date and time, then choose the rate.
+
+- **Daily** includes started 24-hour periods since arrival and any longer quoted stay. A planned departure is optional. Review extra days at checkout.
+- **Monthly** uses one agreed rate for every month through the current period. Check the next renewal date and the number of invoices. Future months still need **Renew month**.
+- **Agreed total** uses the full quoted price for the stay.
+
+Use **Add prior payment** for each amount already received before today. Choose the original payment date, method and monthly invoice where applicable. Split payments across invoices if necessary. These entries count in the original day's reports and may require a recount for that day. A date-only receipt displays noon Eastern. Record money received today through **Record payment** after check-in.
+
+Enter a reason, check the balance and confirm. The new stay is active. The change log shows who entered it and when. If the space or vehicle conflicts with a previous stay, review the assignment before proceeding.
 
 ### Backdated checkout
 
@@ -343,6 +356,8 @@ Use Node 24, npm and a fresh checkout. Run `npm ci` then `npm test`. Copy .env.e
 Use a disposable checkout with dependencies installed and no private configuration. Run `npm run qa:demo` in a separate terminal. The browser tests check for the fictional server marker on loopback port 3197 before launching. They can reserve spaces, collect payments and close a day. Restart the test server between suites for a fresh lot. Keep `tests/staging.mjs` separate and use disposable staging accounts.
 
 Run `node tests/phone.mjs` with Edge installed on a fresh demo. Run `node tests/concurrency.mjs` to race two browser sessions for one space and check both display the same reservation within the refresh window. These tests use one fictional operator and an embedded database. Repeat with separate staff accounts against staging before rollout.
+
+Run `node tests/prior-walk.mjs` on a fresh demo for a backdated check-in, draft recovery and a prior payment on a phone.
 
 Run `node tests/document-image.mjs` on a fresh demo for **Copy image** and **Download JPG** on customer documents, including the keyboard and the phone layout. Run `node tests/extra-charges.mjs` on a fresh demo for extra charges on a stay, the invoice PDF, removal rules, a customer link and a group invoice. Run `node tests/desk-dates.mjs` on a fresh demo for Front desk arrivals and departures on other days. Run `node tests/desk-staying.mjs` on a fresh demo for the Front desk **Staying** list, including search, the keyboard and the phone layout. Run `node tests/group-links.mjs` on a fresh demo for a company group lease, the group invoice and customer links, including the customer page on a phone, a reload and turning a link off. Run `node tests/inspection-report.mjs` on a fresh demo for marking the rest of an inspection empty and the performance report PDF, including a download after a simulated deployment. Run `node tests/resume.mjs` on a fresh demo for space quick actions and reopening pages and unfinished walk-ins after a reload. For the sign-out warning, also run `npm run qa:hosted` in another terminal, then `node tests/session.mjs`. That server runs hosted mode against a Supabase address that does not exist; the test answers those requests itself, blocks real Supabase addresses and reads lot data from the fictional demo, so no account or key is used.
 

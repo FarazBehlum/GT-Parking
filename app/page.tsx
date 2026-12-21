@@ -9,6 +9,7 @@ import {
 } from "./desk-lists";
 import { chargeTotal, discountTotal, localTrial, lockTrial } from "./model";
 import { BackdatedCheckout } from "./backdate";
+import { PriorWalk } from "./prior-walk";
 import { PaymentsDesk, ExtraDays, DiscountPanel, ChargePanel } from "./folio";
 import {
   Contracts,
@@ -750,6 +751,7 @@ const names: Record<string, string> = {
   price: "Set agreed price",
   reserve: "Reserve space",
   walk: "Walk-in check-in",
+  priorWalk: "Backdated check-in",
   checkin: "Check in",
   checkout: "Check out",
   backdate: "Backdated checkout",
@@ -936,6 +938,11 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
     timer = window.setTimeout(run, 0);
     return () => window.clearTimeout(timer);
   }, []);
+  function saveDraft(form: HTMLFormElement) {
+    if (filling.current || !keepsDraft(op)) return;
+    draft.current = snapshot(form);
+    persist();
+  }
   function startOver() {
     if (booking) {
       C(page === 7 ? bookFor : 0);
@@ -1072,12 +1079,13 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
           throw Error("Use a PNG or JPEG up to 1 MB.");
         p.receipt = await prepareImage(file, true);
       }
-      if (["reserve", "walk", "layout", "block", "unblock"].includes(op))
+      if (booking || ["layout", "block", "unblock"].includes(op))
         p.space = space;
       if (
         [
           "reserve",
           "walk",
+          "priorWalk",
           "vehicle",
           "contact",
           "authorize",
@@ -1086,7 +1094,7 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
         cid
       )
         p.customer = cid;
-      if (["reserve", "walk"].includes(op) && vid) p.vehicle = vid;
+      if (booking && vid) p.vehicle = vid;
       if (
         [
           "move",
@@ -1105,15 +1113,22 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
       )
         p.rental = id;
       if (["refund", "correction"].includes(op)) p.original = original;
-      if (["walk", "reserve", "move", "reschedule", "checkin"].includes(op)) {
+      if (
+        op === "priorWalk" &&
+        (!supervisor || !p.actualArrival || !p.reason || !p.confirmPrior)
+      )
+        throw Error("Review the original arrival, reason and balance.");
+      if (booking || ["move", "reschedule", "checkin"].includes(op)) {
         const now = Date.now(),
-          immediate =
-            op === "walk" || op === "checkin" || r?.state === "active";
-        const start = immediate
-          ? now
-          : p.arrivalDate
-            ? Math.max(now, Date.parse(stamp(p.arrivalDate + "T00:00")))
-            : Date.parse(r!.arrival);
+          immediate = walkIn || op === "checkin" || r?.state === "active";
+        const start =
+          op === "priorWalk"
+            ? Date.parse(String(p.actualArrival))
+            : immediate
+              ? now
+              : p.arrivalDate
+                ? Math.max(now, Date.parse(stamp(p.arrivalDate + "T00:00")))
+                : Date.parse(r!.arrival);
         const end = p.departureDate
           ? endOfStay(String(p.departureDate))
           : r?.departure
@@ -1335,7 +1350,10 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
         </div>
       );
     });
-  const booking = op === "walk" || op === "reserve";
+  const showForm =
+    names[op] && op !== "reschedule" && (op !== "priorWalk" || supervisor);
+  const walkIn = op === "walk" || op === "priorWalk";
+  const booking = walkIn || op === "reserve";
   const periodStart = from ? Date.parse(stamp(from + "T00:00")) : 0;
   const periodEnd = to
     ? Math.min(Date.now(), Date.parse(stamp(to + "T23:59:59")))
@@ -1829,9 +1847,7 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
             className={op === "documents" ? "documentPanel" : undefined}
             onChange={(e) => {
               const form = (e.target as HTMLElement).closest("form");
-              if (!form || filling.current || !keepsDraft(op)) return;
-              draft.current = snapshot(form);
-              persist();
+              if (form) saveDraft(form);
             }}
           >
             <button
@@ -1916,6 +1932,7 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
                     ) : (
                       <>
                         {btn("walk")}
+                        {supervisor && btn("priorWalk")}
                         {btn("reserve")}
                         {btn("block")}
                       </>
@@ -2218,7 +2235,7 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
                 </button>
               </p>
             )}
-            {names[op] && op !== "reschedule" && (
+            {showForm && (
               <form
                 key={formKey}
                 onSubmit={save}
@@ -2317,7 +2334,7 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
                 {op === "checkin" && r && customer(r.customer).company && (
                   <DriverPicker d={d} account={r.customer} />
                 )}
-                {op === "walk" && (cid ? c?.company : newCompany) && (
+                {walkIn && (cid ? c?.company : newCompany) && (
                   <DriverPicker key={cid} d={d} account={cid} />
                 )}
                 {(op === "authorize" || op === "revokeDriver") && (
@@ -2376,7 +2393,7 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
                     <RevisedDeparture stay={r} />
                   </>
                 )}
-                {(booking || op === "price") && (
+                {(op === "reserve" || op === "walk" || op === "price") && (
                   <StayPrice
                     defaultPlan={
                       page === 7 && op === "reserve" ? contractPlan : undefined
@@ -2553,8 +2570,19 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
                     }
                   />
                 )}
-                {err && <p role="alert">{err}</p>}
-                {op === "backdate" ? (
+                {err && op !== "priorWalk" && <p role="alert">{err}</p>}
+                {op === "priorWalk" ? (
+                  <PriorWalk
+                    busy={busy}
+                    saveDraft={saveDraft}
+                    saveError={err}
+                    savedRows={
+                      filling.current?.filter(([key]) => key === "priorDay")
+                        .length || 0
+                    }
+                    dailyRates={dailyRates}
+                  />
+                ) : op === "backdate" ? (
                   supervisor &&
                   r && (
                     <BackdatedCheckout

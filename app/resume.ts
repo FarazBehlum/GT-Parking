@@ -162,6 +162,7 @@ export function refill(form: HTMLFormElement, fields: Field[]) {
 // reload reopens that stay or profile instead of restoring older values.
 const draftForms = [
   "walk",
+  "priorWalk",
   "reserve",
   "customer",
   "vehicle",
@@ -187,7 +188,15 @@ const onStay = [
   "renew",
   "endLease",
 ];
-const onSpace = ["space", "walk", "reserve", "block", "unblock", "layout"];
+const onSpace = [
+  "space",
+  "walk",
+  "priorWalk",
+  "reserve",
+  "block",
+  "unblock",
+  "layout",
+];
 const onPerson = [
   "person",
   "customerHistory",
@@ -224,6 +233,8 @@ export function resumeFrom(d: Data) {
     documents: stay ? stay.state !== "cancelled" : !!person,
     space: !!space,
     walk: !!space && !space.blocked,
+    priorWalk:
+      (role === "admin" || role === "manager") && !!space && !space.blocked,
     reserve: !!space && !space.blocked,
     person: !!person,
     customerHistory: !!person,
@@ -247,7 +258,7 @@ export function resumeFrom(d: Data) {
   // A save that was on its way may have been recorded; show its stay instead.
   const keep = reopen[saved.op] && !(saved.sending && keepsDraft(saved.op));
   const op = keep ? saved.op : parent;
-  const booking = op === "walk" || op === "reserve";
+  const booking = op === "walk" || op === "priorWalk" || op === "reserve";
   return {
     page,
     op,

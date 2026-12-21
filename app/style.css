@@ -2761,3 +2761,17 @@ section details summary {
 .customerLine .customerEdit { min-width: 56px; min-height: 44px; margin: 0 4px 0 0; }
 .directory .accountColumns { padding-right: 76px; }
 .customerLine .accountName { overflow-wrap: anywhere; }
+
+.priorReceipt {
+  border-top: 1px solid #cad5de;
+  margin-top: 14px;
+  padding-top: 14px;
+}
+.priorPayments button { min-height: 44px; }
+.priorReview { padding-block: 12px; }
+.priorReview output { gap: 10px; margin: 4px 0; flex-wrap: wrap; }
+.priorReview output:last-of-type {
+  padding-top: 8px;
+  border-top: 1px solid #cad5de;
+  font-weight: 700;
+}

@@ -155,7 +155,9 @@ async function departurePreview(name) {
   const stay = (await action("read")).rentals.find((x) => x.id === rental);
   return {
     rental,
-    actualCheckout: new Date(Date.parse(stay.checked_in) + 86400000).toISOString(),
+    actualCheckout: new Date(
+      Date.parse(stay.checked_in) + 86400000,
+    ).toISOString(),
     reason: "Driver left yesterday",
     revision: stay.revision,
     lastReceipt: 0,
@@ -214,6 +216,74 @@ await db.exec("reset role; set role authenticated");
 console.log(
   "Admin backdate, 24-hour boundary, stale preview, payment and audit passed",
 );
+// An existing stay enters as one transaction, including any old receipts.
+const today = await query(
+  "(now() at time zone 'America/New_York')::date::text",
+);
+const priorDay = await query(
+  "((now() at time zone 'America/New_York')::date-1)::text",
+);
+const arrived = new Date(Date.now() - 49 * 3600000).toISOString();
+const prior = {
+  name: "Prior daily",
+  plate: "BUS-321",
+  space: 5,
+  actualArrival: arrived,
+  ratePlan: "standard",
+  terms: "departure",
+  price: 90,
+  confirmPrior: "yes",
+  reason: "Already parked at launch",
+};
+const payment = { day: priorDay, method: "Zelle", amount: "40", month: 1 };
+const startPrior = (changes = {}) =>
+  action("priorWalk", { ...prior, ...changes });
+const receipts = (...items) => ({ priorPayments: JSON.stringify(items) });
+await assert.rejects(
+  startPrior({ actualArrival: new Date(Date.now() + 60000).toISOString() }),
+  /past/,
+);
+await assert.rejects(startPrior({ confirmPrior: "no" }), /confirm/);
+await assert.rejects(startPrior({ price: 60 }), /daily/);
+await assert.rejects(startPrior({ space: 2 }), /overlaps/);
+await assert.rejects(
+  startPrior(receipts({ ...payment, day: today })),
+  /before today/,
+);
+await assert.rejects(
+  startPrior(receipts(payment, { ...payment, amount: "51" })),
+  /exceeds/,
+);
+assert.ok(!(await action("read")).customers.some((c) => c.name === prior.name));
+const existing = await startPrior(receipts(payment));
+const snapshot = await action("read");
+const savedPrior = snapshot.rentals.find((x) => x.id === existing.rental);
+assert.equal(savedPrior.state, "active");
+assert.equal(Date.parse(savedPrior.checked_in), Date.parse(arrived));
+assert.equal(savedPrior.billed_days, 3);
+assert.equal(savedPrior.extra_days, 0);
+assert.equal(savedPrior.price, 90);
+const priorReceipt = snapshot.payments.filter(
+  (x) => x.rental === existing.rental,
+);
+assert.equal(priorReceipt.length, 1);
+assert.equal(priorReceipt[0].amount, 40);
+assert.equal(priorReceipt[0].created.slice(0, 10), priorDay);
+assert.equal(
+  (await action("history", { rental: existing.rental }))[0].reason,
+  prior.reason,
+);
+await assert.rejects(startPrior(), /already assigned/);
+const fixed = await startPrior({
+  space: 8,
+  plate: "FIXED-8",
+  ratePlan: "fixed",
+  price: 175,
+});
+assert.equal(
+  (await action("read")).rentals.find((x) => x.id === fixed.rental).price,
+  175,
+);
 assert.ok((await query("employee_session('check')")).expires);
 await query("employee_session('lock')");
 await assert.rejects(query("employee_session('check')"), /expired/);
@@ -245,6 +315,69 @@ assert.equal(entry.actor, "Sam Demo");
 assert.equal(entry.action, "checkout");
 assert.equal(entry.reason, preview.reason);
 await assert.rejects(action("deleteEmployee", deletion), /Admin required/);
+const monthly = {
+  space: 12,
+  name: "Prior monthly",
+  plate: "BUS-12",
+  terms: "advance",
+  actualArrival:
+    (await query(
+      "(date_trunc('month',now() at time zone 'America/New_York')-interval '2 months')::date::text",
+    )) + "T16:00:00.000Z",
+  ratePlan: "monthly",
+  price: 900,
+  monthlyRate: 300,
+  departureDate: await query(
+    "(date_trunc('month',now() at time zone 'America/New_York')+interval '1 month - 1 day')::date::text",
+  ),
+};
+await assert.rejects(startPrior({ ...monthly, price: 300 }), /monthly dates/);
+await assert.rejects(
+  startPrior({ ...monthly, ...receipts({ ...payment, amount: 301 }) }),
+  /monthly invoice/,
+);
+const contract = await startPrior({
+  ...monthly,
+  ...receipts({ ...payment, amount: 300 }, { ...payment, month: 2 }),
+});
+const afterImport = await action("read");
+const agreement = afterImport.rentals.find((x) => x.id === contract.rental);
+assert.equal(agreement.monthly_start, monthly.actualArrival.slice(0, 10));
+assert.equal(agreement.months.length, 3);
+assert.equal(agreement.months[2].end, monthly.departureDate);
+assert.equal(agreement.price, 900);
+assert.deepEqual(
+  afterImport.payments
+    .filter((x) => x.rental === contract.rental)
+    .map((x) => [x.billing_month, x.amount]),
+  [
+    [2, 40],
+    [1, 300],
+  ],
+);
+const [priorEvent] = await action("history", { rental: contract.rental });
+assert.equal(priorEvent.actor, "Sam Demo");
+assert.equal(priorEvent.reason, prior.reason);
+await action("renew", {
+  rental: contract.rental,
+  revision: agreement.revision,
+  price: 300,
+  arrivalDate: await query(
+    "(date_trunc('month',now() at time zone 'America/New_York')+interval '1 month')::date::text",
+  ),
+  departureDate: await query(
+    "(date_trunc('month',now() at time zone 'America/New_York')+interval '2 months - 1 day')::date::text",
+  ),
+});
+const extended = (await action("read")).rentals.find(
+  (x) => x.id === contract.rental,
+);
+assert.equal(extended.months.length, 4);
+assert.equal(extended.price, 1200);
+assert.equal(extended.monthly_start, agreement.monthly_start);
+console.log(
+  "Backdated daily, fixed and monthly check-ins, receipts, overlap, rollback and role checks passed",
+);
 // A role change must take effect before another read on the same session.
 await db.exec(
   "reset role; update public.employees set role='admin' where id=auth.uid(); set role authenticated",
@@ -256,6 +389,7 @@ await db.exec(
 assert.equal((await query("employee_session('status')")).mfa, false);
 await query("employee_session('start')");
 await query("employee_session('touch')");
+await assert.rejects(startPrior({ space: 13 }), /Admin or manager required/);
 const staffPreview = await departurePreview("Staff departure");
 await assert.rejects(
   action("backdate", staffPreview),

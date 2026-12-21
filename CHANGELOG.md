@@ -2,6 +2,7 @@
 
 ## 2026-12-21
 
+- Added [Backdated check-in](README.md#backdated-check-in) for admins and managers to enter active stays that began before launch, including previous payments and monthly renewals. See [D-075](docs/decisions.md#d-075--backdated-check-in).
 - Managers can now use [Backdated checkout](README.md#backdated-checkout) on eligible daily and fixed stays. The reason, charge review and confirmation are still required. See [D-074](docs/decisions.md#d-074--manager-backdated-checkout).
 
 ## 2026-12-20

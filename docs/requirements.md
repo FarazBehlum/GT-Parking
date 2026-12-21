@@ -156,4 +156,6 @@
 
 - R-092. Let staff copy an invoice, receipt or confirmation to the clipboard as a picture, or download it as a JPG, beside the PDF options, so it can be pasted or attached in a text.
 
+- R-093. Let admins and managers [check in an already parked vehicle](../README.md#backdated-check-in) with its original arrival, current charges, prior receipts and balance. Preserve monthly anniversaries and receipt dates. Require a reason and confirmation. Reject conflicting stays and invalid receipts together.
+
 [Setup](../README.md)

@@ -342,3 +342,7 @@ Add **Copy image** and **Download JPG** beside **Download PDF** in Invoices & re
 ## D-074 · Manager backdated checkout
 
 Managers can record a verified earlier departure during their shift. This replaces the admin-only restriction in [D-057](#d-057---missed-checkout). Keep the same [stay eligibility, charge preview, confirmation and audit trail](../README.md#backdated-checkout) for both roles. Staff continue to use standard checkout.
+
+## D-075 · Backdated check-in
+
+Give admins and managers a separate [Backdated check-in](../README.md#backdated-check-in) for vehicles still on site. This complements [D-074](#d-074--manager-backdated-checkout). Save the stay and prior receipts together after reviewing the balance. Calculate monthly periods from the original anniversary at one confirmed rate. Record date-only receipts at noon Eastern on the original business day and keep the current timestamp for the audit event. Only earlier days qualify, so today's collections still use the regular payment form.
