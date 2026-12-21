@@ -1,5 +1,9 @@
 # Change log
 
+## 2026-12-21
+
+- Managers can now use [Backdated checkout](README.md#backdated-checkout) on eligible daily and fixed stays. The reason, charge review and confirmation are still required. See [D-074](docs/decisions.md#d-074--manager-backdated-checkout).
+
 ## 2026-12-20
 
 - Added **Copy image** and **Download JPG** to [Invoices & receipts](README.md#invoices-and-receipts): copy an invoice, receipt or confirmation as one picture and paste it into a text, or save it as a JPG to attach. See [D-073](docs/decisions.md#d-073--invoice-as-an-image).

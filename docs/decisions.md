@@ -338,3 +338,7 @@ Add **Staying** to Front desk, between **Departures** and **Overdue**, listing e
 ## D-073 · Invoice as an image
 
 Add **Copy image** and **Download JPG** beside **Download PDF** in Invoices & receipts, after customers found the link in a text was not always tappable (some phones turn off links from unknown numbers). Build the picture in the browser from the same page images as the PDF, so it always matches it; nothing is uploaded and no server change is needed. Every page is stacked into one image, with a thin grey gap between pages, so a two-page invoice is still one picture to paste. The clipboard gets a PNG, the only picture type browsers reliably accept there; the download is a JPEG named like the PDF, such as GT-Parking-INV-000157.jpg. Copying starts straight from the tap, as Safari requires. Where a browser cannot copy pictures, the panel says so and points to **Download JPG**. The PDF stays the official copy for records ([D-065](#d-065--customer-pdf-availability)).
+
+## D-074 · Manager backdated checkout
+
+Managers can record a verified earlier departure during their shift. This replaces the admin-only restriction in [D-057](#d-057---missed-checkout). Keep the same [stay eligibility, charge preview, confirmation and audit trail](../README.md#backdated-checkout) for both roles. Staff continue to use standard checkout.

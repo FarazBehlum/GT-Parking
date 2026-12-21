@@ -1154,7 +1154,7 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
       }
       if (
         op === "backdate" &&
-        (!admin || !p.actualCheckout || !p.reason || !p.confirmBackdate)
+        (!supervisor || !p.actualCheckout || !p.reason || !p.confirmBackdate)
       )
         throw Error("Confirm the actual departure and reason.");
       sending.current = true;
@@ -2174,7 +2174,7 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
                   btn("payment")}
                 {r.state === "active" &&
                   (r.price == null ? btn("price") : btn("checkout"))}
-                {admin &&
+                {supervisor &&
                   r.state === "active" &&
                   !!r.checked_in &&
                   r.price != null &&
@@ -2555,7 +2555,7 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
                 )}
                 {err && <p role="alert">{err}</p>}
                 {op === "backdate" ? (
-                  admin &&
+                  supervisor &&
                   r && (
                     <BackdatedCheckout
                       r={r}

@@ -136,33 +136,38 @@ assert.equal(
   deletion.reason,
 );
 await db.exec("set role authenticated");
-const { rental } = await action("walk", {
-  space: 2,
-  name: "Fictional departure",
-  terms: "departure",
-  price: 30,
-  ratePlan: "standard",
-  departureDate: await query(
-    "(now() at time zone 'America/New_York')::date::text",
-  ),
-});
-await db.exec(
-  "reset role;update rentals set checked_in=now()-interval '52 hours',arrival=now()-interval '52 hours' where id=" +
-    rental +
-    ";set role authenticated",
-);
+async function departurePreview(name) {
+  const { rental } = await action("walk", {
+    space: 2,
+    name,
+    terms: "departure",
+    price: 30,
+    ratePlan: "standard",
+    departureDate: await query(
+      "(now() at time zone 'America/New_York')::date::text",
+    ),
+  });
+  await db.exec(
+    "reset role;update rentals set checked_in=now()-interval '52 hours',arrival=now()-interval '52 hours' where id=" +
+      rental +
+      ";set role authenticated",
+  );
+  const stay = (await action("read")).rentals.find((x) => x.id === rental);
+  return {
+    rental,
+    actualCheckout: new Date(Date.parse(stay.checked_in) + 86400000).toISOString(),
+    reason: "Driver left yesterday",
+    revision: stay.revision,
+    lastReceipt: 0,
+    confirmExtraDays: 0,
+    confirmBackdate: "yes",
+  };
+}
+const back = await departurePreview("Fictional departure");
+const { rental } = back;
 const saved = async () =>
   (await action("read")).rentals.find((x) => x.id === rental);
 const entered = Date.parse((await saved()).checked_in);
-const back = {
-  rental,
-  actualCheckout: new Date(entered + 86400000).toISOString(),
-  reason: "Driver left yesterday",
-  revision: (await saved()).revision,
-  lastReceipt: 0,
-  confirmExtraDays: 0,
-  confirmBackdate: "yes",
-};
 const finish = (p = {}) => action("backdate", { ...back, ...p });
 await assert.rejects(finish({ reason: "  " }), /reason/);
 await assert.rejects(
@@ -220,7 +225,25 @@ await db.exec(
 assert.equal((await query("employee_session('status')")).mfa, false);
 await query("employee_session('start')");
 assert.ok((await query("parking('read')")).timeline);
-await assert.rejects(finish(), /Admin required/);
+const preview = await departurePreview("Manager departure");
+await assert.rejects(action("backdate", { ...preview, reason: "" }), /reason/);
+await assert.rejects(
+  action("backdate", { ...preview, confirmBackdate: "no" }),
+  /changed/,
+);
+await action("backdate", preview);
+const managerStay = (await action("read")).rentals.find(
+  (x) => x.id === preview.rental,
+);
+assert.equal(managerStay.state, "closed");
+assert.equal(
+  Date.parse(managerStay.checked_out),
+  Date.parse(preview.actualCheckout),
+);
+const [entry] = await action("history", { rental: preview.rental });
+assert.equal(entry.actor, "Sam Demo");
+assert.equal(entry.action, "checkout");
+assert.equal(entry.reason, preview.reason);
 await assert.rejects(action("deleteEmployee", deletion), /Admin required/);
 // A role change must take effect before another read on the same session.
 await db.exec(
@@ -233,7 +256,12 @@ await db.exec(
 assert.equal((await query("employee_session('status')")).mfa, false);
 await query("employee_session('start')");
 await query("employee_session('touch')");
-await assert.rejects(finish(), /Admin required/);
+const staffPreview = await departurePreview("Staff departure");
+await assert.rejects(
+  action("backdate", staffPreview),
+  /Admin or manager required/,
+);
+console.log("Manager backdate and audit passed, staff backdate denied");
 const person = (await query("parking('read')")).customers[0];
 const correction = {
   ...person,

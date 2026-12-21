@@ -71,6 +71,7 @@ For a duplicate or unused account, open **Team → Edit access → Delete employ
 | Inspect the lot and manage maintenance and incidents | Yes | Yes | Yes |
 | Record refunds and corrections with reasons | No | Yes | Yes |
 | Review team activity | No | Yes | Yes |
+| Record a [backdated checkout](#backdated-checkout) | No | Yes | Yes |
 | Edit the map layout, manage accounts and review access changes | No | No | Yes |
 
 **Team → Activity** filters recorded actions by employee, category and Eastern date range. Choose a confirmation to review the full stay history. Admins can filter **Access** to review who changed an account, the previous and new role, and the reason. The front desk still has recent operational events for all approved staff. This activity history covers recorded business actions. It does not track screen views, attendance or session duration.
@@ -144,9 +145,9 @@ For a $90 stay, enter $30 Cash, choose **Split payment**, then enter $20 Zelle. 
 
 ### Backdated checkout
 
-Only an **admin** can open an active, priced daily or fixed stay and choose **Backdated checkout**. Verify the truck's actual departure first. Enter the Eastern date and time and a reason. Review the extra days, price and balance, check the confirmation box, then select **Confirm backdated checkout**. Use normal checkout when the truck leaves now.
+**Admins and managers** can open an active, priced daily or fixed stay and choose **Backdated checkout**. Verify the truck's actual departure first. Enter the Eastern date and time and a reason. Review the extra days, price and balance, check the confirmation box, then select **Confirm backdated checkout**. Use normal checkout when the truck leaves now.
 
-The departure must be after check-in and in the past. The original minimum and any already billed days remain in effect. The system adds only the extra 24-hour periods started by the actual departure. Payments and discounts are preserved. The space reopens and the change log separates the departure time from when the admin recorded it. A changed stay or new receipt requires a fresh review. Monthly agreements, leases and previously closed stays are excluded.
+The departure must be after check-in and in the past. The original minimum and any already billed days remain in effect. The system adds only the extra 24-hour periods started by the actual departure. Payments and discounts are preserved. The space reopens and the change log separates the departure time from when the employee recorded it. A changed stay or new receipt requires a fresh review. Monthly agreements, leases and previously closed stays are excluded.
 
 ### Daily checkout
 

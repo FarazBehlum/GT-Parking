@@ -16,6 +16,8 @@ try {
     data: { op: "read", p: {} },
   });
   const { data } = await response.json();
+  const employee = data.employees.find((e) => e.id === data.me);
+  employee.role = "manager";
   const r = data.rentals.find((x) => x.state === "active" && !x.lease_type);
   Object.assign(r, {
     daily_rate: 30,
@@ -86,7 +88,13 @@ try {
     ),
     local(23),
   );
-  console.log("Admin actual departure preview and confirmation passed");
+  console.log("Manager actual departure preview and confirmation passed");
+  employee.role = "staff";
+  await page.reload();
+  await search.fill(number);
+  await page.getByText(number, { exact: false }).first().click();
+  await dialog.getByText("Reservation folio").waitFor();
+  assert.equal(await back.count(), 0);
   const checkout = dialog.getByRole("button", {
     name: "Check out",
     exact: true,

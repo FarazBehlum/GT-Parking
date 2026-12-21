@@ -231,6 +231,13 @@ async function withDiscounts(pending: Promise<PGlite>) {
         "utf8",
       ),
     );
+  await db.exec(
+    readFileSync(
+      process.cwd() +
+        "/supabase/migrations/20261221061212_manager_backdated_checkout.sql",
+      "utf8",
+    ),
+  );
   return db;
 }
 let ready: Promise<PGlite> | undefined;

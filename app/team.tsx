@@ -27,7 +27,7 @@ const roles: Record<string, string> = {
 const permissions: Record<string, string> = {
   admin: "Manage employee access and map layout, plus all manager permissions.",
   manager:
-    "Review team activity and record refunds or corrections, plus all staff permissions.",
+    "Review team activity and record refunds, corrections and backdated checkouts, plus all staff permissions.",
   staff:
     "Handle reservations, payments, daily close, expenses, reports and CSV downloads, inspections and maintenance.",
   disabled: "No access to GT Parking. Previous activity stays on file.",
