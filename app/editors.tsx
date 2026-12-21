@@ -2,6 +2,7 @@ import { DriverPicker } from "./accounts";
 import { useState } from "react";
 import {
   calendarDays,
+  dailyRate,
   day,
   ledger,
   money,
@@ -70,7 +71,7 @@ export function ReservationFields({ d, stay }: { d: Data; stay: Rental }) {
       day(original.rate_start || original.checked_in || original.arrival),
       outDate(original),
     );
-  const daily = plan === "standard" ? 30 : plan === "credit" ? 31 : 0;
+  const daily = plan === "standard" ? dailyRate : 0;
   const total =
     plan === "keep"
       ? original.price
@@ -180,10 +181,7 @@ export function ReservationFields({ d, stay }: { d: Data; stay: Rental }) {
               {original.price == null ? "(pending)" : money(original.price)}
             </option>
             <option disabled={!days} value="standard">
-              Daily · Cash or Zelle · $30
-            </option>
-            <option disabled={!days} value="credit">
-              Daily · Credit card · $31
+              Daily · {money(dailyRate)}
             </option>
             <option value="monthly">Monthly · Custom amount</option>
             <option value="fixed">Fixed total</option>

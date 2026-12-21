@@ -115,8 +115,8 @@ try {
     const ratePlan = dialog.getByLabel("Rate plan");
     assert.equal(await dialog.locator("[name=price]").inputValue(), "30");
     await dialog.locator("[name=departure]").fill(dateAt(144));
-    await ratePlan.selectOption("credit");
-    assert.equal(await dialog.locator("[name=price]").inputValue(), "62");
+    await ratePlan.selectOption("standard");
+    assert.equal(await dialog.locator("[name=price]").inputValue(), "60");
     await dialog.locator("[name=departure]").fill(departure);
     await ratePlan.selectOption("monthly");
     await dialog.getByLabel("Agreed monthly amount").fill("450.25");
@@ -284,11 +284,11 @@ try {
     await dialog.locator("[name=notes]").fill("Internal only");
     await click("Walk-in check-in");
     await click("Set agreed price");
-    await ratePlan.selectOption("credit");
+    await ratePlan.selectOption("standard");
     await click("Set agreed price");
     await click("Record payment");
-    assert.equal(await dialog.locator("[name=amount]").inputValue(), "31");
-    assert.equal(await dialog.locator("[name=method]").inputValue(), "Square");
+    assert.equal(await dialog.locator("[name=amount]").inputValue(), "30");
+    await dialog.locator("[name=method]").selectOption("Square");
     await click("Record payment");
     await p.getByText("Balance $0.00").waitFor({ timeout: 5000 });
     await click("Invoices & receipts");
@@ -304,7 +304,7 @@ try {
     assert.match(draftUri, /^sms:\+19545550123\?body=/);
     const body = decodeURIComponent(draftUri.split("body=")[1]);
     assert.match(body, /Receipt RCT-/);
-    assert.match(body, /Paid \$31.00/);
+    assert.match(body, /Paid \$30.00/);
     assert(body.includes("gt.businessgroupfl@gmail.com"));
     assert.doesNotMatch(body, /Internal only/);
     await phone.fill("9545550123,9545550124");

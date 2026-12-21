@@ -4,6 +4,7 @@ import { useState } from "react";
 import {
   call,
   calendarDays,
+  dailyRate,
   day,
   endOfStay,
   ledger,
@@ -47,7 +48,7 @@ export function GroupBooking({
       ? Number(monthly)
       : lease
         ? Number(leaseTotal)
-        : days * (plan === "credit" ? 31 : 30);
+        : days * dailyRate;
   const { fits } = ledger(d);
   const start = days
     ? Math.max(Date.now(), Date.parse(stamp(arrival + "T00:00")))
@@ -232,8 +233,7 @@ export function GroupBooking({
             <label>
               Rate per space
               <select value={plan} onChange={(e) => setPlan(e.target.value)}>
-                <option value="standard">Cash or Zelle · $30/day</option>
-                <option value="credit">Credit card · $31/day</option>
+                <option value="standard">Daily · {money(dailyRate)}</option>
                 <option value="monthly">Monthly agreement</option>
                 <option value="lease">Fixed-term lease</option>
               </select>

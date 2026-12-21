@@ -7,7 +7,14 @@ import {
   stayWindow,
   type DeskList,
 } from "./desk-lists";
-import { chargeTotal, discountTotal, localTrial, lockTrial } from "./model";
+import {
+  chargeTotal,
+  cardFeeTotal,
+  dailyRate,
+  discountTotal,
+  localTrial,
+  lockTrial,
+} from "./model";
 import { BackdatedCheckout } from "./backdate";
 import { PriorWalk } from "./prior-walk";
 import { PaymentsDesk, ExtraDays, DiscountPanel, ChargePanel } from "./folio";
@@ -89,8 +96,6 @@ import { ReservationCalendar } from "./calendar";
 import { Lot } from "./lot";
 import { Documents } from "./documents";
 
-const dailyRates = { standard: 30, credit: 31 };
-
 function StayPrice({
   defaultPlan,
   op,
@@ -109,7 +114,7 @@ function StayPrice({
   const start =
     op === "reserve" ? arrival : stay ? day(stay.checked_in) : today;
   const end = stay ? outDate(stay) || today : departure;
-  const rate = plan === "credit" ? dailyRates.credit : dailyRates.standard;
+  const rate = dailyRate;
   const days =
     stay?.departure && !stay.departure_date
       ? Math.max(
@@ -142,9 +147,7 @@ function StayPrice({
             type="date"
             min={day(new Date())}
             name="departure"
-            required={
-              op === "reserve" || plan === "standard" || plan === "credit"
-            }
+            required={op === "reserve" || plan === "standard"}
             value={departure}
             onChange={(e) => setDeparture(e.target.value)}
           />
@@ -164,12 +167,7 @@ function StayPrice({
                 setDeparture(anniversary(start, 1, -1));
             }}
           >
-            <option value="standard">
-              Daily · Cash or Zelle · ${dailyRates.standard}
-            </option>
-            <option value="credit">
-              Daily · Credit card · ${dailyRates.credit}
-            </option>
+            <option value="standard">Daily · {money(rate)}</option>
             <option value="monthly">Monthly · Custom rate</option>
             {op === "reserve" && (
               <option value="lease">Fixed-term lease</option>
@@ -489,7 +487,7 @@ function rateLine(r: Rental) {
   return r.rate_plan === "monthly"
     ? "Custom monthly rate"
     : r.daily_rate && r.billed_days
-      ? `${r.billed_days} × ${money(r.daily_rate)} daily · ${r.rate_plan === "credit" ? "Credit card" : "Cash or Zelle"}`
+      ? `${r.billed_days} × ${money(r.daily_rate)} daily${r.rate_plan === "credit" ? " · Previous card rate" : ""}`
       : "";
 }
 
@@ -1157,6 +1155,13 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
         p.waitId = waiting.id;
       }
       if (op === "payment") {
+        if (p.method === "SquareFee") {
+          if (!p.confirmCardFee || !p.cardRate || !(Number(p.cardFee) > 0))
+            throw Error(
+              "Review the card fee and confirm the total shown by Square.",
+            );
+          p.method = "Square";
+        }
         p.parts = JSON.stringify(
           ["", "1", "2"]
             .filter((k) => p["method" + k])
@@ -2135,8 +2140,13 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
                         ? "In advance"
                         : "Due at departure"}
                   </p>
-                  {chargeTotal(r) > 0 && (
-                    <p>Extra charges {money(chargeTotal(r))}</p>
+                  {chargeTotal(r) > cardFeeTotal(r) && (
+                    <p>
+                      Extra charges {money(chargeTotal(r) - cardFeeTotal(r))}
+                    </p>
+                  )}
+                  {cardFeeTotal(r) > 0 && (
+                    <p>Card processing fee {money(cardFeeTotal(r))}</p>
                   )}
                   <p>
                     Received {money(paid(r))}
@@ -2443,6 +2453,15 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
                   "correction",
                 ].includes(op) && field("reason", "Reason", true)}
                 {op === "payment" && r && <InvoicePayment d={d} r={r} />}
+                {["refund", "correction"].includes(op) &&
+                  d.rentals.some((x) =>
+                    x.charges?.some((c) => c.cardReceipt === original),
+                  ) && (
+                    <p>
+                      Enter the full amount reversed in Square, including the
+                      fee. The invoice fee will decrease proportionally.
+                    </p>
+                  )}
                 {["expense", "refund", "correction"].includes(op) &&
                   field("amount", "Amount ($)", true, "number")}
                 {op === "expense" && (
@@ -2580,7 +2599,6 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
                       filling.current?.filter(([key]) => key === "priorDay")
                         .length || 0
                     }
-                    dailyRates={dailyRates}
                   />
                 ) : op === "backdate" ? (
                   supervisor &&

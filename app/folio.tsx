@@ -785,11 +785,15 @@ export function ChargePanel({
                     {time(item.created)}
                   </small>
                   {item.reason && <span>Reason · {item.reason}</span>}
-                  {active && !mode && !item.original && !removed && (
-                    <button type="button" onClick={() => start(item)}>
-                      Remove charge
-                    </button>
-                  )}
+                  {active &&
+                    !mode &&
+                    !item.original &&
+                    !item.cardReceipt &&
+                    !removed && (
+                      <button type="button" onClick={() => start(item)}>
+                        Remove charge
+                      </button>
+                    )}
                 </div>
               );
             })}

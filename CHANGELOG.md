@@ -2,6 +2,7 @@
 
 ## 2026-12-21
 
+- Replaced the $31 daily card quote with a single $30 daily rate. [Record payment](README.md#card-processing-fee) previews an optional 5% fee, shows the Square limit warning and itemizes the fee on invoices and receipts. See [D-076](docs/decisions.md#d-076--card-fee-at-payment).
 - Added [Backdated check-in](README.md#backdated-check-in) for admins and managers to enter active stays that began before launch, including previous payments and monthly renewals. See [D-075](docs/decisions.md#d-075--backdated-check-in).
 - Managers can now use [Backdated checkout](README.md#backdated-checkout) on eligible daily and fixed stays. The reason, charge review and confirmation are still required. See [D-074](docs/decisions.md#d-074--manager-backdated-checkout).
 

@@ -744,7 +744,7 @@ export async function createDocument(
         : r.rate_plan === "credit"
           ? "Credit card daily rate"
           : r.rate_plan === "standard"
-            ? "Cash or Zelle daily rate"
+            ? "Daily parking rate"
             : r.lease_type
               ? "Agreed full-term amount"
               : "Parking charge",
@@ -818,7 +818,7 @@ export async function createDocument(
   y += 26;
   if (kind === "Confirmation" && r.daily_rate) {
     text(
-      "Daily rates · One-day minimum. Cash or Zelle $30.00   /   Credit card $31.00",
+      "One-day minimum. Any eligible credit card fee is confirmed at payment.",
       40,
       y,
       9,

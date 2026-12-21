@@ -146,7 +146,7 @@ function display(row: Snapshot | undefined, key: string, d: Data) {
       return value === "advance" ? "Advance" : "At departure";
     case "rate_plan":
       return value === "standard"
-        ? "Cash or Zelle"
+        ? "Daily"
         : value === "credit"
           ? "Credit card"
           : text;

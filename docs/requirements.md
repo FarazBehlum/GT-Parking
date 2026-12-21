@@ -14,7 +14,7 @@
 
 - R-009. Give employees searchable Front desk lists for outstanding arrivals, departures remaining today and overdue parked trucks. Open the existing stay from each list and link to Availability for new bookings.
 
-- R-010. Charge $30 per day for cash or Zelle and $31 for credit card. Use the difference between Eastern departure and arrival dates with a one-day minimum. Support negotiated monthly prices and deferred walk-in pricing.
+- R-010. Quote one $30 daily parking rate for new bookings. Select the actual payment method at collection. Use the difference between Eastern departure and arrival dates with a one-day minimum. Support negotiated monthly prices and deferred walk-in pricing.
 - R-011. Print a customer confirmation with the rate and agreed amount. Show recorded transactions and the remaining balance on receipts. Omit staff notes and distinguish unpaid bookings.
 
 - R-012. Let staff select a customer or stay and preview a branded invoice, receipt or confirmation. Support printing, PDF download, an unsent email with a PDF attachment and device sharing. Exclude internal notes and unrelated customers.
@@ -157,5 +157,7 @@
 - R-092. Let staff copy an invoice, receipt or confirmation to the clipboard as a picture, or download it as a JPG, beside the PDF options, so it can be pasted or attached in a text.
 
 - R-093. Let admins and managers [check in an already parked vehicle](../README.md#backdated-check-in) with its original arrival, current charges, prior receipts and balance. Preserve monthly anniversaries and receipt dates. Require a reason and confirmation. Reject conflicting stays and invalid receipts together.
+
+- R-094. Calculate a separate [5% card processing fee](../README.md#card-processing-fee) on the entered base payment only when explicitly selected. Show the total and processor warning, require confirmation and save the charge and receipt together. Keep existing quotes, net balances and monthly invoice allocation intact. Reverse fees proportionally with refunds or corrections.
 
 [Setup](../README.md)

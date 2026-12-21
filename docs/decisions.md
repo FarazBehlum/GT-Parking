@@ -346,3 +346,9 @@ Managers can record a verified earlier departure during their shift. This replac
 ## D-075 · Backdated check-in
 
 Give admins and managers a separate [Backdated check-in](../README.md#backdated-check-in) for vehicles still on site. This complements [D-074](#d-074--manager-backdated-checkout). Save the stay and prior receipts together after reviewing the balance. Calculate monthly periods from the original anniversary at one confirmed rate. Record date-only receipts at noon Eastern on the original business day and keep the current timestamp for the audit event. Only earlier days qualify, so today's collections still use the regular payment form.
+
+## D-076 · Card fee at payment
+
+Replace the payment-method pricing in [D-007](#d-007--daily-and-monthly-pricing) with one $30 daily quote. Record the actual method when money is received. The optional [5% card processing fee](../README.md#card-processing-fee) uses the amount being paid and rounds to cents once. Keep it separate from parking so it never changes daily overstay rates or monthly renewals. Preserve existing quotes and receipts. Record gross amounts, tie the fee to the receipt and reduce it proportionally on reversal.
+
+The PMS is a manual ledger. The configured percentage exceeds [Square’s published surcharge cap](https://squareup.com/help/us/en/article/8596-set-up-and-manage-card-surcharges). Show that warning at entry. The PMS does not configure or initiate any processor charges.

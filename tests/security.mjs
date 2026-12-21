@@ -69,6 +69,105 @@ const action = async (op, payload = {}) =>
       JSON.stringify(payload),
     ])
   ).rows[0].value;
+// A customer's payment method may change after the booking. Test the
+// payment and the itemized fee together through the hosted session gate.
+const dailyBooking = {
+  name: "Card checkout",
+  space: 16,
+  ratePlan: "standard",
+  price: 30,
+  terms: "departure",
+  departureDate: await query(
+    "(now() at time zone 'America/New_York')::date::text",
+  ),
+};
+await assert.rejects(
+  action("walk", { ...dailyBooking, ratePlan: "credit", price: 31 }),
+  /daily parking rate/,
+);
+const cardStay = (await action("walk", dailyBooking)).rental;
+const getCard = async () =>
+  (await action("read")).rentals.find((x) => x.id === cardStay);
+const cardData = {
+  rental: cardStay,
+  lastReceipt: 0,
+  revision: (await getCard()).revision,
+  parts: JSON.stringify([{ method: "Square", amount: "30.00" }]),
+  cardRate: "5",
+  cardFee: "1.50",
+  confirmCardFee: "yes",
+};
+const collect = (changes = {}) =>
+  action("collect", { ...cardData, ...changes });
+await assert.rejects(collect({ cardRate: "7", cardFee: "2.10" }), /fixed 5/);
+await assert.rejects(collect({ cardFee: "1.49" }), /processing fee/);
+await assert.rejects(collect({ confirmCardFee: "no" }), /eligible/);
+for (const parts of [
+  [{ method: "Cash", amount: 30 }],
+  [{ method: "Zelle", amount: 30 }],
+  [
+    { method: "Square", amount: 20 },
+    { method: "Cash", amount: 10 },
+  ],
+])
+  await assert.rejects(collect({ parts: JSON.stringify(parts) }), /eligible/);
+await assert.rejects(
+  collect({
+    parts: JSON.stringify([{ method: "Square", amount: 31 }]),
+    cardFee: 1.55,
+  }),
+  /exceeds/,
+);
+assert.equal((await getCard()).charges.length, 0);
+const cardPayment = await collect();
+assert.equal(cardPayment.total, 31.5);
+const assessed = await getCard();
+assert.equal(assessed.price, 30);
+assert.equal(assessed.charges[0].amount, 1.5);
+assert.equal(assessed.charges[0].cardReceipt, cardPayment.record);
+assert.equal(assessed.charges[0].description, "Card processing fee (5%)");
+await assert.rejects(collect(), /changed/);
+await assert.rejects(
+  action("removeCharge", {
+    rental: cardStay,
+    original: 1,
+    revision: assessed.revision,
+    reason: "Remove",
+  }),
+  /original card payment/,
+);
+const { token: cardLink } = await action("shareLink", {
+  rental: cardStay,
+  kind: "Invoice",
+});
+const linkedCharges = async () =>
+  (await query("shared_document('" + cardLink + "')")).rentals[0].charges;
+assert.equal(
+  (await linkedCharges())[0].description,
+  "Card processing fee (5%)",
+);
+const reverseCard = {
+  original: cardPayment.record,
+  reason: "Changed payment method",
+};
+await action("refund", { ...reverseCard, amount: 10 });
+assert.deepEqual(
+  (await linkedCharges()).map((x) => x.amount),
+  [1.02],
+);
+await action("correction", { ...reverseCard, amount: 21.5 });
+assert.deepEqual(await linkedCharges(), []);
+assert.equal(
+  (await getCard()).charges.reduce(
+    (sum, x) => sum + Math.round(x.amount * 100),
+    0,
+  ),
+  0,
+);
+await action("payment", { rental: cardStay, method: "Cash", amount: 30 });
+console.log(
+  "Credit fee, rounding, tender restrictions, stale requests, invoice links and adjustments passed",
+);
 // Run deletion through the same hosted session and role checks as the UI.
 const unusedId = "00000000-0000-0000-0000-000000000003";
 const deletion = {
@@ -375,6 +474,23 @@ const extended = (await action("read")).rentals.find(
 assert.equal(extended.months.length, 4);
 assert.equal(extended.price, 1200);
 assert.equal(extended.monthly_start, agreement.monthly_start);
+await collect({
+  rental: contract.rental,
+  revision: extended.revision,
+  billingMonth: 2,
+  lastReceipt: Math.max(
+    ...afterImport.payments
+      .filter((x) => x.rental === contract.rental)
+      .map((x) => x.id),
+  ),
+  parts: JSON.stringify([{ method: "Square", amount: 100 }]),
+  cardFee: 5,
+});
+const withMonthlyFee = (await action("read")).rentals.find(
+  (x) => x.id === contract.rental,
+);
+assert.equal(withMonthlyFee.charges[0].month, 2);
+assert.equal(withMonthlyFee.charges[0].amount, 5);
 console.log(
   "Backdated daily, fixed and monthly check-ins, receipts, overlap, rollback and role checks passed",
 );

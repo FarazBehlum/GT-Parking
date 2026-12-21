@@ -147,8 +147,8 @@ const b = (
     space: 113,
     name: "Fictional West",
     terms: "departure",
-    ratePlan: "credit",
-    price: 31,
+    ratePlan: "standard",
+    price: 30,
     departureDate: today,
   })
 ).rental;
@@ -166,9 +166,17 @@ await post("checkout", {
   confirmExtraDays: 1,
   revision: (await stay(b)).revision,
 });
-assert.equal((await stay(b)).price, 62);
-await pay(b, 62, "Square");
-console.log("25 hours, extra day confirmed, $62 collected");
+assert.equal((await stay(b)).price, 60);
+await post("collect", {
+  rental: b,
+  revision: (await stay(b)).revision,
+  lastReceipt: 0,
+  parts: JSON.stringify([{ amount: 60, method: "Square" }]),
+  cardRate: 5,
+  cardFee: "3.00",
+  confirmCardFee: "yes",
+});
+console.log("25 hours, extra day confirmed, $60 parking and $3 fee collected");
 const c = await reserve(17, "Fictional Harbor");
 await post("checkin", { rental: c });
 const wrong = await pay(c, 30, "Cash");
@@ -218,7 +226,7 @@ await assert.rejects(reserve(117, "Lease conflict"), /already assigned/);
 assert.equal((await stay(lease)).lease_type, "term");
 await login(2);
 const snapshot = await read();
-const expected = { Cash: 35, Zelle: 615, Square: 92 };
+const expected = { Cash: 35, Zelle: 615, Square: 93 };
 for (const [method, total] of Object.entries(expected))
   assert.equal(
     snapshot.payments
@@ -263,7 +271,7 @@ async function reconcile(zelle) {
   assert.deepEqual(report.tenders, {
     Cash: 3500,
     Zelle: zelle * 100,
-    Square: 9200,
+    Square: 9300,
   });
   assert.equal(report.collections.Zelle, 61500);
   // A refund of a prior period's payment leaves the collection shares intact.
@@ -283,12 +291,12 @@ async function reconcile(zelle) {
   assert.equal(mixed.tenders.Square, -2000);
   assert.equal(mixed.totals.receipts, 8000);
   assert.equal(report.totals.expenses, 600);
-  assert.equal(report.totals.receipts, (35 + zelle + 92) * 100);
-  // The 25-hour truck started before today. Its $62 receipt belongs to today.
+  assert.equal(report.totals.receipts, (35 + zelle + 93) * 100);
+  // The 25-hour truck started before today. Its $63 receipt belongs to today.
   assert.equal(report.totals.charges, 207000);
   assert.equal(
     performanceReport(input, date(-2), today).totals.charges,
-    213200,
+    213300,
   );
   assert.deepEqual(
     report.balances.map((b) => [b.rental, b.amount]),

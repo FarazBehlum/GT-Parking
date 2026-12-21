@@ -106,6 +106,7 @@ export type Month = { start: string; end: string; due: string; amount: number };
 // that points to the original; customer links receive active charges only.
 export type Charge = {
   id: number;
+  cardReceipt?: number;
   month: number;
   amount: number;
   original?: number | null;
@@ -246,6 +247,7 @@ export type Data = {
     attached: boolean;
   }[];
 };
+export const dailyRate = 30;
 export const zone = "America/New_York";
 export const day = (d: string | Date) =>
   formatInTimeZone(d, zone, "yyyy-MM-dd");
@@ -287,6 +289,8 @@ export const discountTotal = (r: Rental, index?: number) =>
       (x) => index === undefined || x.month === index + 1,
     ),
   );
+export const cardFeeTotal = (r: Rental) =>
+  sum((r.charges || []).filter((x) => x.cardReceipt != null));
 // Net extra charges, for one invoice period or the whole stay.
 export const chargeTotal = (r: Rental, index?: number) =>
   sum(

@@ -263,8 +263,8 @@ try {
     customer: fleet,
     arrivalDate: "2039-02-10",
     departureDate: "2039-02-12",
-    ratePlan: "credit",
-    price: 62,
+    ratePlan: "standard",
+    price: 60,
     terms: "advance",
     units: JSON.stringify([{ space: free[1].id }, { space: free[2].id }]),
   });
@@ -292,8 +292,62 @@ try {
   assert.ok(jump > group.lastIndexOf("Truck & trailer parking"));
   assert.equal(group[jump - 1], String(second.space));
   assert.equal(group[jump + 1], "Extra charge · " + added);
-  assert.equal(totalOf(group, "Invoice total"), "$164.00");
+  assert.equal(totalOf(group, "Invoice total"), "$160.00");
   await page.keyboard.press("Escape");
+  const cardName = "Fictional credit " + Date.now();
+  const card = await api("walk", {
+    space: free[3].id,
+    name: cardName,
+    terms: "departure",
+    ratePlan: "standard",
+    price: 30,
+    departureDate: today,
+  });
+  await button("Refresh").click();
+  await search.fill("CNF-" + String(card.rental).padStart(6, "0"));
+  await page.getByText(cardName, { exact: false }).first().click();
+  await button("Record payment", dialog).click();
+  const method = dialog.locator("[name=method]");
+  const rate = dialog.locator("[name=cardRate]");
+  const accepted = dialog.locator("[name=confirmCardFee]");
+  await method.selectOption("SquareFee");
+  assert.equal(await rate.inputValue(), "5");
+  const base = dialog.locator("[name=amount]");
+  await base.fill("10.10");
+  assert.match(await dialog.innerText(), /\$10\.61/);
+  await accepted.press("Space");
+  await base.fill("30");
+  assert.equal(await accepted.isChecked(), false);
+  await method.selectOption("Zelle");
+  assert.equal(await rate.count(), 0);
+  await method.selectOption("SquareFee");
+  await button("Split payment", dialog).click();
+  assert.equal(await rate.count(), 0);
+  await button("Remove last receipt", dialog).click();
+  await method.selectOption("SquareFee");
+  assert.match(await dialog.innerText(), /\$31\.50/);
+  assert.ok(await dialog.evaluate((e) => e.scrollWidth <= e.clientWidth + 1));
+  await accepted.press("Space");
+  await button("Record payment", dialog).click();
+  await dialog
+    .getByText("Card processing fee $1.50", { exact: true })
+    .waitFor();
+  const charged = (await api("read")).payments.filter(
+    (x) => x.rental === card.rental,
+  );
+  assert.deepEqual(
+    charged.map((x) => [x.method, x.amount]),
+    [["Square", 31.5]],
+  );
+  const cardPdf = (await pdfText((await download()).bytes)).all;
+  const feeIndex = cardPdf.indexOf("Card processing fee (5%)");
+  assert.ok(feeIndex > cardPdf.indexOf("Truck & trailer parking"));
+  assert.equal(cardPdf[feeIndex + 4], "$1.50");
+  assert.equal(totalOf(cardPdf, "Invoice total"), "$31.50");
+  assert.equal(totalOf(cardPdf, "Net payments"), "$31.50");
+  console.log(
+    "Mobile payment method changes and itemized credit card fee PDF passed",
+  );
   assert.deepEqual(errors, []);
   console.log("Extra charges on stays, invoices, links and groups passed");
 } finally {

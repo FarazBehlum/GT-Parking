@@ -86,7 +86,7 @@ try {
     .fill("Restore Fleet LLC");
   await dialog.getByLabel("Phone", { exact: true }).fill("954-555-0199");
   await dialog.getByLabel("Truck plate", { exact: true }).fill("RESTORE1");
-  await dialog.getByLabel("Rate plan").selectOption("credit");
+  await dialog.getByLabel("Rate plan").selectOption("standard");
   await dialog.getByLabel(/^Departure date/).fill(tomorrow);
   await reload();
   assert.equal(await heading(), "Walk-in check-in");
@@ -107,12 +107,12 @@ try {
     await dialog.getByLabel("Truck plate", { exact: true }).inputValue(),
     "RESTORE1",
   );
-  assert.equal(await dialog.getByLabel("Rate plan").inputValue(), "credit");
+  assert.equal(await dialog.getByLabel("Rate plan").inputValue(), "standard");
   assert.equal(
     await dialog.getByLabel(/^Departure date/).inputValue(),
     tomorrow,
   );
-  await dialog.getByText("1 day × $31.00").waitFor();
+  await dialog.getByText("1 day × $30.00").waitFor();
 
   // Start over clears the restored entries.
   await click("Start over", dialog);

@@ -5,6 +5,7 @@ import {
   anniversary,
   calendarDate,
   calendarDays,
+  dailyRate,
   day,
   money,
   time,
@@ -37,13 +38,11 @@ export function PriorWalk({
   saveDraft,
   saveError,
   savedRows,
-  dailyRates,
 }: {
   busy: boolean;
   saveDraft: (form: HTMLFormElement) => void;
   saveError: string;
   savedRows: number;
-  dailyRates: { standard: number; credit: number };
 }) {
   const [local, setLocal] = useState("");
   const [offset, setOffset] = useState("");
@@ -82,7 +81,7 @@ export function PriorWalk({
           : "";
   const start = arrival !== undefined && !error ? local.slice(0, 10) : "";
   const monthly = plan === "monthly";
-  const daily = plan === "standard" || plan === "credit";
+  const daily = plan === "standard";
   const months = monthly && start ? monthCount(start, today) : 0;
   const end = monthly
     ? months
@@ -97,7 +96,7 @@ export function PriorWalk({
           Math.ceil((now.getTime() - arrival!) / 86400000),
         )
       : 0;
-  const unit = daily ? dailyRates[plan] * 100 : cents(amount);
+  const unit = daily ? dailyRate * 100 : cents(amount);
   const total = unit * (daily ? days : monthly ? months : 1);
   const entries = payments.map((p) => ({
     ...p,
@@ -189,12 +188,7 @@ export function PriorWalk({
           >
             <option value="">Choose rate</option>
             <option value="monthly">Monthly</option>
-            <option value="standard">
-              Daily · {money(dailyRates.standard)} cash / Zelle
-            </option>
-            <option value="credit">
-              Daily · {money(dailyRates.credit)} credit
-            </option>
+            <option value="standard">Daily · {money(dailyRate)}</option>
             <option value="fixed">Agreed total</option>
           </select>
         </label>

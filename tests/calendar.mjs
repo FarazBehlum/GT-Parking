@@ -72,11 +72,11 @@ try {
   await input("companyName").fill("");
   await input("notes").fill("Gate desk test");
   await input("terms").selectOption("advance");
-  await input("ratePlan").selectOption("credit");
-  assert.equal(await input("price").inputValue(), "62");
+  await input("ratePlan").selectOption("fixed");
+  await input("price").fill("62");
   await click("Save changes");
   assert(await input("reason").evaluate((el) => el.validity.valueMissing));
-  await input("reason").fill("Card requested");
+  await input("reason").fill("Agreed total");
   await click("Save changes");
   await dialog.getByText(/Agreed \$62.00/).waitFor();
   assert.equal(await dialog.locator(".confirmationNumber").innerText(), ref);
@@ -87,7 +87,7 @@ try {
   for (const part of [
     "Alex Demo",
     "Demo Freight LLC",
-    "Card requested",
+    "Agreed total",
     "Gate desk test",
     "$60.00",
     "$62.00",
