@@ -303,21 +303,26 @@ export function InvoicePayment({ d, r }: { d: Data; r: Rental }) {
     revision: r.revision,
     lastReceipt: d.payments.find((p) => p.rental === r.id)?.id || 0,
   });
-  const [count, setCount] = useState(1);
-  const [method, setMethod] = useState(
+  const [methods, setMethods] = useState([
     r.rate_plan === "credit" ? "Square" : "Cash",
-  );
-  const rate = 5;
-  const withFee = method === "SquareFee" && count === 1;
-  const eligible = amount != null && count === 1 && r.rate_plan !== "credit";
+  ]);
   const [values, setValues] = useState<string[]>([]);
-  const received =
-    Array.from({ length: count }, (_, j) =>
-      Math.round(Number(values[j] ?? (j === 0 ? amount : 0)) * 100),
-    ).reduce((a, b) => a + b, 0) / 100;
-  // Round half cents up to match the database.
-  const fee = withFee ? Math.round((toCents(received) * rate) / 100) / 100 : 0;
+  const count = methods.length;
+  const rate = 5;
+  const eligible = amount != null && r.rate_plan !== "credit";
+  const withFee = methods.includes("SquareFee");
+  // Each card has a separate receipt and refund history. Round per receipt
+  // and apply only the base amounts to the outstanding parking balance.
+  const bases = methods.map((_, j) =>
+    toCents(Number(values[j] ?? (j === 0 ? amount : 0))),
+  );
+  const fees = methods.map((method, j) =>
+    method === "SquareFee" ? Math.round((bases[j] * rate) / 100) : 0,
+  );
+  const received = bases.reduce((a, b) => a + b, 0) / 100;
+  const fee = fees.reduce((a, b) => a + b, 0) / 100;
   const total = received + fee;
+  const validFees = methods.every((m, j) => m !== "SquareFee" || fees[j] > 0);
   return (
     <>
       <input type="hidden" name="revision" value={snapshot.revision} />
@@ -330,8 +335,7 @@ export function InvoicePayment({ d, r }: { d: Data; r: Rental }) {
             value={i + 1}
             onChange={(e) => {
               select(Number(e.target.value) - 1);
-              setCount(1);
-              setMethod("Cash");
+              setMethods(["Cash"]);
               setValues([]);
             }}
           >
@@ -361,35 +365,32 @@ export function InvoicePayment({ d, r }: { d: Data; r: Rental }) {
           </select>
         </label>
       )}
-      {Array.from({ length: count }, (_, j) => (
+      {methods.map((method, j) => (
         <fieldset className="stayPrice" key={i + "-" + j}>
           <legend>Receipt {j + 1}</legend>
           <label>
             Method
             <select
               name={"method" + (j || "")}
-              value={j === 0 ? method : undefined}
-              defaultValue={
-                j === 0 ? undefined : ["Cash", "Zelle", "Square"][j]
-              }
-              onChange={
-                j === 0
-                  ? (e) => {
-                      setMethod(e.target.value);
-                    }
-                  : undefined
-              }
+              value={method}
+              onChange={(e) => {
+                const next = methods.slice();
+                next[j] = e.target.value;
+                setMethods(next);
+              }}
             >
               <option>Cash</option>
               <option>Zelle</option>
               <option value="Square">Square · no fee / debit</option>
-              {j === 0 && eligible && (
+              {eligible && (
                 <option value="SquareFee">Credit card + 5% fee</option>
               )}
             </select>
           </label>
           <label>
-            {withFee ? "Amount before fee ($) *" : "Amount ($) *"}
+            {method === "SquareFee"
+              ? "Amount before fee ($) *"
+              : "Amount ($) *"}
             <input
               name={"amount" + (j || "")}
               type="number"
@@ -405,16 +406,19 @@ export function InvoicePayment({ d, r }: { d: Data; r: Rental }) {
               }}
             />
           </label>
-          {withFee && (
+          {method === "SquareFee" && (
             <>
-              <input type="hidden" name="cardRate" value={rate} />
-              <p className="extraDays">
-                Square’s surcharge limit is 3% or your processing cost,
-                whichever is lower. This 5% calculation exceeds that limit. The
-                PMS only records payments.
-              </p>
-              <input type="hidden" name="cardFee" value={fee.toFixed(2)} />
-              {received > 0 && !fee && (
+              {count > 1 && (
+                <output>
+                  Card total <b>{money((bases[j] + fees[j]) / 100)}</b>
+                </output>
+              )}
+              {count > 1 && (
+                <small>
+                  Includes {money(fees[j] / 100)} processing fee (5%).
+                </small>
+              )}
+              {bases[j] > 0 && !fees[j] && (
                 <p role="alert">
                   Fee rounds to zero. Choose Square without a fee.
                 </p>
@@ -430,7 +434,7 @@ export function InvoicePayment({ d, r }: { d: Data; r: Rental }) {
       <small>
         Never enter card details. Record the amount charged in Square only once.
       </small>
-      {count > 1 && <p>Split payments have no card fee.</p>}
+
       {r.rate_plan === "credit" && (
         <p>
           The prior card rate is included. To switch to the base price, use Edit
@@ -447,36 +451,44 @@ export function InvoicePayment({ d, r }: { d: Data; r: Rental }) {
                 ? (amount - received).toFixed(2)
                 : "";
             setValues(next);
-            if (withFee) {
-              setMethod("Square");
-            }
-            setCount(count + 1);
+            setMethods([...methods, count === 1 ? "Zelle" : "Square"]);
           }}
         >
           Split payment
         </button>
       )}
       {count > 1 && (
-        <button type="button" onClick={() => setCount(count - 1)}>
+        <button type="button" onClick={() => setMethods(methods.slice(0, -1))}>
           Remove last receipt
         </button>
       )}
       {withFee && (
-        <div className="stayPrice priorReview" role="status">
-          <output>
-            Before fee <b>{money(received)}</b>
-          </output>
-          <output>
-            Card processing fee (5%) <b>{money(fee)}</b>
-          </output>
-          <output>
-            Card total <b>{money(total)}</b>
-          </output>
-        </div>
+        <>
+          <input type="hidden" name="cardRate" value={rate} />
+          <input type="hidden" name="cardFee" value={fee.toFixed(2)} />
+          <p className="extraDays">
+            {count > 1
+              ? "Square does not allow surcharges on split payments."
+              : "Square’s surcharge limit is 3% or your processing cost, whichever is lower. This 5% calculation exceeds that limit."}{" "}
+            The PMS only records payments.
+          </p>
+          <div className="stayPrice priorReview" role="status">
+            <output>
+              Before fee <b>{money(received)}</b>
+            </output>
+            <output>
+              Card processing fee (5%) <b>{money(fee)}</b>
+            </output>
+            <output>
+              {count > 1 ? "Total received" : "Card total"}{" "}
+              <b>{money(total)}</b>
+            </output>
+          </div>
+        </>
       )}
-      {withFee && fee > 0 && (
+      {withFee && validFees && (
         <div className="extraDays">
-          <label key={JSON.stringify([i, rate, received, fee])}>
+          <label key={JSON.stringify([i, methods, bases, fees])}>
             <input type="checkbox" name="confirmCardFee" required value="yes" />
             The customer agreed to the fee and paid {money(total)} in total.
           </label>

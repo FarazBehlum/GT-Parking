@@ -37,9 +37,11 @@ Select the agreed rate when booking. Daily parking is $30 regardless of the expe
 
 ### Card processing fee
 
-Open **Record payment** when the customer decides how to pay. Cash, Zelle and **Square · no fee / debit** leave the base price unchanged. **Credit card + 5% fee** previews a separate fee on the amount entered. For example, $30.00 plus $1.50 totals $31.50. Changing the method or amount clears confirmation. Split receipts have no automatic fee.
+Open **Record payment** when the customer decides how to pay. Cash, Zelle and **Square · no fee / debit** leave the base price unchanged. **Credit card + 5% fee** previews a separate fee on the amount entered. For example, $30.00 plus $1.50 totals $31.50. Changing the method or amount clears confirmation.
 
-GT Parking only records transactions. It does not charge a card or change Square settings. **The 5% rate exceeds [Square’s published surcharge limit](https://squareup.com/help/us/en/article/8596-set-up-and-manage-card-surcharges)** of 3% or the actual processing cost, whichever is lower. Do not apply it as a Square surcharge. Use the no-fee choice for debit, prepaid or other ineligible payments.
+For a **Split payment**, enter the amount before fees on each receipt. Select **Credit card + 5% fee** only on the applicable card receipt. For a $30 stay split evenly, $15 cash stays $15 and $15 on the card adds $0.75. The card receipt is $15.75, the combined total is $30.75 and the balance is zero. Each fee rounds to cents on its own receipt. Reversing cash leaves the card fee unchanged.
+
+GT Parking only records transactions. It does not charge a card or change Square settings. **The 5% rate exceeds [Square’s published surcharge limit](https://squareup.com/help/us/en/article/8596-set-up-and-manage-card-surcharges)** of 3% or the actual processing cost, whichever is lower. Square also excludes split payments from surcharges. Do not apply this fee as a Square surcharge. Use the no-fee choice for debit, prepaid or other ineligible payments.
 
 Confirm the customer agreed and the actual receipt matches the total. The invoice shows the card processing fee separately. Daily close includes the full receipt once. For refunds and corrections, enter the gross amount reversed. The invoice fee decreases proportionally. Older $31 quotes stay unchanged. Review **Edit reservation** before switching a prior quote to the $30 daily rate.
 

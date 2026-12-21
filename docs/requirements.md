@@ -160,4 +160,6 @@
 
 - R-094. Calculate a separate [5% card processing fee](../README.md#card-processing-fee) on the entered base payment only when explicitly selected. Show the total and processor warning, require confirmation and save the charge and receipt together. Keep existing quotes, net balances and monthly invoice allocation intact. Reverse fees proportionally with refunds or corrections.
 
+- R-095. For [split payments](../README.md#card-processing-fee), calculate and round the fee only on each receipt marked for the credit fee. Preview the card amount and total, clear confirmation after changes, save all parts together and keep each fee tied to its receipt for adjustments.
+
 [Setup](../README.md)

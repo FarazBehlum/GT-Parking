@@ -252,6 +252,13 @@ async function withDiscounts(pending: Promise<PGlite>) {
       "utf8",
     ),
   );
+  await db.exec(
+    readFileSync(
+      process.cwd() +
+        "/supabase/migrations/20261221235835_split_card_fee.sql",
+      "utf8",
+    ),
+  );
   return db;
 }
 let ready: Promise<PGlite> | undefined;

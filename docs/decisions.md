@@ -352,3 +352,7 @@ Give admins and managers a separate [Backdated check-in](../README.md#backdated-
 Replace the payment-method pricing in [D-007](#d-007--daily-and-monthly-pricing) with one $30 daily quote. Record the actual method when money is received. The optional [5% card processing fee](../README.md#card-processing-fee) uses the amount being paid and rounds to cents once. Keep it separate from parking so it never changes daily overstay rates or monthly renewals. Preserve existing quotes and receipts. Record gross amounts, tie the fee to the receipt and reduce it proportionally on reversal.
 
 The PMS is a manual ledger. The configured percentage exceeds [Square’s published surcharge cap](https://squareup.com/help/us/en/article/8596-set-up-and-manage-card-surcharges). Show that warning at entry. The PMS does not configure or initiate any processor charges.
+
+## D-077 · Split payment card fees
+
+Extend [D-076](#d-076--card-fee-at-payment) to [split payments](../README.md#card-processing-fee) in the manual ledger. Choose the method on each receipt. Only the explicit credit fee option adds 5% to that receipt’s base. Round each fee separately, post each receipt to its own method and keep the parking balance independent of the fee. A reversal affects only its own receipt. Show the [Square restriction on split payments](https://squareup.com/help/us/en/article/8596-set-up-and-manage-card-surcharges) before confirmation.

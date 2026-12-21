@@ -1155,22 +1155,19 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
         p.waitId = waiting.id;
       }
       if (op === "payment") {
-        if (p.method === "SquareFee") {
-          if (!p.confirmCardFee || !p.cardRate || !(Number(p.cardFee) > 0))
-            throw Error(
-              "Review the card fee and confirm the total shown by Square.",
-            );
-          p.method = "Square";
-        }
-        p.parts = JSON.stringify(
-          ["", "1", "2"]
-            .filter((k) => p["method" + k])
-            .map((k) => ({
-              method: p["method" + k],
-              amount: p["amount" + k],
-              note: p["note" + k],
-            })),
-        );
+        const parts = ["", "1", "2"]
+          .filter((k) => p["method" + k])
+          .map((k) => ({
+            method: p["method" + k],
+            amount: p["amount" + k],
+            note: p["note" + k],
+          }));
+        if (
+          parts.some((part) => part.method === "SquareFee") &&
+          (!p.confirmCardFee || !p.cardRate || !(Number(p.cardFee) > 0))
+        )
+          throw Error("Review the card fee and confirm the total paid.");
+        p.parts = JSON.stringify(parts);
       }
       if (
         op === "backdate" &&

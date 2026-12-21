@@ -168,6 +168,101 @@ await action("payment", { rental: cardStay, method: "Cash", amount: 30 });
 console.log(
   "Credit fee, rounding, tender restrictions, stale requests, invoice links and adjustments passed",
 );
+// Split payments keep the base balance separate from per-receipt fees.
+const splitStay = (await action("walk", { ...dailyBooking, space: 17 })).rental;
+const splitState = async () => {
+  const data = await action("read");
+  const stay = data.rentals.find((x) => x.id === splitStay);
+  const payments = data.payments.filter((x) => x.rental === splitStay);
+  return {
+    payments,
+    stay,
+    version: {
+      rental: splitStay,
+      revision: stay.revision,
+      lastReceipt: payments[0]?.id || 0,
+    },
+  };
+};
+const splitVersion = (await splitState()).version;
+const split = {
+  ...splitVersion,
+  parts: JSON.stringify([
+    { method: "Cash", amount: 15 },
+    { method: "SquareFee", amount: 15 },
+  ]),
+  cardFee: "0.75",
+};
+await assert.rejects(collect({ ...split, cardFee: 1.5 }), /processing fee/);
+await assert.rejects(collect({ ...split, confirmCardFee: "no" }), /eligible/);
+await assert.rejects(
+  action("collect", { ...splitVersion, parts: split.parts }),
+  /eligible/,
+);
+await assert.rejects(
+  collect({
+    ...split,
+    parts: JSON.stringify([
+      { method: "SquareFee", amount: 15 },
+      { method: "Cash", amount: 16 },
+    ]),
+  }),
+  /exceeds/,
+);
+assert.equal((await splitState()).payments.length, 0);
+assert.equal((await splitState()).stay.charges.length, 0);
+const collected = await collect(split);
+assert.equal(collected.total, 30.75);
+assert.equal(collected.cardFee, 0.75);
+await assert.rejects(collect(split), /changed/);
+const firstSplit = await splitState();
+assert.deepEqual(
+  firstSplit.payments.map((x) => [x.method, x.amount]),
+  [
+    ["Square", 15.75],
+    ["Cash", 15],
+  ],
+);
+assert.equal(firstSplit.stay.charges[0].cardReceipt, firstSplit.payments[0].id);
+await action("refund", {
+  original: firstSplit.payments[1].id,
+  amount: 15,
+  reason: "Reverse cash",
+});
+assert.deepEqual((await splitState()).stay.charges, firstSplit.stay.charges);
+await action("refund", {
+  original: firstSplit.payments[0].id,
+  amount: 15.75,
+  reason: "Reverse card",
+});
+const reversed = await splitState();
+assert.deepEqual(
+  reversed.stay.charges.map((x) => x.amount),
+  [0.75, -0.75],
+);
+// Two credit receipts round independently. The middle no-fee card is unchanged.
+const multi = await collect({
+  ...reversed.version,
+  parts: JSON.stringify([
+    { method: "SquareFee", amount: "0.10" },
+    { method: "Square", amount: "29.80" },
+    { method: "SquareFee", amount: "0.10" },
+  ]),
+  cardFee: "0.02",
+});
+assert.equal(multi.total, 30.02);
+const three = await splitState();
+assert.deepEqual(
+  three.payments.slice(0, 3).map((x) => x.amount),
+  [0.11, 29.8, 0.11],
+);
+assert.deepEqual(
+  three.stay.charges.slice(-2).map((x) => x.cardReceipt),
+  [three.payments[2].id, three.payments[0].id],
+);
+console.log(
+  "Split card receipts, rollback, no-fee tender, refund isolation and rounding passed",
+);
 // Run deletion through the same hosted session and role checks as the UI.
 const unusedId = "00000000-0000-0000-0000-000000000003";
 const deletion = {
@@ -483,7 +578,10 @@ await collect({
       .filter((x) => x.rental === contract.rental)
       .map((x) => x.id),
   ),
-  parts: JSON.stringify([{ method: "Square", amount: 100 }]),
+  parts: JSON.stringify([
+    { method: "SquareFee", amount: 100 },
+    { method: "Zelle", amount: 50 },
+  ]),
   cardFee: 5,
 });
 const withMonthlyFee = (await action("read")).rentals.find(

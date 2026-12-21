@@ -321,33 +321,50 @@ try {
   await method.selectOption("Zelle");
   assert.equal(await rate.count(), 0);
   await method.selectOption("SquareFee");
-  await button("Split payment", dialog).click();
-  assert.equal(await rate.count(), 0);
-  await button("Remove last receipt", dialog).click();
-  await method.selectOption("SquareFee");
   assert.match(await dialog.innerText(), /\$31\.50/);
+  await base.fill("15");
+  await accepted.check();
+  await button("Split payment", dialog).click();
+  assert.equal(await accepted.isChecked(), false);
+  assert.equal(await method.inputValue(), "SquareFee");
+  const secondMethod = dialog.locator("[name=method1]");
+  assert.equal(await dialog.locator("[name=amount1]").inputValue(), "15.00");
+  assert.equal(await secondMethod.inputValue(), "Zelle");
+  assert.match(await dialog.innerText(), /\$30\.75/);
+  await method.selectOption("Cash");
+  assert.equal(await rate.count(), 0);
+  await secondMethod.selectOption("SquareFee");
+  await accepted.check();
+  await button("Remove last receipt", dialog).click();
+  assert.equal(await rate.count(), 0);
+  await button("Split payment", dialog).click();
+  await secondMethod.selectOption("SquareFee");
+  assert.equal(await accepted.isChecked(), false);
+  assert.match(await dialog.innerText(), /\$15\.75/);
+  assert.match(await dialog.innerText(), /\$30\.75/);
   assert.ok(await dialog.evaluate((e) => e.scrollWidth <= e.clientWidth + 1));
   await accepted.press("Space");
   await button("Record payment", dialog).click();
   await dialog
-    .getByText("Card processing fee $1.50", { exact: true })
+    .getByText("Card processing fee $0.75", { exact: true })
     .waitFor();
   const charged = (await api("read")).payments.filter(
     (x) => x.rental === card.rental,
   );
   assert.deepEqual(
     charged.map((x) => [x.method, x.amount]),
-    [["Square", 31.5]],
+    [
+      ["Square", 15.75],
+      ["Cash", 15],
+    ],
   );
   const cardPdf = (await pdfText((await download()).bytes)).all;
   const feeIndex = cardPdf.indexOf("Card processing fee (5%)");
   assert.ok(feeIndex > cardPdf.indexOf("Truck & trailer parking"));
-  assert.equal(cardPdf[feeIndex + 4], "$1.50");
-  assert.equal(totalOf(cardPdf, "Invoice total"), "$31.50");
-  assert.equal(totalOf(cardPdf, "Net payments"), "$31.50");
-  console.log(
-    "Mobile payment method changes and itemized credit card fee PDF passed",
-  );
+  assert.equal(cardPdf[feeIndex + 4], "$0.75");
+  assert.equal(totalOf(cardPdf, "Invoice total"), "$30.75");
+  assert.equal(totalOf(cardPdf, "Net payments"), "$30.75");
+  console.log("Mobile split payment and itemized card fee PDF passed");
   assert.deepEqual(errors, []);
   console.log("Extra charges on stays, invoices, links and groups passed");
 } finally {
