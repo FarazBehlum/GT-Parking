@@ -4,7 +4,7 @@ Written 2026-12-22 at 10:20 ET from Codex's session (2026-12-21 19:06 to 2026-12
 
 Staging still runs b4c6479. Two later changes are in `main` but not deployed or applied to any database: the [payment review fixes](#review-findings) ([D-083](docs/decisions.md#d-083--payment-review-fixes-and-hold-release)) and the confirmation email work, which the owner has put **on hold**.
 
-Read first: [AGENTS.md](AGENTS.md), [Online reservations](README.md#online-reservations), the [Square guide](docs/online-booking.md), [D-078](docs/decisions.md#d-078--online-reservations) to [D-083](docs/decisions.md#d-083--payment-review-fixes-and-hold-release) and [R-096](docs/requirements.md) to R-101.
+Read first: [AGENTS.md](AGENTS.md), [Online reservations](README.md#online-reservations), the [Square guide](docs/online-booking.md), [D-078](docs/decisions.md#d-078--online-reservations) to [D-084](docs/decisions.md#d-084--checkout-without-email-settings) and [R-096](docs/requirements.md) to R-101.
 
 ## Stop point
 
@@ -63,7 +63,7 @@ How it works:
 - The email text is in [email.ts](app/book/api/email.ts). It has the CNF number, plan, dates, plate, amount paid, office phone, a monthly renewal note, and replies to the office Gmail. There's a plain-text and an HTML version, with no open or link tracking.
 - Tests are in `npm run test:book`: one email per confirmed stay, none for review, no duplicates, a retry after a 500, a stop at a 406, the one-day cutoff, shift notes, activity records and permissions. The full `npm test` passes.
 
-Server settings: `GT_POSTMARK_TOKEN` and `GT_MAIL_FROM` (for example `GT Truck Parking <reservations@gttruckparking.com>`). Without them, `sandbox` mode leaves messages queued and `production` mode stays closed. In Sandbox, use Postmark's test token `POSTMARK_API_TEST`, which accepts messages without delivering them. Fictional addresses would otherwise bounce and hurt the sender's reputation. Keep the real token in owner-only server files, never in Git.
+Server settings: `GT_POSTMARK_TOKEN` and `GT_MAIL_FROM` (for example `GT Truck Parking <reservations@gttruckparking.com>`). They're optional in every mode ([D-084](docs/decisions.md#d-084--checkout-without-email-settings)). Without them, no email is sent. Leave the email migration unapplied while emails are on hold, or it queues messages that are never sent. In Sandbox, use Postmark's test token `POSTMARK_API_TEST`, which accepts messages without delivering them. Fictional addresses would otherwise bounce and hurt the sender's reputation. Keep the real token in owner-only server files, never in Git.
 
 Still to do:
 1. Owner: create the Postmark account and a server, then add the `gttruckparking.com` sender domain. Add Postmark's DKIM and Return-Path records at the DNS provider, plus a DMARC record. New Postmark accounts can only send to their own domain until Postmark approves them, so request approval early.
@@ -98,7 +98,7 @@ Found in Claude's review of b4c6479. Findings 1 to 4 are fixed in [D-083](docs/d
    - Keep the Apple Pay verification file.
 6. Launch only after the [release review](docs/production.md#release-review):
    - Use live Square credentials and a live webhook subscription with its own key.
-   - Production checkout refuses to open without `GT_POSTMARK_TOKEN` and `GT_MAIL_FROM`. While emails are on hold, either resume them first or remove that check with a new decision linked to D-082.
+   - Production checkout no longer needs the Postmark settings ([D-084](docs/decisions.md#d-084--checkout-without-email-settings)). While emails are on hold, leave them unset and leave the email migration unapplied.
    - Register the live Apple Pay domain.
    - Set `production` mode. The booking database must equal the app's Supabase URL.
    - Then switch the website button.

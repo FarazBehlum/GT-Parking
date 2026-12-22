@@ -15,6 +15,7 @@ type Settings = {
   secret: string;
   sandbox: boolean;
   // Postmark server token and sender for confirmation emails (D-082).
+  // Optional in every mode while emails are on hold (D-084).
   mail: { token: string; from: string } | null;
 };
 
@@ -56,7 +57,6 @@ export function settings(
     !config.actor ||
     !config.secret ||
     (config.mail && !sender.test(config.mail.from)) ||
-    (mode === "production" && !config.mail) ||
     (mode === "sandbox" &&
       config.db === env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "")) ||
     (mode === "production" &&

@@ -2,6 +2,7 @@
 
 ## 2026-12-22
 
+- Production checkout no longer requires Postmark settings, so online payments can launch while [confirmation emails](docs/online-booking.md#confirmation-emails) are on hold. See [D-084](docs/decisions.md#d-084--checkout-without-email-settings).
 - Fixed online checkout review findings. A payment made before its hold expired is confirmed even when Square's notification is delayed, if the space is still free. A second payment on a paid order goes to staff review once instead of being retried forever. Customers get clear messages for duplicate, changed and expired checkouts, and can continue or release an unpaid hold after leaving Square. Needs the [payment fix migration](supabase/migrations/20261222210000_online_payment_review_fixes.sql). See [D-083](docs/decisions.md#d-083--payment-review-fixes-and-hold-release).
 - Verified the owner's iPhone Apple Pay test on the private Sandbox link. Square Sandbox shows it completed at 10:02 ET from a wallet card, and the test worker confirmed the fictional stay. No money moved.
 - Put the Postmark [confirmation emails](docs/online-booking.md#confirmation-emails) on hold at the owner's request. Nothing is deployed or set up. The approved sender is reservations@gttruckparking.com. See [D-082](docs/decisions.md#d-082--booking-confirmation-emails).

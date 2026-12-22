@@ -77,7 +77,8 @@ const live = {
   GT_BOOKING_SUPABASE_URL: env.NEXT_PUBLIC_SUPABASE_URL,
 };
 assert(settings(live));
-assert.equal(settings({ ...live, GT_POSTMARK_TOKEN: "" }), null);
+// Checkout opens without email settings while emails are on hold (D-084).
+assert.equal(settings({ ...live, GT_POSTMARK_TOKEN: "" }).mail, null);
 assert.equal(settings({}), null);
 assert.equal(settings({ ...env, GT_BOOKING_MODE: "production" }), null);
 assert.equal(

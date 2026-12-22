@@ -61,7 +61,7 @@ A single checkout pays the entire stay. There is no manual 5% fee, split payment
 | `GT_SQUARE_LOCATION_ID` | Matching Square location |
 | `GT_SQUARE_WEBHOOK_KEY` | Signature key for this exact notification subscription |
 | `GT_BOOKING_CRON_SECRET` | Random secret of at least 24 characters for the scheduler |
-| `GT_POSTMARK_TOKEN` | Postmark server token for [confirmation emails](#confirmation-emails). Use `POSTMARK_API_TEST` in Sandbox. Required in `production`. On hold with [emails](#confirmation-emails). |
+| `GT_POSTMARK_TOKEN` | Postmark server token for [confirmation emails](#confirmation-emails). Use `POSTMARK_API_TEST` in Sandbox. Optional in every mode ([D-084](decisions.md#d-084--checkout-without-email-settings)). On hold with [emails](#confirmation-emails). |
 | `GT_MAIL_FROM` | `GT Truck Parking <reservations@gttruckparking.com>` |
 
 ## Confirmation emails
@@ -75,7 +75,7 @@ The email shows the confirmation number, plan, dates, plate, amount paid and off
 Before launch:
 1. Create a Postmark server and add the business domain as a sender. Add its DKIM and Return-Path records and a DMARC record at the DNS provider. Ask Postmark to approve the account, since new accounts can only send within their own domain.
 2. In Sandbox, set `GT_POSTMARK_TOKEN=POSTMARK_API_TEST`. Postmark accepts these messages without delivering them, which keeps fictional addresses from bouncing. Check the queued and sent records and the activity entry in the isolated project.
-3. In production, set the live token and sender. Production checkout stays closed without them. Make one real booking to an inbox you control. Confirm that it arrives outside spam and that replies reach the office.
+3. In production, set the live token and sender, and apply the email migration at the same time. Checkout also opens without them ([D-084](decisions.md#d-084--checkout-without-email-settings)), and then sends no email. Make one real booking to an inbox you control. Confirm that it arrives outside spam and that replies reach the office.
 
 ## Payment and recovery checks
 
