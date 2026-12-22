@@ -90,4 +90,27 @@ Before launch:
 
 Complete the release review, confirm cancellation terms, test webhook delivery and cleanup, then configure production with the matching credentials and migration. Replace the website's $700 monthly estimate and dated promotion with the rates above. Point its main booking button to [Book and pay](https://app.gttruckparking.com/book) only after confirming checkout is enabled. Keep a phone or request-form fallback. The preview URL is for testing only.
 
+### Reserve space online button on Netlify
+
+The public website at gttruckparking.com is one page hosted on Netlify. Its source isn't in this repository. Today it has three **Reserve Your Spot** buttons (header, hero, offer card) that scroll to the request form in `#reserve`. The form posts to Netlify Forms as `gt-parking-reservation` and then shows `/reservation-received`.
+
+**When.** Add the button only after production checkout is open and the release review has passed. Until then, `/book` sends visitors back to `gttruckparking.com/#reserve`, so the button would just loop. Never link the public site to `/book/preview` or `/book/test`.
+
+1. **Find where the site comes from.** In the Netlify dashboard, open the gttruckparking.com site and go to **Site configuration → Build & deploy → Continuous deployment**.
+   - If a Git repository is linked, edit the page in that repository.
+   - If none is linked, the site was uploaded by hand. Open **Deploys**, choose the latest **Published** deploy and download its files from the deploy's options menu. Keep a copy of that download. It's your rollback.
+2. **Add the button.** In `index.html`, inside `<div class="reserve-info">`, right after the `<p class="sub">` paragraph, add:
+   ```html
+   <p><a class="btn blue" href="https://app.gttruckparking.com/book">Reserve space online</a></p>
+   <p>Book and pay in a few minutes: $30 a day, $210 a week or $750 for the first month. Prefer to talk first? Send the request form or call us.</p>
+   ```
+   Change the header's **Reserve Your Spot** link to the same address with the label **Reserve space online**. Keep the hero and offer buttons pointing to `#reserve`, so the request form and phone number stay one tap away.
+3. **Fix the prices on the page.** Search `index.html` for `700`. The estimate script still says "standard rate $700/month". Change it to $750 for the first month. Change the section heading from "Online reservation request" to wording that covers both ways to book. The grand opening offer hides itself after December 31, 2026. Leave it unless the rates change.
+4. **Check it before publishing.** Open the edited `index.html` in a browser. At phone width, check that the button is full size and easy to tap, that it can be reached with the Tab key and shows a focus outline, and that the form still looks right.
+5. **Publish.**
+   - From Git: commit and push. Open the deploy preview Netlify builds, check it, then publish.
+   - By hand: on **Deploys**, drag the whole site folder onto the drop area. Include every file you downloaded, with the form markup unchanged, so Netlify still detects the form and keeps `/reservation-received`.
+6. **Verify the live site.** The button opens **When are you parking?** on `app.gttruckparking.com/book` and doesn't come back to the website. Make one test request with the form and confirm it appears under **Forms** in Netlify. Check the page on a phone.
+7. **Roll back or pause.** On **Deploys**, open the previous deploy and choose **Publish deploy**. Or point the button back to `#reserve` and publish again. Pausing the website button doesn't stop checkout. Follow the next paragraph for that.
+
 To pause new bookings, send website traffic back to the request form and stop new checkout attempts at the proxy while preserving webhook delivery, status checks and cleanup. Reconcile outstanding links and payments before disabling the server configuration.

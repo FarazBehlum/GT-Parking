@@ -101,7 +101,7 @@ Found in Claude's review of b4c6479. Findings 1 to 4 are fixed in [D-083](docs/d
    - Production checkout no longer needs the Postmark settings ([D-084](docs/decisions.md#d-084--checkout-without-email-settings)). While emails are on hold, leave them unset and leave the email migration unapplied.
    - Register the live Apple Pay domain.
    - Set `production` mode. The booking database must equal the app's Supabase URL.
-   - Then switch the website button.
+   - Then add the website button with the [Netlify steps](docs/online-booking.md#reserve-space-online-button-on-netlify). The website's source isn't in this repository.
 
 ## Open questions
 

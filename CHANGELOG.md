@@ -2,6 +2,7 @@
 
 ## 2026-12-22
 
+- Added [Netlify steps](docs/online-booking.md#reserve-space-online-button-on-netlify) for putting a **Reserve space online** button on the public website once checkout is live, while keeping the request form and phone number.
 - Production checkout no longer requires Postmark settings, so online payments can launch while [confirmation emails](docs/online-booking.md#confirmation-emails) are on hold. See [D-084](docs/decisions.md#d-084--checkout-without-email-settings).
 - Fixed online checkout review findings. A payment made before its hold expired is confirmed even when Square's notification is delayed, if the space is still free. A second payment on a paid order goes to staff review once instead of being retried forever. Customers get clear messages for duplicate, changed and expired checkouts, and can continue or release an unpaid hold after leaving Square. Needs the [payment fix migration](supabase/migrations/20261222210000_online_payment_review_fixes.sql). See [D-083](docs/decisions.md#d-083--payment-review-fixes-and-hold-release).
 - Verified the owner's iPhone Apple Pay test on the private Sandbox link. Square Sandbox shows it completed at 10:02 ET from a wallet card, and the test worker confirmed the fictional stay. No money moved.
