@@ -10,7 +10,11 @@ app/**
 !app/*.ts
 !app/*.tsx
 !app/*.css
+!app/icon.svg
+!app/robots.txt
 app/api/
+!app/d/
+!app/d/page.tsx
 !app/book/
 !app/book/*.ts
 !app/book/*.tsx
@@ -19,6 +23,8 @@ app/api/
 !app/book/api/*.ts
 !app/book/preview/
 !app/book/preview/*.tsx
+!app/book/sandbox/
+!app/book/sandbox/*.tsx
 !app/book/test/
 !app/book/test/*.tsx
 !app/book/test/api/
