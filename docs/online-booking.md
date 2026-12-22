@@ -44,6 +44,8 @@ A single checkout pays the entire stay. There is no manual 5% fee, split payment
 
 ## Isolated sandbox
 
+Set up on 2026-12-22: staging runs checkout in `sandbox` mode against a separate Supabase test project. See the [staging record](production.md#current-staging-host).
+
 1. Use a separate Supabase test project with fictional data. Apply the project migrations in order, including the [online checkout migration](../supabase/migrations/20261222001007_online_reservation_checkout.sql). Keep public signups disabled. Use a dedicated test Auth user with a matching disabled employee named `Online reservations`. This identity attributes transactions in reports. Keep it disabled. Do not reuse an employee's account.
 2. Use a dedicated HTTPS test deployment. Point the checkout server at the isolated project with a different URL from the employee app configured on that deployment. Inspect resulting records in the isolated project or in a separate test employee app pointed at that same test project. Configure server-only environment variables at runtime. Keep credentials out of Git, client environment variables, logs and chat. Restart after setting or rotating them.
 3. Configure a Square Sandbox [webhook](https://developer.squareup.com/docs/webhooks/step3validate) for `payment.created` and `payment.updated`. Use the exact notification URL formed by appending `/book/api?webhook` to the HTTPS origin. Preserve the raw request body and query string through the proxy.

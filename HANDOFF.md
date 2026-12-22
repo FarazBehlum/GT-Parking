@@ -88,9 +88,9 @@ Found in Claude's review of b4c6479. Findings 1 to 4 are fixed in [D-083](docs/d
 1. Done: verified the Apple Pay test payment and fixed review findings 1 to 4.
 2. Before checkout opens anywhere, apply the [payment fix migration](supabase/migrations/20261222210000_online_payment_review_fixes.sql) after the earlier checkout migration. It doesn't depend on the email migration, which can be left out while emails are on hold if migrations are applied one by one. The iPhone test worker loads every migration when it starts.
 3. On hold: Postmark and the sender domain's DNS records (see [Confirmation emails](#confirmation-emails-postmark)). Skip them until the owner resumes emails.
-4. Run the [isolated Sandbox](docs/online-booking.md#isolated-sandbox):
-   - Set up a separate Supabase test project with all migrations and a disabled `Online reservations` employee.
-   - Use its own HTTPS deployment in `sandbox` mode, and set up the cleanup scheduler.
+4. Run the [isolated Sandbox](docs/online-booking.md#isolated-sandbox). Setup was done on 2026-12-22 ([staging record](docs/production.md#current-staging-host)):
+   - Done: a separate Supabase test project with every migration except the email one, a disabled `Online reservations` employee and signups off.
+   - Done: staging (`app.gttruckparking.com`) runs 4697733 in `sandbox` mode against that project, with cleanup every minute. Staff screens on staging still use the staging project and don't show test bookings.
    - Work through every check in [payment and recovery checks](docs/online-booking.md#payment-and-recovery-checks). Skip the [confirmation email](docs/online-booking.md#confirmation-emails) checks while emails are on hold.
    - The hosted Sandbox link can't process Apple Pay, so test Apple Pay through `/book/test` only.
 5. Before 2026-12-29, or when testing ends:
