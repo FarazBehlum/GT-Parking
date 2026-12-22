@@ -91,6 +91,8 @@ Found in Claude's review of b4c6479. Findings 1 to 4 are fixed in [D-083](docs/d
 4. Run the [isolated Sandbox](docs/online-booking.md#isolated-sandbox). Setup was done on 2026-12-22 ([staging record](docs/production.md#current-staging-host)):
    - Done: a separate Supabase test project with every migration except the email one, a disabled `Online reservations` employee and signups off.
    - Done: staging (`app.gttruckparking.com`) runs 4697733 in `sandbox` mode against that project, with cleanup every minute. Staff screens on staging still use the staging project and don't show test bookings.
+   - Passed on 2026-12-22 on staging: a paid daily booking (test card) became a reserved stay with its customer, truck and a $30 Square advance, with no review notes. An unpaid booking held its space and expired on its own after 15 minutes, and its Square link stopped working. **Start over** released the space at once and deleted the Square link, and pressing it twice did no harm. A second checkout from the same phone number was refused.
+   - Still to check: weekly and monthly plans, a sold-out lot, desk and web booking the same space, a declined card, duplicate or delayed notifications and a wrong amount. Then compare the receipt, folio, shift notes and daily close in the test project.
    - Work through every check in [payment and recovery checks](docs/online-booking.md#payment-and-recovery-checks). Skip the [confirmation email](docs/online-booking.md#confirmation-emails) checks while emails are on hold.
    - The hosted Sandbox link can't process Apple Pay, so test Apple Pay through `/book/test` only.
 5. Before 2026-12-29, or when testing ends:

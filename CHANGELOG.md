@@ -2,7 +2,7 @@
 
 ## 2026-12-22
 
-- Opened Square Sandbox checkout on staging. `app.gttruckparking.com/book` now takes test payments and records them in a separate Supabase test project with fictional data, with cleanup every minute. No real money moves. See the [staging record](docs/production.md#current-staging-host).
+- Opened Square Sandbox checkout on staging. `app.gttruckparking.com/book` now takes test payments and records them in a separate Supabase test project with fictional data, with cleanup every minute. No real money moves. See the [staging record](docs/production.md#current-staging-host). First Sandbox checks passed: a paid booking, an unpaid hold that expired on its own, and Start over.
 - Added [Netlify steps](docs/online-booking.md#reserve-space-online-button-on-netlify) for putting a **Reserve space online** button on the public website once checkout is live, while keeping the request form and phone number.
 - Production checkout no longer requires Postmark settings, so online payments can launch while [confirmation emails](docs/online-booking.md#confirmation-emails) are on hold. See [D-084](docs/decisions.md#d-084--checkout-without-email-settings).
 - Fixed online checkout review findings. A payment made before its hold expired is confirmed even when Square's notification is delayed, if the space is still free. A second payment on a paid order goes to staff review once instead of being retried forever. Customers get clear messages for duplicate, changed and expired checkouts, and can continue or release an unpaid hold after leaving Square. Needs the [payment fix migration](supabase/migrations/20261222210000_online_payment_review_fixes.sql). See [D-083](docs/decisions.md#d-083--payment-review-fixes-and-hold-release).
