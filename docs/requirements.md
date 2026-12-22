@@ -183,5 +183,6 @@
 - R-107. Keep the public [request form](https://gttruckparking.com/#reserve) available for daily and monthly parking. Hide both online checkout buttons during Sandbox testing and remove weekly pricing and plan choices from the public website ([D-090](decisions.md#d-090--public-reservation-requests-before-launch)).
 - R-108. Keep [Sandbox checkout private](decisions.md#d-091--private-sandbox-checkout). Redirect the public booking URL to the request form. Require an active employee session for Sandbox availability, checkout, status and cancellation, including returns from Square. Preserve signed notifications and scheduled cleanup. Report active holds and unresolved expired payment links separately from receipts.
 - R-109. Let staff send a [cancellation letter](../README.md#cancellation-letter) for a cancelled reservation by print, PDF, email draft, text or link ([D-092](decisions.md#d-092--cancellation-letter)). Show the cancellation date and recorded payments. Never show the staff reason.
+- R-110. [Verify the release image and recovery](decisions.md#d-093--release-verification). Check both booking modes, employee access, the document page and absence of the demo API. Demonstrate that a desk booking cannot take a held space and a restored advance still reconciles.
 
 [Setup](../README.md)

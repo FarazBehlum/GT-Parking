@@ -2,6 +2,7 @@
 
 ## 2026-12-22
 
+- Reviewed [launch readiness](docs/production.md#december-22-launch-review). Restored missing routes and public settings in the [Docker image](Dockerfile), added isolated checks and updated Papa Parse to 5.7.2. Preserved SQL line endings across Windows checkouts. Verified CSV imports, a competing desk booking during an online hold and the restored payment audit. Staging received the CSV update. Live payments and emails stayed disabled.
 - Added a [cancellation letter](README.md#cancellation-letter) that staff can print, download, email, text or share as a link after cancelling a reservation. It lists recorded payments and refunds and leaves out the staff reason. Needs the [cancellation letter migration](supabase/migrations/20261222230400_cancellation_letter.sql), applied before the app code. Not yet deployed. See [D-092](docs/decisions.md#d-092--cancellation-letter).
 - Restricted [Sandbox checkout](docs/online-booking.md#private-sandbox-checkout) to signed-in employees. The old booking and return links redirect to the website request form. Verified the [private page and API](tests/private-booking.mjs), including rejection after sign-out. The [booking audit](tools/booking-audit.sql) now reports active holds and links due for cleanup or waiting for retry. Live payments and emails remain disabled.
 

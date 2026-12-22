@@ -77,13 +77,13 @@ Set up on 2026-12-22: staging runs checkout in `sandbox` mode against a separate
 
 ## Confirmation emails
 
-**On hold since 2026-12-22.** The owner paused Postmark and the email system. The code below is in place but not deployed, and its migration isn't applied. Don't set it up until the owner resumes it.
+**On hold since 2026-12-22.** The deployed app contains the optional mail code. The isolated Sandbox has no confirmation queue or configured Postmark delivery. Keep both disabled until the owner resumes email. This is independent of payment launch approval under [D-084](decisions.md#d-084--checkout-without-email-settings).
 
 Each verified booking gets one confirmation email through [Postmark](https://postmarkapp.com/developer/user-guide/send-email-with-api) ([D-082](decisions.md#d-082--booking-confirmation-emails)). The [email migration](../supabase/migrations/20261222200000_booking_confirmation_emails.sql) queues the message in the same transaction that posts the stay. The every-minute cleanup run sends it, so a slow email service never affects a payment notification. Payments that go to staff review get no email.
 
 The email shows the confirmation number, plan, dates, plate, amount paid and office phone. Replies go to the office email. Sent emails appear in team activity. Failed sends are retried for up to a day. An address Postmark rejects, or a message still unsent after six attempts or a day, leaves a shift note asking staff to call the driver with the confirmation number.
 
-Before launch:
+After separate approval to enable confirmation emails, complete these steps before relying on delivery.
 1. Create a Postmark server and add the business domain as a sender. Add its DKIM and Return-Path records and a DMARC record at the DNS provider. Ask Postmark to approve the account, since new accounts can only send within their own domain.
 2. In Sandbox, set `GT_POSTMARK_TOKEN=POSTMARK_API_TEST`. Postmark accepts these messages without delivering them, which keeps fictional addresses from bouncing. Check the queued and sent records and the activity entry in the isolated project.
 3. In production, set the live token and sender, and apply the email migration at the same time. Checkout also opens without them ([D-084](decisions.md#d-084--checkout-without-email-settings)), and then sends no email. Make one real booking to an inbox you control. Confirm that it arrives outside spam and that replies reach the office.

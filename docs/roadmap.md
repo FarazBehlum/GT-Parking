@@ -46,6 +46,8 @@ Also added on December 18 at the operator’s request: marking the rest of an in
 
 ## Open questions before live use
 
+Track evidence and open decisions in the [December 22 launch review](production.md#december-22-launch-review). Local recovery and container tests passed. Hosted recovery, cutover approval and the business decisions below remain open.
+
 - Which cancellation and refund terms should customers see before paying for [online parking](online-booking.md), and who handles payment reviews?
 
 - When should customer emails resume? They are on hold. Postmark is the email service and `reservations@gttruckparking.com` the sender ([D-082](decisions.md#d-082--booking-confirmation-emails)), replacing the open service question in [D-061](decisions.md#d-061--one-click-email-in-the-demo). The business domain needs its sender records before live use. Should staff one-click sending move to Postmark too?

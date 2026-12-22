@@ -10,6 +10,8 @@ Customers use the [reservation request form](https://gttruckparking.com/#reserve
 
 The old `/book` link also sends customers to the request form. Employees can sign in to [private Sandbox checkout](docs/online-booking.md#private-sandbox-checkout) for testing with fictional data. Live payments and confirmation emails remain disabled.
 
+The [December 22 launch review](docs/production.md#december-22-launch-review) tracks the remaining hosting, recovery, inventory, payment and policy decisions. The [release image check](tests/release-image.sh) runs in GitHub Actions with external networking disabled during testing.
+
 Try **[Book and pay](https://app.gttruckparking.com/book/preview)** with fictional driver details and simulated payment. The preview never checks the real lot, reserves a space or charges a card.
 
 Online rates are **$30 daily and $750 monthly** until changed. Weekly stays were removed from online booking ([D-085](docs/decisions.md#d-085--online-booking-without-weekly-stays)). The checkout reserves an available, unblocked space for 15 minutes and requires full payment through Square. Square checkout offers card payment and requests Apple Pay on eligible devices at the same price. Online payments carry no extra manual card fee. A monthly booking covers the first month only.
@@ -439,7 +441,7 @@ insert into public.employees (id,name,role) values ('REPLACE_WITH_AUTH_UUID','Fi
 
 ## Local recovery rehearsal
 
-On Windows x64, install pg@8 and @embedded-postgres/windows-x64@17.12.0-beta.19 with npm in a dedicated scratch directory outside the repo using --ignore-scripts. From the repository run **node tests/rehearsal.mjs "absolute scratch directory"**. Reserve loopback port 55673. The test creates a fresh password-protected cluster, loads every migration with simulated employee sessions, runs two overlapping booking attempts with separate employees and restores a stopped copy. It compares spaces, customers, rentals and payments. Each run leaves two fictional data directories under its own run folder. Never supply a live database directory.
+On Windows x64, install pg@8 and @embedded-postgres/windows-x64@17.12.0-beta.19 with npm in a dedicated scratch directory outside the repo using --ignore-scripts. From the repository run **node tests/rehearsal.mjs "absolute scratch directory"**. Reserve loopback port 55673. The test creates a fresh password-protected cluster and loads all migrations. It races two employee bookings, then tests a competing desk request during an online hold. A simulated payment creates one advance. The cold restore compares spaces, customers, rentals, payments and the booking audit. Each run leaves two fictional data directories under its own run folder. Never supply a live database directory.
 
 Test hosted recovery separately before launch. Keep encrypted backups outside the project, restore into an isolated target and verify access, balances, records and attachments before any cutover. See [Supabase backup guidance](https://supabase.com/docs/guides/platform/backups).
 

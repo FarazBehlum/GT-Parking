@@ -438,3 +438,9 @@ Changing the app route leaves existing Square payment links in effect until paym
 Let any approved employee send a **Cancellation letter** once a reservation is cancelled. The owner asked for it on 2026-12-22. It uses the same print, PDF, email draft, text and [link](#d-069--customer-document-links) options as other documents. Staff send it themselves; cancelling never contacts the customer automatically.
 
 Keep the staff reason internal, because it is written for the change log. State payments and refunds as recorded and promise nothing about money still held, since cancellation and refund terms are not agreed yet. Leave out no-shows and undone walk-ins, which customers did not cancel. Write one letter per space for groups. The [migration](../supabase/migrations/20261222230400_cancellation_letter.sql) must be applied before the app code.
+
+## D-093 · Release verification
+
+Continue [private Sandbox testing](#d-091--private-sandbox-checkout) while the [launch review](production.md#december-22-launch-review) stays open. Test the actual container with checkout disabled and with fictional Sandbox settings. The employee project must match between the client bundle and the server at runtime. Exclude the demo API and all private settings from the build.
+
+Preserve LF line endings for migration files. Several migrations compare function definitions with SQL text and a Windows checkout changed those comparisons. Include a desk request competing with online checkout and an independent check of the restored advance in the [local rehearsal](../tests/rehearsal.mjs). Repeat recovery on the intended hosted platform before launch.

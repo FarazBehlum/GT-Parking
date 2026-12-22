@@ -4,7 +4,7 @@
 
 ## Release review
 
-**Hold public hosting.** Use these checkpoints in order. Keep customer records, host details and evidence of access controls private.
+**Keep checkout private.** See the [December 22 launch review](#december-22-launch-review). Use these checkpoints in order. Keep customer records, host details and evidence of access controls private.
 
 | Stage | Required evidence |
 | --- | --- |
@@ -14,6 +14,28 @@
 | Real operations | Confirm tax and early lease settlement rules. Reconcile physical inventory, customer links, payment exceptions and [opening balances](import.md#opening-balances). Verify the latest independent backup and a real recovery contact. |
 
 The December 17 local rehearsal loaded 23 migrations. Two simulated employee sessions competed for one space. One booking succeeded, and a cold restore matched spaces, rentals, payments and customers. This covers a disposable PostgreSQL cluster. Hosted sign-in and disaster recovery require separate verification.
+
+## December 22 launch review
+
+**Paid online bookings remain on hold as of December 22, 2026.** Customers can still [request parking](https://gttruckparking.com/#reserve). The staff-only Sandbox uses fictional inventory. Keep live credentials and email delivery off.
+
+| Area | Verified | Still needed before paid bookings |
+| --- | --- | --- |
+| Server and database | The [release image](../tests/release-image.sh) passed isolated checks with checkout disabled and in private Sandbox mode. | Set up a separate production host and Supabase project. Match the migration history to the reviewed SQL, rebuild with the correct public settings, verify TLS and rehearse rollback. |
+| Operations and access | [Two competing bookings and a cold restore](../README.md#local-recovery-rehearsal) passed locally. | Repeat with fictional data on the chosen hosted platform. Verify independent backups, restored records, operator access, MFA recovery and alert delivery. Complete [security sign-off](#security-sign-off). |
+| Parking records | The fictional import and receipt matching tests passed. | Reconcile current occupied, held and blocked spaces, customer matches, payments and opening balances against the approved export and physical lot. Obtain sign-off before importing. |
+| Policies | Daily and first-month prices are set. | Agree on tax treatment, cancellations, refunds, early departures and who handles payment exceptions. Show approved terms before payment. |
+| Square and Apple Pay | [Six Sandbox advances](#sandbox-staff-verification) matched $1,170. [Private access and cleanup](#private-sandbox-access) passed. | Verify the intended merchant and location, hosted wallet presentation, notification settings, cleanup, refund and payout reconciliation. Obtain explicit approval before any live transaction or website switch. |
+
+[Confirmation emails](online-booking.md#confirmation-emails) remain a separate owner decision. Checkout supports leaving them disabled. Agree on staff follow-up before accepting paid bookings without email.
+
+### Release tests
+
+GitHub Actions built a disposable image and started it without external networking. The [route checks](../tests/release-image.mjs) verified employee sign-in, private Sandbox access, the public redirect, the document page, site icon, robots file and absence of the demo API. The checks use fictional configuration and make no payment. Run `bash tests/release-image.sh` on a Docker host to repeat them. Keep this test image out of deployments.
+
+The Windows rehearsal loaded 41 migrations at 57207db and 42 at 2566cbb, including the cancellation letter in the second run. A second employee waited and was denied a conflicting stay. A separate desk request waited for an online hold and was denied the same space. The unpaid hold counted as zero revenue. A simulated payment posted one $30 advance. Restoring the stopped database reproduced the booking audit, spaces, customers, stays and receipts. These checks used disposable local databases only.
+
+Staging deployed 57207db on December 22 with the updated CSV parser. The public form and private booking checks passed again. The Apple Pay domain file remained available. The staging build did not include the later [cancellation letter](decisions.md#d-092--cancellation-letter). Apply its migration before deploying that feature. The separate production host still needs its own checks.
 
 ## Fictional shift results
 
@@ -88,7 +110,7 @@ Deploy subsequent tested versions alongside the running version on another free 
 
 Activated on 2026-12-17 under [D-056](decisions.md#d-056--staging-on-the-shared-host). The address, server login and copies of the server scripts are in the operator's private notes in `.local-hosting/README.md`, which Git ignores. Never commit them.
 
-- **Runtime.** A Git checkout of `main` on the shared Hetzner server runs `next start` under pm2 on a private loopback port, with a memory cap. Its ignored production environment file holds only the staging Supabase origin and publishable key, with demo and local trial modes off. The demo API is removed before each build.
+- **Runtime.** A Git checkout of `main` on the shared Hetzner server runs `next start` under pm2 on a private loopback port, with a memory cap. The deployment uses staging employee settings and separate server-only Sandbox booking settings. Demo and local trial modes are off. The demo API is removed before each build.
 - **Proxy and TLS.** A dedicated nginx site serves a staging subdomain of the business domain and proxies to that port. Certbot added the Let's Encrypt certificate and the HTTP to HTTPS redirect. The certificate renews on its own. Since 2026-12-17 the staging site hides the nginx version in response headers. The other website's nginx site, process and certificate are unchanged.
 - **DNS.** One A record for the staging subdomain sits at the domain's authoritative DNS provider. The main site's records are unchanged.
 - **Updates.** Push a tested commit to `main`, then run the server's deploy script over SSH. It pulls, installs, tests, builds, restarts the staging process and checks the sign-in page, the missing demo API, the security headers and the other website.
