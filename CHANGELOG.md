@@ -2,6 +2,7 @@
 
 ## 2026-12-22
 
+- Put the Postmark [confirmation emails](docs/online-booking.md#confirmation-emails) on hold at the owner's request. Nothing is deployed or set up. The approved sender is reservations@gttruckparking.com. See [D-082](docs/decisions.md#d-082--booking-confirmation-emails).
 - Online bookings now queue a [confirmation email](docs/online-booking.md#confirmation-emails) through Postmark once Square payment is verified. Sends are retried, recorded in team activity, and reported in shift notes if they fail. Needs the [email migration](supabase/migrations/20261222200000_booking_confirmation_emails.sql), a Postmark account and the sender domain's DNS records before use. See [D-082](docs/decisions.md#d-082--booking-confirmation-emails).
 - Added a time-limited [iPhone wallet test](docs/online-booking.md#iphone-wallet-test) for Safari and Square Sandbox with fictional reservations. See [D-081](docs/decisions.md#d-081--iphone-wallet-test).
 - Requested [Apple Pay](docs/online-booking.md#apple-pay) on Square checkout links and added [signed Sandbox delivery checks](docs/online-booking.md#verify-the-sandbox-connection) without enabling checkout. See [D-080](docs/decisions.md#d-080--sandbox-verification-and-apple-pay).

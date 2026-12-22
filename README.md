@@ -12,7 +12,7 @@ Online rates are **$30 daily, $210 weekly and $750 monthly** until changed. The 
 
 Real checkout defaults to off. [Sandbox verification](docs/online-booking.md#verify-the-sandbox-connection) checks signed payment notifications while keeping the booking form closed. The [Square notification URL](docs/online-booking.md#register-the-notification-url) can be registered before configuring checkout. Follow the [Square sandbox and launch guide](docs/online-booking.md) before enabling it. Run `npm run test:book` for isolated checkout tests.
 
-After each verified payment the customer gets a [confirmation email](docs/online-booking.md#confirmation-emails) through Postmark with their confirmation number, dates and amount paid. Payments sent to staff review get no email.
+Automatic [confirmation emails](docs/online-booking.md#confirmation-emails) through Postmark are built but **on hold**. Customers get no email yet. They see their confirmation number on screen after paying.
 
 For an iPhone trial, use the temporary [Apple Pay Sandbox test](docs/online-booking.md#iphone-wallet-test) in Safari. It runs against a fictional lot only and requires a test invitation. The public preview still simulates payment.
 

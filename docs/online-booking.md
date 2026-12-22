@@ -61,10 +61,12 @@ A single checkout pays the entire stay. There is no manual 5% fee, split payment
 | `GT_SQUARE_LOCATION_ID` | Matching Square location |
 | `GT_SQUARE_WEBHOOK_KEY` | Signature key for this exact notification subscription |
 | `GT_BOOKING_CRON_SECRET` | Random secret of at least 24 characters for the scheduler |
-| `GT_POSTMARK_TOKEN` | Postmark server token for [confirmation emails](#confirmation-emails). Use `POSTMARK_API_TEST` in Sandbox. Required in `production`. |
-| `GT_MAIL_FROM` | Sender on the business domain, such as `GT Truck Parking <reservations@gttruckparking.com>` |
+| `GT_POSTMARK_TOKEN` | Postmark server token for [confirmation emails](#confirmation-emails). Use `POSTMARK_API_TEST` in Sandbox. Required in `production`. On hold with [emails](#confirmation-emails). |
+| `GT_MAIL_FROM` | `GT Truck Parking <reservations@gttruckparking.com>` |
 
 ## Confirmation emails
+
+**On hold since 2026-12-22.** The owner paused Postmark and the email system. The code below is in place but not deployed, and its migration isn't applied. Don't set it up until the owner resumes it.
 
 Each verified booking gets one confirmation email through [Postmark](https://postmarkapp.com/developer/user-guide/send-email-with-api) ([D-082](decisions.md#d-082--booking-confirmation-emails)). The [email migration](../supabase/migrations/20261222200000_booking_confirmation_emails.sql) queues the message in the same transaction that posts the stay. The every-minute cleanup run sends it, so a slow email service never affects a payment notification. Payments that go to staff review get no email.
 

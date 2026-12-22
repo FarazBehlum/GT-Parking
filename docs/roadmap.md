@@ -31,7 +31,7 @@ Proposed order after the December 18 review:
 1. Shift quick wins: the sign-out warning, reopening work after a reload and space quick actions. Done on December 18 ([D-062](decisions.md#d-062--resuming-work-after-a-reload-or-sign-out)).
 2. Move to a separate production server (see the open questions below).
 3. A Needs attention panel on Front desk for overdue trucks, unpaid balances, renewals due and expiring leases, plus consistent tables and status badges.
-4. Verify [online booking and Square payments](online-booking.md) in isolation, including the automatic [confirmation emails](online-booking.md#confirmation-emails) added on December 22, then review monthly autopay.
+4. Verify [online booking and Square payments](online-booking.md) in isolation, then review monthly autopay. Automatic [confirmation emails](online-booking.md#confirmation-emails) were built on December 22 and are on hold.
 5. Company billing with credit limits and statements, one payment across a group’s spaces, an accounting export and carrier details such as USDOT and MC numbers and insurance expiry. Group leases and one invoice per group were added on December 18 ([D-068](decisions.md#d-068--group-leases-and-group-documents)).
 6. An installable phone app, then plate capture, gate access and driver self-service.
 
@@ -48,7 +48,7 @@ Also added on December 18 at the operator’s request: marking the rest of an in
 
 - Which cancellation and refund terms should customers see before paying for [online parking](online-booking.md), and who handles payment reviews?
 
-- Which sender address should customer emails use? Postmark is the email service ([D-082](decisions.md#d-082--booking-confirmation-emails)), replacing the open service question in [D-061](decisions.md#d-061--one-click-email-in-the-demo). The business domain needs its sender records before live use. Should staff one-click sending move to Postmark next?
+- When should customer emails resume? They are on hold. Postmark is the email service and `reservations@gttruckparking.com` the sender ([D-082](decisions.md#d-082--booking-confirmation-emails)), replacing the open service question in [D-061](decisions.md#d-061--one-click-email-in-the-demo). The business domain needs its sender records before live use. Should staff one-click sending move to Postmark too?
 
 - How long should inspection photos, incident records and repair attachments be retained?
 

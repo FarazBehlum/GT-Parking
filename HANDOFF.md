@@ -2,7 +2,7 @@
 
 Written 2026-12-22 at 10:20 ET from Codex's session (2026-12-21 19:06 to 2026-12-22 10:02 ET) and Claude's review that morning. Updated at 10:45 ET with the [confirmation email](#confirmation-emails-postmark) work and Codex's notes on the iPhone test worker. Codex stopped at its usage limit in the middle of an iPhone payment test. Its two later attempts to write this file (10:16 and 10:38 ET) were interrupted before they changed anything.
 
-The payment code is at b4c6479, and staging still runs it. The confirmation email work is in the commit that updates this file. It hasn't been deployed or applied to any database.
+The payment code is at b4c6479, and staging still runs it. The confirmation email work is in the commit that updates this file. It hasn't been deployed or applied to any database, and the owner has put it **on hold**.
 
 Read first: [AGENTS.md](AGENTS.md), [Online reservations](README.md#online-reservations), the [Square guide](docs/online-booking.md), [D-078](docs/decisions.md#d-078--online-reservations) to [D-082](docs/decisions.md#d-082--booking-confirmation-emails) and [R-096](docs/requirements.md) to R-100.
 
@@ -48,6 +48,8 @@ Not done yet: no isolated Supabase test project, no `sandbox` or `production` mo
 
 ## Confirmation emails (Postmark)
 
+**On hold since 2026-12-22.** The owner paused Postmark and the email system. Don't set up Postmark, add DNS records or apply the email migration until the owner resumes it. The approved sender is `reservations@gttruckparking.com`. The rest of this section records where the work stopped.
+
 The owner asked for an automatic confirmation email after each booking and chose Postmark ([D-082](docs/decisions.md#d-082--booking-confirmation-emails), [R-100](docs/requirements.md)). Code and tests are done. Setup and live testing aren't.
 
 How it works:
@@ -85,18 +87,18 @@ The owner hasn't decided who fixes these. A fix that changes behavior needs a ne
 
 1. Verify the Apple Pay test payment (above). Report the result to the owner before anything else.
 2. Fix review findings 1 and 2, with tests in `tests/online-booking.mjs`.
-3. Owner: set up Postmark and the sender domain's DNS records (see [Confirmation emails](#confirmation-emails-postmark)).
+3. On hold: Postmark and the sender domain's DNS records (see [Confirmation emails](#confirmation-emails-postmark)). Skip them until the owner resumes emails.
 4. Run the [isolated Sandbox](docs/online-booking.md#isolated-sandbox):
    - Set up a separate Supabase test project with all migrations and a disabled `Online reservations` employee.
    - Use its own HTTPS deployment in `sandbox` mode, and set up the cleanup scheduler.
-   - Work through every check in [payment and recovery checks](docs/online-booking.md#payment-and-recovery-checks), including the [confirmation email](docs/online-booking.md#confirmation-emails) checks with `POSTMARK_API_TEST`.
+   - Work through every check in [payment and recovery checks](docs/online-booking.md#payment-and-recovery-checks). Skip the [confirmation email](docs/online-booking.md#confirmation-emails) checks while emails are on hold.
    - The hosted Sandbox link can't process Apple Pay, so test Apple Pay through `/book/test` only.
 5. Before 2026-12-29, or when testing ends:
    - Stop the worker and delete its owner-only test files.
    - Keep the Apple Pay verification file.
 6. Launch only after the [release review](docs/production.md#release-review):
    - Use live Square credentials and a live webhook subscription with its own key.
-   - Set the live `GT_POSTMARK_TOKEN` and `GT_MAIL_FROM`. Production checkout refuses to open without them. Send one real test booking to an inbox the owner controls.
+   - Production checkout refuses to open without `GT_POSTMARK_TOKEN` and `GT_MAIL_FROM`. While emails are on hold, either resume them first or remove that check with a new decision linked to D-082.
    - Register the live Apple Pay domain.
    - Set `production` mode. The booking database must equal the app's Supabase URL.
    - Then switch the website button.
@@ -105,7 +107,7 @@ The owner hasn't decided who fixes these. A fix that changes behavior needs a ne
 
 - Cancellation and refund terms shown before payment. Today the checkbox says only "I agree to pay $X in full. My space is confirmed only after payment is verified."
 - Who handles payment reviews and refunds. A refund made only in the PMS doesn't refund Square.
-- Confirmation emails: Postmark is chosen ([D-082](docs/decisions.md#d-082--booking-confirmation-emails)). Still open: the sender address (`reservations@gttruckparking.com` is suggested), the cancellation wording in the email, and whether staff one-click sends ([D-061](docs/decisions.md#d-061--one-click-email-in-the-demo), R-077) should move to Postmark next.
+- Confirmation emails are on hold ([D-082](docs/decisions.md#d-082--booking-confirmation-emails)). Postmark and the sender `reservations@gttruckparking.com` are chosen. Still open: when to resume, the cancellation wording in the email, and whether staff one-click sends ([D-061](docs/decisions.md#d-061--one-click-email-in-the-demo), R-077) should move to Postmark next.
 - Monthly autopay. Online monthly bookings currently cover the first month, with manual renewal.
 - Changing the website's $700 monthly estimate and request button to **Book and pay**, keeping a phone or form fallback.
 
