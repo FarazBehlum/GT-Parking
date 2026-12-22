@@ -15,7 +15,9 @@ import {
   type Rental,
 } from "./model";
 
-export type Kind = "Invoice" | "Receipt" | "Confirmation";
+export type Kind = "Invoice" | "Receipt" | "Confirmation" | "Cancellation";
+export const kindName = (kind: Kind) =>
+  kind === "Cancellation" ? "cancellation letter" : kind.toLowerCase();
 export type CustomerDocument = {
   file: File;
   pages: string[];
@@ -63,13 +65,17 @@ export function prepareDocument(
   selected?: number,
 ) {
   const r = stays[0];
+  // A cancelled reservation has one document: its cancellation letter.
+  const letter = r?.state === "cancelled";
   const periods = r ? billingPeriods(r) : [];
   const index =
     selected != null && selected < periods.length
       ? selected
       : Math.max(0, periods.length - 1);
   const period =
-    r?.months?.length && choice !== "Confirmation" ? index : undefined;
+    r?.months?.length && choice !== "Confirmation" && !letter
+      ? index
+      : undefined;
   const ids = new Set(stays.map((s) => s.id));
   const transactions = d.payments.filter(
     (p) =>
@@ -98,13 +104,17 @@ export function prepareDocument(
   const source = period === undefined ? d : { ...d, payments: transactions };
   const group = stays.length > 1;
   // Receipts follow one stay's transactions; a group gets an invoice instead.
-  const kind: Kind = stays.some((s) => s.price == null)
-    ? choice === "Receipt" && transactions.length && !group
-      ? "Receipt"
-      : "Confirmation"
-    : choice === "Receipt" && (!transactions.length || group)
-      ? "Invoice"
-      : choice;
+  const kind: Kind = letter
+    ? "Cancellation"
+    : stays.some((s) => s.price == null)
+      ? choice === "Receipt" && transactions.length && !group
+        ? "Receipt"
+        : "Confirmation"
+      : choice === "Receipt" && (!transactions.length || group)
+        ? "Invoice"
+        : choice === "Cancellation"
+          ? "Confirmation"
+          : choice;
   return { periods, index, period, transactions, bills, source, kind };
 }
 const date = (at: Date) =>
@@ -137,7 +147,7 @@ export async function createDocument(
     : String(r.id).padStart(6, "0");
   const reference = many ? "CNF-" + serial : confirmationNumber(r.id);
   const number =
-    kind === "Confirmation"
+    kind === "Confirmation" || kind === "Cancellation"
       ? reference
       : (kind === "Invoice" ? "INV-" : "RCT-") +
         serial +
@@ -155,28 +165,40 @@ export async function createDocument(
           : r.state === "reserved"
             ? "Reservation confirmation"
             : "Booking confirmation"
-      : kind;
+      : kind === "Cancellation"
+        ? "Cancellation letter"
+        : kind;
   const net = cents(stays.map(paid)),
     due = cents(stays.map(balance)),
     priced = stays.every((s) => s.price != null);
-  const status = !priced
-    ? "Price pending"
-    : due < 0
-      ? "Credit"
-      : due === 0
-        ? net > 0
-          ? "Paid in full"
-          : "No balance"
-        : net > 0
-          ? "Partially paid"
-          : "Unpaid";
-  const summary = !priced
-    ? "Price pending"
-    : due < 0
-      ? "Credit " + money(-due)
-      : due === 0
-        ? "Balance due $0.00"
-        : "Balance due " + money(due);
+  const cancelled =
+    kind === "Cancellation" && r.cancelled_at
+      ? calendarDate(day(r.cancelled_at))
+      : "";
+  const status = cancelled
+    ? "Cancelled"
+    : !priced
+      ? "Price pending"
+      : due < 0
+        ? "Credit"
+        : due === 0
+          ? net > 0
+            ? "Paid in full"
+            : "No balance"
+          : net > 0
+            ? "Partially paid"
+            : "Unpaid";
+  const summary = cancelled
+    ? "Cancelled " +
+      cancelled +
+      (net > 0 ? " · " + money(net) + " on record" : " · Nothing due")
+    : !priced
+      ? "Price pending"
+      : due < 0
+        ? "Credit " + money(-due)
+        : due === 0
+          ? "Balance due $0.00"
+          : "Balance due " + money(due);
   const issued = date(new Date());
   const pdf = await PDFDocument.create();
   pdf.setTitle("GT Parking | " + title + " " + number);
@@ -265,7 +287,13 @@ export async function createDocument(
   }
   // Splits text into at most `limit` lines that fit `max`; text() shrinks
   // whatever still overflows on the last line.
-  function wrap(value: string, size: number, strong: boolean, max: number) {
+  function wrap(
+    value: string,
+    size: number,
+    strong: boolean,
+    max: number,
+    limit = 2,
+  ) {
     const font = strong ? bold : regular;
     const width = (str: string) => {
       try {
@@ -279,7 +307,7 @@ export async function createDocument(
     let current = "";
     for (const word of value.replace(/\s+/g, " ").trim().split(" ")) {
       const next = current ? current + " " + word : word;
-      if (current && lines.length < 1 && width(next) > max) {
+      if (current && lines.length < limit - 1 && width(next) > max) {
         lines.push(current);
         current = word;
       } else current = next;
@@ -325,15 +353,17 @@ export async function createDocument(
     text(officeEmail, 40, 156, 9, false, muted);
     text("Issued", 352, 118, 10, false, muted);
     text(issued, 572, 118, 10, true, ink, true);
-    text("Terms", 352, 134, 10, false, muted);
+    text(cancelled ? "Cancelled" : "Terms", 352, 134, 10, false, muted);
     text(
-      monthIndex === undefined && r.months?.length
-        ? "Per invoice"
-        : r.terms === "advance"
-          ? "In advance"
-          : r.lease_type
-            ? "At term end"
-            : "At departure",
+      cancelled
+        ? cancelled
+        : monthIndex === undefined && r.months?.length
+          ? "Per invoice"
+          : r.terms === "advance"
+            ? "In advance"
+            : r.lease_type
+              ? "At term end"
+              : "At departure",
       572,
       134,
       10,
@@ -342,7 +372,15 @@ export async function createDocument(
       true,
     );
     text("Status", 352, 150, 10, false, muted);
-    text(status, 572, 150, 10, true, due > 0 ? "#935007" : teal, true);
+    text(
+      status,
+      572,
+      150,
+      10,
+      true,
+      due > 0 || cancelled ? "#935007" : teal,
+      true,
+    );
     box(40, 166, 532, 1, line);
   }
   function finish() {
@@ -360,7 +398,7 @@ export async function createDocument(
     pages.push(canvas.toDataURL("image/png"));
   }
   start();
-  text("BILL TO", 40, 191, 9, true, teal);
+  text(cancelled ? "TO" : "BILL TO", 40, 191, 9, true, teal);
   const { name, company } = bookingNames(person, r);
   const both = !!(name && company);
   text(name || company, 40, both ? 207 : 212, 14, true, ink, false, 268);
@@ -670,7 +708,10 @@ export async function createDocument(
     await Promise.all(extra);
     const file = new File(
       [new Uint8Array(await pdf.save())],
-      "GT-Parking-" + number + ".pdf",
+      "GT-Parking-" +
+        (kind === "Cancellation" ? "cancellation-" : "") +
+        number +
+        ".pdf",
       { type: "application/pdf" },
     );
     return { file, pages, title, number, phone, officeEmail, summary };
@@ -715,10 +756,97 @@ export async function createDocument(
       : day(r.checked_in || r.arrival);
   const endDay =
     r.checked_out && !r.lease_type ? day(r.checked_out) : outDate(r);
-  text("START DATE", 54, 282, 9, true, muted);
+  text(cancelled ? "PLANNED ARRIVAL" : "START DATE", 54, 282, 9, true, muted);
   text(calendarDate(startDay), 54, 302, 11, true);
-  text("END DATE", 328, 282, 9, true, muted);
+  text(cancelled ? "PLANNED DEPARTURE" : "END DATE", 328, 282, 9, true, muted);
   text(calendarDate(endDay), 328, 302, 11, true);
+  // The staff reason for cancelling is internal and never appears here.
+  function drawLetter() {
+    let y = 356;
+    function paragraph(value: string) {
+      for (const row of wrap(value, 11, false, 532, 6)) {
+        text(row, 40, y, 11, false, ink, false, 532);
+        y += 17;
+      }
+      y += 10;
+    }
+    paragraph("Dear " + (name || company || "customer") + ",");
+    paragraph(
+      "This letter confirms that your parking reservation " +
+        number +
+        " at GT Parking was cancelled on " +
+        cancelled +
+        ". The space is no longer held for you, and you do not need to do anything else to cancel it.",
+    );
+    const refunded = cents(
+      payments.filter((p) => p.kind === "refund").map((p) => -p.amount),
+    );
+    paragraph(
+      !payments.length
+        ? "We have no payment on record for this reservation, and nothing is due."
+        : (refunded > 0
+            ? "Refunds of " +
+              money(refunded) +
+              " are recorded for this reservation. "
+            : "") +
+            (net > 0
+              ? "We have " +
+                money(net) +
+                (refunded > 0 ? " remaining" : "") +
+                " on record from your payments. Please contact our office about this amount. Nothing further is due."
+              : "No payment remains on record, and nothing is due."),
+    );
+    paragraph(
+      "If you did not ask for this cancellation, or you would like to book again, call " +
+        phone +
+        " or email " +
+        officeEmail +
+        ".",
+    );
+    y += 6;
+    text("Sincerely,", 40, y, 11);
+    text("GT Parking", 40, y + 20, 12, true);
+    y += 56;
+    if (!payments.length) return finish();
+    const heading = () => {
+      text("PAYMENT HISTORY", 40, y, 9, true, teal);
+      y += 21;
+    };
+    heading();
+    for (const p of payments) {
+      if (y > 690) {
+        finish();
+        start();
+        y = 195;
+        heading();
+      }
+      text(time(p.created) + " ET", 40, y, 10, false, muted);
+      text(
+        p.method === "Square" ? "Card / Square" : p.method,
+        228,
+        y,
+        10,
+        true,
+      );
+      text(
+        (p.is_advance
+          ? "Parking advance"
+          : p.kind.charAt(0).toUpperCase() + p.kind.slice(1)) +
+          " #" +
+          p.id,
+        355,
+        y,
+        10,
+      );
+      text(money(p.amount), 572, y, 10, true, ink, true);
+      y += 21;
+    }
+    finish();
+  }
+  if (cancelled) {
+    drawLetter();
+    return save();
+  }
   box(40, 337, 532, 29, ink);
   text("SERVICE", 53, 356, 9, true, white);
   text("QTY", 350, 356, 9, true, white, true);

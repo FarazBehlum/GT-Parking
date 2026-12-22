@@ -135,6 +135,8 @@ export type Rental = {
   monthly_start?: string;
   months?: Month[];
   no_show?: boolean;
+  // Set only when a reservation was cancelled, not for no-shows or undone walk-ins.
+  cancelled_at?: string | null;
   driver?: number;
   group_id?: number;
   revision: string;

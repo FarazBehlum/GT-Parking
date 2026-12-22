@@ -27,6 +27,7 @@ import {
 } from "./model";
 import {
   createDocument,
+  kindName,
   prepareDocument,
   spaceRanges,
   type CustomerDocument,
@@ -83,16 +84,18 @@ function TextDraft({
           : "") +
         calendarDate(start) +
         (end === start ? "" : end ? " - " + calendarDate(end) : " · Open stay"),
-      stays.every((s) => s.price != null)
-        ? "Total " +
-          money(agreed) +
-          (extras ? " including " + money(extras) + " extra charges" : "") +
-          (discounts ? " after " + money(discounts) + " discount" : "") +
-          " | Paid " +
-          money(paid)
-        : paid
-          ? "Net advance " + money(paid)
-          : "",
+      stay.state === "cancelled"
+        ? ""
+        : stays.every((s) => s.price != null)
+          ? "Total " +
+            money(agreed) +
+            (extras ? " including " + money(extras) + " extra charges" : "") +
+            (discounts ? " after " + money(discounts) + " discount" : "") +
+            " | Paid " +
+            money(paid)
+          : paid
+            ? "Net advance " + money(paid)
+            : "",
       doc.summary,
       "Questions? " + doc.phone + " or " + doc.officeEmail,
     ]
@@ -177,10 +180,15 @@ export function Documents({
   back: () => void;
 }) {
   const stays = d.rentals.filter(
-    (a) => a.customer === customerId && a.state !== "cancelled",
+    (a) =>
+      a.customer === customerId &&
+      (a.state !== "cancelled" || !!a.cancelled_at),
   );
-  const [id, setId] = useState(initial?.id ?? stays[0]?.id);
+  const [id, setId] = useState(
+    initial?.id ?? (stays.find((a) => a.state !== "cancelled") ?? stays[0])?.id,
+  );
   const r = stays.find((a) => a.id === id);
+  const letter = r?.state === "cancelled";
   const person = ledger(d).customer(customerId);
   const [to, setTo] = useState(person.email || "");
   const [phone, setPhone] = useState(person.phone || "");
@@ -189,11 +197,12 @@ export function Documents({
   const [choice, choose] = useState<Kind>("Invoice");
   const [selected, setSelected] = useState<number | undefined>(initialMonth);
   // Spaces booked together can share one invoice, confirmation or link.
-  const group = r?.group_id
-    ? d.rentals
-        .filter((x) => x.group_id === r.group_id && x.state !== "cancelled")
-        .sort((a, b) => a.space - b.space || a.id - b.id)
-    : [];
+  const group =
+    r?.group_id && !letter
+      ? d.rentals
+          .filter((x) => x.group_id === r.group_id && x.state !== "cancelled")
+          .sort((a, b) => a.space - b.space || a.id - b.id)
+      : [];
   const wholeGroup = grouped && group.length > 1;
   const covered = r ? (wholeGroup ? group : [r]) : [];
   const { periods, index, period, transactions, bills, source, kind } =
@@ -340,6 +349,7 @@ export function Documents({
                   <option value={stay.id} key={stay.id}>
                     {confirmationNumber(stay.id)} · Space {stay.space} ·{" "}
                     {calendarDate(day(stay.checked_in || stay.arrival))}
+                    {stay.state === "cancelled" && " · Cancelled"}
                   </option>
                 ))}
               </select>
@@ -366,13 +376,19 @@ export function Documents({
                 value={kind}
                 onChange={(e) => choose(e.target.value as Kind)}
               >
-                {covered.every((s) => s.price != null) && (
-                  <option>Invoice</option>
+                {letter ? (
+                  <option value="Cancellation">Cancellation letter</option>
+                ) : (
+                  <>
+                    {covered.every((s) => s.price != null) && (
+                      <option>Invoice</option>
+                    )}
+                    {!wholeGroup && transactions.length > 0 && (
+                      <option value="Receipt">Receipt</option>
+                    )}
+                    <option>Confirmation</option>
+                  </>
                 )}
-                {!wholeGroup && transactions.length > 0 && (
-                  <option value="Receipt">Receipt</option>
-                )}
-                <option>Confirmation</option>
               </select>
             </label>
             {separated && (
@@ -394,7 +410,14 @@ export function Documents({
                 </select>
               </label>
             )}
-            {covered.some((s) => s.price == null) && (
+            {letter && ledger(d).paid(r) > 0 && (
+              <p className="extraDays">
+                {money(ledger(d).paid(r))} is still on record for this
+                reservation, and the letter says so. If you owe it back, have a
+                manager record the refund before you send the letter.
+              </p>
+            )}
+            {!letter && covered.some((s) => s.price == null) && (
               <p>Set an agreed price to issue an invoice.</p>
             )}
             <div
@@ -473,7 +496,7 @@ export function Documents({
                       ? "Sending…"
                       : sent === key + to.trim()
                         ? "Send again"
-                        : "Send " + kind.toLowerCase()}
+                        : "Send " + kindName(kind)}
                   </button>
                 )}
                 {directEmail && (

@@ -231,7 +231,9 @@ export function resumeFrom(d: Data) {
   const reopen: Record<string, boolean> = {
     stay: !!stay,
     history: !!stay,
-    documents: stay ? stay.state !== "cancelled" : !!person,
+    documents: stay
+      ? stay.state !== "cancelled" || !!stay.cancelled_at
+      : !!person,
     space: !!space,
     walk: !!space && !space.blocked,
     priorWalk:

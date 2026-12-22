@@ -1654,16 +1654,18 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
                       <section>
                         <h2>Cash activity</h2>
                         <dl>
-                          {["Cash", "Zelle", "Wire transfer", "Square"].map((m) => (
-                            <div key={m}>
-                              <dt>{m}</dt>
-                              <dd>
-                                {money(
-                                  sum(payments.filter((x) => x.method === m)),
-                                )}
-                              </dd>
-                            </div>
-                          ))}
+                          {["Cash", "Zelle", "Wire transfer", "Square"].map(
+                            (m) => (
+                              <div key={m}>
+                                <dt>{m}</dt>
+                                <dd>
+                                  {money(
+                                    sum(payments.filter((x) => x.method === m)),
+                                  )}
+                                </dd>
+                              </div>
+                            ),
+                          )}
                           <div className="subtotal">
                             <dt>Receipts after adjustments</dt>
                             <dd>{money(sum(payments))}</dd>
@@ -1874,7 +1876,10 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
                     stay: "Stay #" + id,
                     customerHistory: "Customer change log",
                     history: "Change log",
-                    documents: "Invoices & receipts",
+                    documents:
+                      r?.state === "cancelled"
+                        ? "Cancellation letter"
+                        : "Invoices & receipts",
                     person: c?.name,
                     group: "Group reservation",
                     adjust: "Receipt #" + original,
@@ -2131,6 +2136,12 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
                       {calendarDate(day(r.checked_out))}
                     </>
                   )}
+                  {r.cancelled_at && (
+                    <>
+                      <br />
+                      Cancelled {calendarDate(day(r.cancelled_at))}
+                    </>
+                  )}
                 </p>
                 <h3>Reservation folio</h3>
                 <div className="folioSummary">
@@ -2192,6 +2203,11 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
                     onClick={() => report({ space: r.space, rental: r.id })}
                   >
                     Report incident
+                  </button>
+                )}
+                {r.cancelled_at && (
+                  <button className="primary" onClick={() => open("documents")}>
+                    Cancellation letter
                   </button>
                 )}
                 {r.state !== "cancelled" && (

@@ -432,3 +432,9 @@ On December 22, 2026 the owner requested that both **Reserve space online** butt
 On December 22, 2026 the owner extended [D-090](#d-090--public-reservation-requests-before-launch) to bookmarked links. Redirect `/book` to the request form while in Sandbox. Require a current staging employee session for [private tests](online-booking.md#private-sandbox-checkout) and check it on every interactive API call. This covers previously opened forms and keeps credentials out of URLs. Keep the booking ledger isolated. Square notifications and the cleanup job retain their separate authentication so outstanding orders can finish or expire.
 
 Changing the app route leaves existing Square payment links in effect until payment or cancellation. Check [active holds and outstanding links](online-booking.md#closing-checks) before changing environments. Keep live payments and email delivery off pending owner approval.
+
+## D-092 · Cancellation letter
+
+Let any approved employee send a **Cancellation letter** once a reservation is cancelled. The owner asked for it on 2026-12-22. It uses the same print, PDF, email draft, text and [link](#d-069--customer-document-links) options as other documents. Staff send it themselves; cancelling never contacts the customer automatically.
+
+Keep the staff reason internal, because it is written for the change log. State payments and refunds as recorded and promise nothing about money still held, since cancellation and refund terms are not agreed yet. Leave out no-shows and undone walk-ins, which customers did not cancel. Write one letter per space for groups. The [migration](../supabase/migrations/20261222230400_cancellation_letter.sql) must be applied before the app code.

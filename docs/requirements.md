@@ -182,5 +182,6 @@
 - R-106. Require [staff review of Square refund activity](decisions.md#d-089--square-refund-review) before confirming an affected payment. Preserve existing stays and advances. Verify the original canceled order and location when a link has disappeared. Distinguish unresolved notes from historical reviews.
 - R-107. Keep the public [request form](https://gttruckparking.com/#reserve) available for daily and monthly parking. Hide both online checkout buttons during Sandbox testing and remove weekly pricing and plan choices from the public website ([D-090](decisions.md#d-090--public-reservation-requests-before-launch)).
 - R-108. Keep [Sandbox checkout private](decisions.md#d-091--private-sandbox-checkout). Redirect the public booking URL to the request form. Require an active employee session for Sandbox availability, checkout, status and cancellation, including returns from Square. Preserve signed notifications and scheduled cleanup. Report active holds and unresolved expired payment links separately from receipts.
+- R-109. Let staff send a [cancellation letter](../README.md#cancellation-letter) for a cancelled reservation by print, PDF, email draft, text or link ([D-092](decisions.md#d-092--cancellation-letter)). Show the cancellation date and recorded payments. Never show the staff reason.
 
 [Setup](../README.md)

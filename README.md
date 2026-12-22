@@ -246,7 +246,7 @@ Every invoice page lists the reservation **Confirmation number** directly below 
 GT Parking’s office number is **(864) 524-8244**. The office email is **gt.businessgroupfl@gmail.com**. Customer documents and message drafts include both contact options.
 
 1. Open **Customers**, select a customer and choose **Invoices & receipts**. You can also open this panel from a saved stay.
-2. Check the parking stay, then preview the invoice, receipt or confirmation. Unpriced stays have a confirmation only. Receipts require a transaction. Cancelled stays are excluded.
+2. Check the parking stay, then preview the invoice, receipt or confirmation. Unpriced stays have a confirmation only. Receipts require a transaction. A cancelled reservation has a [cancellation letter](#cancellation-letter) instead.
 3. Verify the recipient. **Create email draft** downloads an unsent email file with the PDF attached. Open it in a compatible mail client and review before sending. If it opens read-only, use **Download PDF** and attach the file manually. Editing this recipient leaves the customer record unchanged.
 
    In the fictional demo, **Send confirmation** (or **Send invoice** or **Send receipt**) sends the selected PDF in one step. The demo delivers nothing. It shows who it would go to and when, and lists the send as **Document emailed** in **Team → Activity**. Hosted staging and the desktop trial keep **Create email draft** until an email service is connected. See [D-061](docs/decisions.md#d-061--one-click-email-in-the-demo).
@@ -257,6 +257,12 @@ GT Parking’s office number is **(864) 524-8244**. The office email is **gt.bus
 6. To send a web page instead of a file, choose **Link**, then **Create link**. Any customer, individual or company, can open it on a phone or computer without signing in, and view, download or print the current version of that invoice, receipt or confirmation. Use **Copy link**, **Text link** or **Email link**. The full link appears only once, so create another if it is lost. Each link works for 30 days. The panel lists the links for the selected document with who created them, whether and when they were opened and **Turn off…** to stop one immediately. Creating and turning off links appear in the stay’s change log and **Team → Activity**. Links need the hosted app and are not offered in the desktop trial. See [D-069](docs/decisions.md#d-069--customer-document-links).
 
 The browser loads customer PDF tools with the app so an open tab can prepare documents across a deployment. Invoices, confirmations and receipts show parking and payment due dates without times. Payment history keeps transaction timestamps. Each document uses a stable reference based on the stay number. Regenerating it shows the current balance and issue date. Keep a copy of any issued PDF for your records. Files contain customer information and must stay out of the repository.
+
+### Cancellation letter
+
+Open a cancelled reservation and choose **Cancellation letter**. The button appears as soon as you save **Cancel reservation**, and stays available later from the stay or the customer's documents. Print it, download it, or send it by **Email**, **Text** or **Link** like an invoice.
+
+The letter gives the confirmation number, space, planned dates, cancellation date and payments. It never shows the reason staff entered. If money is still on record, the panel warns you and the letter asks the customer to contact the office. It doesn't promise a refund. Record any refund first so the letter shows it. A link already sent updates by itself. Invoice, receipt and confirmation links stop working once a reservation is cancelled. Each space in a group gets its own letter. No-shows and undone walk-ins don't get one. See [D-092](docs/decisions.md#d-092--cancellation-letter).
 
 **Pending tax review.** Documents show the agreed total without a tax breakdown. Confirm how Florida sales tax and county surtax apply to the quoted rates and to [extra charges](#extra-charges) before issuing live invoices.
 

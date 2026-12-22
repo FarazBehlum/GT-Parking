@@ -270,6 +270,13 @@ async function withDiscounts(pending: Promise<PGlite>) {
       "utf8",
     ),
   );
+  await db.exec(
+    readFileSync(
+      process.cwd() +
+        "/supabase/migrations/20261222230400_cancellation_letter.sql",
+      "utf8",
+    ),
+  );
   return db;
 }
 let ready: Promise<PGlite> | undefined;
@@ -292,8 +299,8 @@ async function emailDocument(
     return fail("Enter one valid customer email address.");
   if (!Number.isInteger(rental) || rental < 1)
     return fail("Choose a parking stay.");
-  const stay = await db.query<{ group_id: number | null }>(
-    "select group_id from public.rentals where id=$1 and state<>'cancelled'",
+  const stay = await db.query<{ group_id: number | null; cancelled: boolean }>(
+    "select group_id,state='cancelled' as cancelled from public.rentals r where id=$1 and (state<>'cancelled' or gt_internal.cancelled_at(r) is not null)",
     [rental],
   );
   if (!stay.rows.length) return fail("This stay is cancelled or missing.");
@@ -306,11 +313,14 @@ async function emailDocument(
   const expected =
     !!parts &&
     own.includes(parts[2]) &&
+    stay.rows[0].cancelled === (p.kind === "Cancellation") &&
     (p.kind === "Confirmation"
       ? parts[1] === "CNF" && !parts[3]
-      : p.kind === "Invoice"
-        ? parts[1] === "INV"
-        : p.kind === "Receipt" && parts[1] === "RCT" && parts[2] === own[0]);
+      : p.kind === "Cancellation"
+        ? parts[1] === "CNF" && !parts[3] && parts[2] === own[0]
+        : p.kind === "Invoice"
+          ? parts[1] === "INV"
+          : p.kind === "Receipt" && parts[1] === "RCT" && parts[2] === own[0]);
   if (!expected) return fail("Reopen the stay and prepare the document again.");
   const { rows } = await db.query<{ created: string }>(
     `insert into public.events(employee,action,details)

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Copy, Link2, Mail, MessageSquare } from "lucide-react";
 import { call, calendarDate, day, localTrial, time } from "./model";
-import type { CustomerDocument, Kind } from "./invoice";
+import { kindName, type CustomerDocument, type Kind } from "./invoice";
 import { smsLink } from "./delivery";
 
 type SentLink = {
@@ -73,7 +73,7 @@ export function DocumentLinks({
         the desktop trial, use Email or Text.
       </p>
     );
-  const label = kind.toLowerCase();
+  const label = kindName(kind);
   const matching = (links || []).filter(
     (l) =>
       l.kind === kind &&
@@ -186,8 +186,9 @@ export function DocumentLinks({
           </a>
           <small>
             Anyone with this link can view this {label} until{" "}
-            {calendarDate(day(made.expires))}. It always shows the current
-            balance. Customers don’t sign in.
+            {calendarDate(day(made.expires))}. It always shows the current{" "}
+            {kind === "Cancellation" ? "letter" : "balance"}. Customers don’t
+            sign in.
           </small>
         </>
       ) : (
