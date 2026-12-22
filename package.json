@@ -19,7 +19,7 @@
     "date-fns-tz": "^3",
     "lucide-react": "latest",
     "next": "^16",
-    "papaparse": "^5.5.3",
+    "papaparse": "5.7.2",
     "pdf-lib": "1.17.1",
     "react": "^19",
     "react-dom": "^19"
