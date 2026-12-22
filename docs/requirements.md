@@ -164,4 +164,6 @@
 
 - R-096. Offer [online reservations](../README.md#online-reservations) at $30 daily, $210 weekly and $750 monthly until changed. Automatically hold any available unblocked numbered space for the full stay during checkout. Require the full amount up front through Square without a separate manual card fee. Confirm a paid PMS reservation once per verified payment. Route late or mismatched payments to staff review. Keep preview and test payments separate from real bookings.
 
+- R-097. Allow [Square webhook registration](online-booking.md#register-the-notification-url) before the signing key is available. Connectivity checks must have no side effects. Keep rejecting unverified payment events and disabled checkout requests.
+
 [Setup](../README.md)

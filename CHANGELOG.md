@@ -1,5 +1,9 @@
 # Change log
 
+## 2026-12-22
+
+- Enabled [Square notification URL registration](docs/online-booking.md#register-the-notification-url) before signing key setup. Payment processing stays disabled until configured. See [D-079](docs/decisions.md#d-079--square-webhook-registration).
+
 ## 2026-12-21
 
 - Added a [customer booking preview](README.md#online-reservations) and disabled-by-default Square checkout for daily, weekly and monthly parking. Includes automatic space holds, verified payment posting and staff review for exceptions. See [D-078](docs/decisions.md#d-078--online-reservations).

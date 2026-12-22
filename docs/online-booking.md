@@ -4,6 +4,12 @@
 
 The preview uses a fictional driver, simulated availability and simulated payment. It never submits customer details. While checkout is disabled, `/book` sends customers back to the [current request form](https://gttruckparking.com/#reserve) and `POST /book/api` returns 503.
 
+## Register the notification URL
+
+In the Square Developer Console, select **Sandbox → Webhooks → Subscriptions → Add subscription**. For GT Parking staging, use `https://app.gttruckparking.com/book/api?webhook` and select `payment.created` and `payment.updated`. Keep the query string unchanged. For another deployment, use its own origin. [Save the subscription](https://developer.squareup.com/docs/webhooks/step2subscribe) to obtain the signature key. Store that key privately on the server for this subscription.
+
+GET and HEAD verify connectivity. Before checkout is configured, an empty unsigned POST or an unsigned `{}` also checks connectivity. No setup check creates a reservation, stores data or contacts Square. Payment notifications return an error until the server can verify them and record payments. Finish the isolated setup below before sending a test event. Keep live payments disabled during testing.
+
 ## Prices and stay dates
 
 The [online rates](../app/book/options.ts) are final USD amounts in cents. They remain in effect until changed. The database computes the total again from the server's rate table before holding a space. Existing holds retain their quoted amount.

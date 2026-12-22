@@ -7,6 +7,31 @@ const browser = await chromium.launch({
 try {
   const result = await fetch(fictionalUrl + "/book/api", { method: "POST" });
   assert.equal(result.status, 503);
+  const notify = fictionalUrl + "/book/api?webhook";
+  const probe = await fetch(notify, { redirect: "error" });
+  assert.equal(probe.status, 200);
+  assert.deepEqual(await probe.json(), { status: "reachable" });
+  assert.equal((await fetch(notify, { method: "HEAD" })).status, 200);
+  assert.equal((await fetch(fictionalUrl + "/book/api")).status, 405);
+  const post = (body, headers = {}, url = notify) =>
+    fetch(url, { method: "POST", body, headers, redirect: "error" });
+  for (const body of ["", "{}"]) {
+    assert.equal((await post(body)).status, 200);
+  }
+  const signature = { "x-square-hmacsha256-signature": "invalid" };
+  assert.equal((await post("{}", signature)).status, 503);
+  for (const body of [
+    '{"type":"payment.updated"}',
+    '{"op":"checkout"}',
+    "not json",
+  ]) {
+    assert.equal((await post(body)).status, 503);
+    assert.equal((await post(body, signature)).status, 503);
+  }
+  assert.equal((await post("{}", {}, notify + "&cleanup")).status, 503);
+  console.log(
+    "Webhook URL reachable, checkout and unverified events still disabled",
+  );
   for (const width of [1366, 390]) {
     const page = await browser.newPage({
       viewport: { width, height: 900 },

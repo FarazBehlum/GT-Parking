@@ -362,3 +362,7 @@ Extend [D-076](#d-076--card-fee-at-payment) to [split payments](../README.md#car
 Extend [D-076](#d-076--card-fee-at-payment) and [D-077](#d-077--split-payment-card-fees) with a separate [online flow](online-booking.md). The owner selected $30 per day, $210 per week and $750 for the first month, with no scheduled rate change. Keep manual monthly renewal. Take the full parking price at Square checkout without the manual fee. Select from the entire unblocked lot, with a 15-minute hold that also protects against competing desk bookings.
 
 Use a signed notification and a fresh Square payment lookup before recording a reservation and its advance in one transaction. A return to the website alone never confirms a stay. Staff review late and mismatched payments. Keep the public request form until isolated sandbox verification and the release review are complete.
+
+## D-079 · Square webhook registration
+
+Extend [D-078](#d-078--online-reservations) with [notification URL registration](online-booking.md#register-the-notification-url). Square displays the signature key after subscription creation. Let the URL answer connectivity checks independently while keeping payment processing gated on complete configuration, signature verification and the Square payment lookup.

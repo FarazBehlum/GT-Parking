@@ -10,7 +10,7 @@ Try **[Book and pay](https://app.gttruckparking.com/book/preview)** with fiction
 
 Online rates are **$30 daily, $210 weekly and $750 monthly** until changed. The checkout reserves an available, unblocked space for 15 minutes and requires full payment through Square. Online payments carry no extra manual card fee. A monthly booking covers the first month only.
 
-Real checkout defaults to off. Follow the [Square sandbox and launch guide](docs/online-booking.md) before enabling it. Run `npm run test:book` for isolated checkout tests.
+Real checkout defaults to off. The [Square notification URL](docs/online-booking.md#register-the-notification-url) can be registered before configuring checkout. Follow the [Square sandbox and launch guide](docs/online-booking.md) before enabling it. Run `npm run test:book` for isolated checkout tests.
 
 ## Monthly parking and leases
 

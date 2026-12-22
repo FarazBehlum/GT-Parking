@@ -1,12 +1,43 @@
 import { bookingRequest, settings } from "./service";
 export const runtime = "nodejs";
 
+function isNotificationUrl(request: Request) {
+  const query = new URL(request.url).search;
+  return query === "?webhook" || query === "?webhook=";
+}
+
+function reachable() {
+  return Response.json(
+    { status: "reachable" },
+    { headers: { "Cache-Control": "no-store" } },
+  );
+}
+
+// Square assigns the signature key after the notification URL is registered.
+// GET (including Next's automatic HEAD) checks reachability only.
+export function GET(request: Request) {
+  return isNotificationUrl(request)
+    ? reachable()
+    : new Response(null, { status: 405, headers: { Allow: "POST" } });
+}
+
 export async function POST(request: Request) {
   const config = settings();
-  if (!config)
-    return Response.json(
-      { error: "Online checkout is not open." },
-      { status: 503 },
-    );
-  return bookingRequest(request, config);
+  if (config) return bookingRequest(request, config);
+
+  // Only an empty, unsigned setup probe can succeed before configuration.
+  // Never acknowledge a payment notification that we can't verify and post.
+  if (
+    isNotificationUrl(request) &&
+    !request.headers.has("x-square-hmacsha256-signature") &&
+    (!request.body ||
+      Number(request.headers.get("content-length") ?? Infinity) <= 32)
+  ) {
+    const body = (await request.text()).trim();
+    if (body === "" || body === "{}") return reachable();
+  }
+  return Response.json(
+    { error: "Online checkout is not open." },
+    { status: 503, headers: { "Cache-Control": "no-store" } },
+  );
 }
