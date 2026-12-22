@@ -21,6 +21,24 @@ export function GET(request: Request) {
     : new Response(null, { status: 405, headers: { Allow: "POST" } });
 }
 
+// A proxy may forward an empty POST as a stream with no Content-Length.
+// Bound the bytes read even when the sender omits that header.
+async function emptyProbe(request: Request) {
+  if (Number(request.headers.get("content-length")) > 32) return false;
+  if (!request.body) return true;
+  const reader = request.body.getReader();
+  let text = "";
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) return text.trim() === "" || text.trim() === "{}";
+    if (text.length + value.byteLength > 32) {
+      await reader.cancel();
+      return false;
+    }
+    text += String.fromCharCode(...value);
+  }
+}
+
 export async function POST(request: Request) {
   const config = settings();
   if (config) return bookingRequest(request, config);
@@ -30,12 +48,9 @@ export async function POST(request: Request) {
   if (
     isNotificationUrl(request) &&
     !request.headers.has("x-square-hmacsha256-signature") &&
-    (!request.body ||
-      Number(request.headers.get("content-length") ?? Infinity) <= 32)
-  ) {
-    const body = (await request.text()).trim();
-    if (body === "" || body === "{}") return reachable();
-  }
+    (await emptyProbe(request))
+  )
+    return reachable();
   return Response.json(
     { error: "Online checkout is not open." },
     { status: 503, headers: { "Cache-Control": "no-store" } },

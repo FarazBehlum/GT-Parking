@@ -18,6 +18,16 @@ try {
   for (const body of ["", "{}"]) {
     assert.equal((await post(body)).status, 200);
   }
+  const streamPost = (body) =>
+    fetch(notify, {
+      method: "POST",
+      body: new Blob([body]).stream(),
+      duplex: "half",
+    });
+  assert.equal((await streamPost("")).status, 200);
+  assert.equal((await streamPost("{}")).status, 200);
+  assert.equal((await streamPost(" ".repeat(33))).status, 503);
+  assert.equal((await streamPost('{"type":"payment.created"}')).status, 503);
   const signature = { "x-square-hmacsha256-signature": "invalid" };
   assert.equal((await post("{}", signature)).status, 503);
   for (const body of [
