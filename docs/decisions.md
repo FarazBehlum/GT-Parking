@@ -422,3 +422,7 @@ A refunded Square payment can still appear completed. Route a payment with refun
 Tag new checkout payments with a fixed label so an early notification for an unattached order can retry. A missing link alone cannot release a hold early. Require the canceled order ID from the deletion response or verify the original order, location and canceled state at Square.
 
 The [December 22 staff check](production.md#sandbox-staff-verification) verified that the fully refunded review payment with no advance contributed zero to Daily close. Keep unrelated Square activity separate when counting booking receipts.
+
+## D-090 · Public reservation requests before launch
+
+On December 22, 2026 the owner requested that both **Reserve space online** buttons be hidden until launch. Keep the existing Netlify request form available. Extend [D-085](#d-085--online-booking-without-weekly-stays) to the website's plan selector, public pricing and descriptions. Keep historical weekly reservations intact. Use the [website handoff](online-booking.md#website-handoff) to restore checkout links after approval.

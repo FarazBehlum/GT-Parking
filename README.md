@@ -6,7 +6,9 @@ GT Truck Parking is an internal web app for the team managing 130 truck parking 
 
 ## Online reservations
 
-Try **[Book and pay](https://app.gttruckparking.com/book/preview)** with fictional driver details and simulated payment. The preview never checks the real lot, reserves a space or charges a card. The existing website request form remains available.
+Customers use the [reservation request form](https://gttruckparking.com/#reserve) for daily and monthly parking. Both checkout links are hidden while payments are in Sandbox. Staff confirm requests separately. Run [the public website check](docs/online-booking.md#reserve-space-online-button-on-netlify) after updates.
+
+Try **[Book and pay](https://app.gttruckparking.com/book/preview)** with fictional driver details and simulated payment. The preview never checks the real lot, reserves a space or charges a card.
 
 Online rates are **$30 daily and $750 monthly** until changed. Weekly stays were removed from online booking ([D-085](docs/decisions.md#d-085--online-booking-without-weekly-stays)). The checkout reserves an available, unblocked space for 15 minutes and requires full payment through Square. Square checkout offers card payment and requests Apple Pay on eligible devices at the same price. Online payments carry no extra manual card fee. A monthly booking covers the first month only.
 

@@ -180,5 +180,6 @@
 - R-104. Keep processing expired links when earlier cancellations fail. Check each confirmed online booking against one matching Square advance at the full price. Verify the advance appears once in the folio, receipts and Daily close for the Eastern payment day. See [closing checks](online-booking.md#closing-checks) and the [staff screen rehearsal](online-booking.md#staff-screen-rehearsal).
 - R-105. Record [wire transfers](../README.md#card-processing-fee) without a fee, alone or in a split payment, including on backdated check-ins ([D-088](decisions.md#d-088--wire-transfers)). Count them separately in Daily close and reports.
 - R-106. Require [staff review of Square refund activity](decisions.md#d-089--square-refund-review) before confirming an affected payment. Preserve existing stays and advances. Verify the original canceled order and location when a link has disappeared. Distinguish unresolved notes from historical reviews.
+- R-107. Keep the public [request form](https://gttruckparking.com/#reserve) available for daily and monthly parking. Hide both online checkout buttons during Sandbox testing and remove weekly pricing and plan choices from the public website ([D-090](decisions.md#d-090--public-reservation-requests-before-launch)).
 
 [Setup](../README.md)

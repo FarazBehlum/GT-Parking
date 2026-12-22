@@ -2,6 +2,8 @@
 
 ## 2026-12-22
 
+- Published the [request-only website](https://gttruckparking.com/#reserve) on Netlify. Removed both checkout links and the weekly option. Verified the daily and monthly form, estimates and confirmation page at 375 and 1366 pixels without posting a request. Added a [prelaunch check](tests/public-request.mjs) and [deployment instructions](docs/online-booking.md#website-handoff).
+
 - Verified six [Sandbox bookings on the staff screens](docs/production.md#sandbox-staff-verification) and a $1,170 Square count with zero difference. Added a [read-only browser check](tests/booking-staff.mjs) and a disposable database rehearsal for saving a close and rejecting duplicate counts.
 
 - Added **Wire transfer** as a no-fee payment method in Record payment, split payments and backdated check-in, with its own line in Daily close and reports. Invoices now list it as a way to pay. Needs the [wire transfer migration](supabase/migrations/20261222230300_wire_transfer.sql), applied to staging before the app code on December 22; see [current staging host](docs/production.md#current-staging-host). See [D-088](docs/decisions.md#d-088--wire-transfers).

@@ -1,5 +1,7 @@
 # Handoff: online reservations with Square payment
 
+**Public website, December 22, 2026.** Both checkout buttons and weekly parking were removed from gttruckparking.com. The existing [request form](https://gttruckparking.com/#reserve) remains available. Use the [Netlify handoff](docs/online-booking.md#reserve-space-online-button-on-netlify) before any future deployment. The direct Sandbox URL remains accessible. Keep real payments and emails off.
+
 **Staff verification, 2026-12-22.** The [six Sandbox bookings and Daily close](docs/production.md#sandbox-staff-verification) passed on desktop and phone. The isolated project has no saved close. Saving and duplicate protection passed in disposable Postgres. The temporary staff identity was removed. Live payments and emails remain disabled.
 
 **Latest Sandbox reconciliation, 2026-12-22.** See [payment exceptions](docs/production.md#sandbox-payment-exceptions) and [closing checks](docs/online-booking.md#closing-checks). The expired order was canceled, the unbooked $60 was refunded and the separate $30 test payment was excluded. Six advances matched $1,170, with no open payment review notes. Keep live payments and emails disabled. The dated notes below preserve earlier stages of testing.
@@ -120,7 +122,7 @@ Found in Claude's review of b4c6479. Findings 1 to 4 are fixed in [D-083](docs/d
 - Who handles payment reviews and refunds. A refund made only in the PMS doesn't refund Square.
 - Confirmation emails are on hold ([D-082](docs/decisions.md#d-082--booking-confirmation-emails)). Postmark and the sender `reservations@gttruckparking.com` are chosen. Still open: when to resume, the cancellation wording in the email, and whether staff one-click sends ([D-061](docs/decisions.md#d-061--one-click-email-in-the-demo), R-077) should move to Postmark next.
 - Monthly autopay. Online monthly bookings currently cover the first month, with manual renewal.
-- Changing the website's $700 monthly estimate and request button to **Book and pay**, keeping a phone or form fallback.
+- Launch timing for online checkout. The site shows $30 daily and $750 for the first month. Leave the request form and phone fallback in place.
 
 ## Rules that stay in force
 
