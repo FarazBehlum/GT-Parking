@@ -11,14 +11,23 @@ export function proxy(request: NextRequest) {
   const origin = endpoint?.startsWith("https://")
     ? new URL(endpoint).origin
     : "";
+  // Only the dedicated Sandbox trial may embed Square's wallet SDK.
+  const wallet =
+    request.nextUrl.pathname === "/book/test" &&
+    process.env.GT_BOOKING_MODE === "sandbox-verify";
+  const sdk = wallet ? " https://sandbox.web.squarecdn.com" : "";
   const policy = [
     "default-src 'self'",
-    "script-src 'self' 'nonce-" + nonce + "' 'strict-dynamic'",
-    "style-src 'self' 'unsafe-inline'",
-    "connect-src 'self' " + origin,
+    "script-src 'self' 'nonce-" + nonce + "' 'strict-dynamic'" + sdk,
+    "style-src 'self' 'unsafe-inline'" + sdk,
+    "connect-src 'self' " +
+      (wallet
+        ? "https://pci-connect.squareupsandbox.com https://connect.squareupsandbox.com https://o160250.ingest.sentry.io" +
+          sdk
+        : origin),
     "img-src 'self' data: blob:",
     "font-src 'self' data:",
-    "frame-src 'self' blob:",
+    "frame-src 'self' blob:" + sdk,
     "object-src 'none'",
     "frame-ancestors 'none'",
     "base-uri 'none'",

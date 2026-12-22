@@ -370,3 +370,7 @@ Extend [D-078](#d-078--online-reservations) with [notification URL registration]
 ## D-080 · Sandbox verification and Apple Pay
 
 Extend [D-079](#d-079--square-webhook-registration) with a [Sandbox verification mode](online-booking.md#verify-the-sandbox-connection) that checks signed payment notifications without opening the booking form or writing to the PMS. Enable [Apple Pay](online-booking.md#apple-pay) on the hosted Square link. Square determines wallet availability. Use the existing full-price payment flow for either tender and keep real checkout disabled until isolated booking and release checks pass.
+
+## D-081 · iPhone wallet test
+
+Extend [D-080](#d-080--sandbox-verification-and-apple-pay) with a temporary [Safari test](online-booking.md#iphone-wallet-test). Square's hosted Sandbox checkout cannot process Apple Pay. Use the Sandbox Web Payments SDK on a verified domain with a short-lived invitation, fictional data and a separate in-memory ledger. Recalculate the amount and confirm Square's payment before recording the test stay. The public reservation form, production checkout and employee ledger remain separate.

@@ -19,3 +19,7 @@ app/api/
 !app/book/api/*.ts
 !app/book/preview/
 !app/book/preview/*.tsx
+!app/book/test/
+!app/book/test/*.tsx
+!app/book/test/api/
+!app/book/test/api/*.ts

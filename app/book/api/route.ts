@@ -53,6 +53,7 @@ export async function POST(request: Request) {
     return reachable();
   if (
     isNotificationUrl(request) &&
+    request.headers.has("x-square-hmacsha256-signature") &&
     process.env.GT_BOOKING_MODE === "sandbox-verify"
   )
     return sandboxNotification(request);

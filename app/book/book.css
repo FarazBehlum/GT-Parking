@@ -409,3 +409,25 @@
     display: none;
   }
 }
+
+.gtBook .walletTest .bookWalletButton,
+.gtBook .walletTest .bookTestCard {
+  display: block;
+  width: 100%;
+  min-height: 54px;
+  margin: 14px 0;
+  border-radius: 10px;
+}
+.gtBook .walletTest .bookWalletButton,
+.gtBook .walletTest .bookWalletButton:hover {
+  -webkit-appearance: -apple-pay-button;
+  -apple-pay-button-type: book;
+  -apple-pay-button-style: black;
+  background-color: black;
+  padding: 0;
+  border: 0;
+}
+.gtBook .walletTest .bookTestCard {
+  color: var(--blue);
+  border: 1px solid #9fb2c9;
+}

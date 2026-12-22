@@ -12,6 +12,8 @@ Online rates are **$30 daily, $210 weekly and $750 monthly** until changed. The 
 
 Real checkout defaults to off. [Sandbox verification](docs/online-booking.md#verify-the-sandbox-connection) checks signed payment notifications while keeping the booking form closed. The [Square notification URL](docs/online-booking.md#register-the-notification-url) can be registered before configuring checkout. Follow the [Square sandbox and launch guide](docs/online-booking.md) before enabling it. Run `npm run test:book` for isolated checkout tests.
 
+For an iPhone trial, use the temporary [Apple Pay Sandbox test](docs/online-booking.md#iphone-wallet-test) in Safari. It runs against a fictional lot only and requires a test invitation. The public preview still simulates payment.
+
 ## Monthly parking and leases
 
 Open **Monthly & leases** to search agreements, see balances, review upcoming renewals and end dates, and find overdue payments. The seven-day view includes missed renewals. Closed agreements with balances still appear under **Unpaid**.

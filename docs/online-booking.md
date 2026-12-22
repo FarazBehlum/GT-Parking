@@ -20,6 +20,16 @@ The server requests Apple Pay on each new [Square checkout link](https://develop
 
 Before launch, review [Square payment link settings](https://squareup.com/help/us/en/article/8364-customize-square-payment-links) and verify presentation in Safari with an eligible Apple device. Square's [Checkout Settings API](https://developer.squareup.com/docs/checkout-api/checkout-settings) does not support Sandbox. An enabled link flag alone does not demonstrate a wallet transaction.
 
+## iPhone wallet test
+
+Square's [hosted Sandbox checkout](https://developer.squareup.com/docs/checkout-api/guidelines-and-limitations) does not process Apple Pay payments. For an actual wallet prompt use a temporary invitation to `/book/test` in Safari on an eligible iPhone. Keep the entire link including its fragment. Choose dates, use the prefilled fictional details and continue to the payment step. Apple Pay uses a valid card already in Wallet. Square's [Web Payments SDK Sandbox](https://developer.squareup.com/docs/web-payments/apple-pay) does not charge the card. The separate **Use Square’s test card** option exercises the rest of the flow without Apple Pay. Success produces a `TEST-` confirmation. No real space is reserved.
+
+The web domain must show **Verified** under **Apple Pay → Web** in the Sandbox Developer Console. Keep Square's original verification file at `/.well-known/apple-developer-merchantid-domain-association` across releases. Serve it unchanged with an HTTPS 200 and no redirect. The [native iOS settings](https://developer.squareup.com/docs/in-app-payments-sdk/add-digital-wallets/apple-pay) are for an app built with the In-App Payments SDK.
+
+This trial requires `sandbox-verify`, an independently started [test worker](../tools/square-wallet-sandbox.mjs), and a private invitation. The worker uses the application's migrations in a disposable in-memory Postgres database, a local Unix socket and only Square's Sandbox API. Start a single worker from the application root with Node 22.18 or newer. Keep the Sandbox configuration and temporary invite in owner-only files outside Git. Choose a random 32-character lowercase hexadecimal invitation and an expiry of at most eight days. Stock the test with fictional data only. The worker limits attempts and expires automatically. Stopping it clears the test ledger. Do not add test secrets or private links to Git or logs.
+
+Run `node tests/wallet-trial.mjs` with `GT_BOOKING_MODE=sandbox-verify` on the fictional QA server to check phone layouts and mocked authorization. Verify a physical device separately.
+
 ## Prices and stay dates
 
 The [online rates](../app/book/options.ts) are final USD amounts in cents. They remain in effect until changed. The database computes the total again from the server's rate table before holding a space. Existing holds retain their quoted amount.

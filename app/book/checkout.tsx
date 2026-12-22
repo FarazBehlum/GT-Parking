@@ -17,6 +17,7 @@ import {
   type Plan,
   onlineRates as rates,
 } from "./options";
+import WalletTest, { walletRequest, type Hold } from "./wallet-test";
 import "./book.css";
 
 const dollars = (c: number) =>
@@ -60,6 +61,7 @@ type Stage =
   | "dates"
   | "details"
   | "sample"
+  | "wallet"
   | "waiting"
   | "confirmed"
   | "review"
@@ -71,9 +73,12 @@ const contact = "tel:+18645248244";
 export default function Checkout({
   mode,
 }: {
-  mode: "preview" | "sandbox" | "live";
+  mode: "preview" | "sandbox" | "live" | "wallet-test";
 }) {
   const preview = mode === "preview";
+  const wallet = mode === "wallet-test";
+  const sampleDetails = wallet || preview;
+  const [hold, setHold] = useState<Hold>();
   const today = formatInTimeZone(new Date(), "America/New_York", "yyyy-MM-dd");
   const [stage, setStage] = useState<Stage>("dates");
   const [plan, setPlan] = useState<Plan>("daily");
@@ -115,14 +120,19 @@ export default function Checkout({
     dates: "When are you parking?",
     details: "Who’s checking in?",
     sample: "Review your test payment",
+    wallet: "Test your payment",
     waiting: "Checking your payment",
-    confirmed: preview ? "Preview complete" : "You’re booked",
+    confirmed: wallet
+      ? "Test booking confirmed"
+      : preview
+        ? "Preview complete"
+        : "You’re booked",
     expired: "Checkout time ended",
     review: "Please call the office",
   };
 
   useEffect(() => {
-    if (preview) return;
+    if (sampleDetails) return;
     const returned = new URLSearchParams(location.search).has("return");
     let code;
     try {
@@ -136,7 +146,7 @@ export default function Checkout({
       setToken(code);
       setStage("waiting");
     } else if (returned) setStage("review");
-  }, [preview]);
+  }, [sampleDetails]);
   useEffect(() => {
     if (first.current) {
       first.current = false;
@@ -200,7 +210,10 @@ export default function Checkout({
     setError("");
     try {
       if (!preview) {
-        const result = await request({ ...params, op: "availability" });
+        const result = await (wallet ? walletRequest : request)({
+          ...params,
+          op: "availability",
+        });
         if (result.state !== "available")
           throw Error(
             "No spaces are available. Choose other dates or call the office.",
@@ -219,6 +232,28 @@ export default function Checkout({
   async function pay(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (busy) return;
+    if (wallet) {
+      const form = new FormData(e.currentTarget);
+      setBusy(true);
+      setError("");
+      try {
+        const test = await walletRequest({
+          ...params,
+          op: "hold",
+          accepted: form.get("terms") === "on",
+          vehicle: form.get("vehicle"),
+        });
+        if (test.cents !== total || !test.token)
+          throw Error("Check the amount and try again.");
+        setHold(test);
+        setStage("wallet");
+      } catch (err) {
+        setError((err as Error).message);
+      } finally {
+        setBusy(false);
+      }
+      return;
+    }
     if (preview) {
       setStage("sample");
       return;
@@ -250,6 +285,7 @@ export default function Checkout({
     }
   }
   function back() {
+    setHold(undefined);
     setStage("dates");
     setError("");
   }
@@ -269,7 +305,9 @@ export default function Checkout({
         <div className="bookDemo">
           {preview
             ? "Preview only · Simulated availability. No payment or reservation will be made."
-            : "Square Sandbox · Test data only. No real payments."}
+            : wallet
+              ? "Square Sandbox · No real charge or parking reservation."
+              : "Square Sandbox · Test data only. No real payments."}
         </div>
       )}
       <div className="bookShell">
@@ -376,18 +414,19 @@ export default function Checkout({
             <form onSubmit={pay}>
               <p className="bookAvailable">
                 <Check size={18} />
-                {preview ? "Sample space available" : "Space available"} ·{" "}
-                {format(start)} to {format(end)}
+                {sampleDetails
+                  ? "Sample space available"
+                  : "Space available"} · {format(start)} to {format(end)}
               </p>
-              {preview && (
+              {sampleDetails && (
                 <p>Use these fictional details to try the booking.</p>
               )}
               <div className="bookFields">
                 <label>
                   Full name
                   <input
-                    readOnly={preview}
-                    defaultValue={preview ? "Alex Driver" : ""}
+                    readOnly={sampleDetails}
+                    defaultValue={sampleDetails ? "Alex Driver" : ""}
                     required
                     name="name"
                     autoComplete="name"
@@ -397,8 +436,8 @@ export default function Checkout({
                 <label>
                   Mobile phone
                   <input
-                    readOnly={preview}
-                    defaultValue={preview ? "954-555-0142" : ""}
+                    readOnly={sampleDetails}
+                    defaultValue={sampleDetails ? "954-555-0142" : ""}
                     name="phone"
                     type="tel"
                     autoComplete="tel"
@@ -410,8 +449,8 @@ export default function Checkout({
               <label>
                 Email address
                 <input
-                  readOnly={preview}
-                  defaultValue={preview ? "alex@example.com" : ""}
+                  readOnly={sampleDetails}
+                  defaultValue={sampleDetails ? "alex@example.com" : ""}
                   name="email"
                   type="email"
                   required
@@ -431,8 +470,8 @@ export default function Checkout({
                 <label>
                   License plate
                   <input
-                    readOnly={preview}
-                    defaultValue={preview ? "DEMO-42" : ""}
+                    readOnly={sampleDetails}
+                    defaultValue={sampleDetails ? "DEMO-42" : ""}
                     name="plate"
                     required
                     maxLength={24}
@@ -440,23 +479,31 @@ export default function Checkout({
                 </label>
               </div>
               <input hidden tabIndex={-1} name="website" autoComplete="off" />
-              {!preview && (
+              {!sampleDetails && (
                 <p className="bookHint">
                   We’ll hold your space for 15 minutes. Pay by card or use Apple
                   Pay on supported devices at Square checkout.
                 </p>
               )}
               <label className="bookAgree">
-                <input type="checkbox" required name="terms" />I agree to pay{" "}
-                {dollars(total)} in full. My space is confirmed only after
-                payment is verified.
+                <input type="checkbox" required name="terms" />
+                {wallet ? (
+                  "I understand this is a Sandbox test and no real space will be reserved."
+                ) : (
+                  <>
+                    I agree to pay {dollars(total)} in full. My space is
+                    confirmed only after payment is verified.
+                  </>
+                )}
               </label>
               <button className="bookNext" disabled={busy}>
                 {busy
                   ? "Preparing checkout…"
                   : preview
                     ? "Preview checkout"
-                    : "Continue to Square"}
+                    : wallet
+                      ? "Continue to test payment"
+                      : "Continue to Square"}
                 <ArrowRight size={19} />
               </button>
               <button
@@ -469,6 +516,17 @@ export default function Checkout({
                 Change dates
               </button>
             </form>
+          )}
+          {stage === "wallet" && hold && (
+            <WalletTest
+              hold={hold}
+              amount={dollars(total)}
+              back={back}
+              onDone={(id) => {
+                setReference("TEST-" + String(id).padStart(6, "0"));
+                setStage("confirmed");
+              }}
+            />
           )}
           {stage === "sample" && (
             <>
@@ -507,14 +565,17 @@ export default function Checkout({
             <>
               <p className="bookAvailable">
                 <Check size={20} />
-                {preview ? "Sample confirmation" : "Confirmation"} · {reference}
+                {sampleDetails ? "Sample confirmation" : "Confirmation"} ·{" "}
+                {reference}
               </p>
               <p>
-                {preview
-                  ? "This example did not reserve a space."
-                  : "Save your confirmation number. Show it at the office when you arrive."}
+                {wallet
+                  ? "Square verified the test payment. No money was collected and no real parking space was reserved."
+                  : preview
+                    ? "This example did not reserve a space."
+                    : "Save your confirmation number. Show it at the office when you arrive."}
               </p>
-              {preview && (
+              {sampleDetails && (
                 <button className="bookNext" onClick={back}>
                   Try another booking
                   <ArrowRight size={18} />
@@ -612,7 +673,7 @@ export default function Checkout({
                 <div className="bookTotal">
                   <strong>
                     {stage === "confirmed"
-                      ? preview
+                      ? sampleDetails
                         ? "Sample total"
                         : "Paid"
                       : "Total due"}
@@ -623,7 +684,9 @@ export default function Checkout({
                   <ShieldCheck size={16} />{" "}
                   {preview
                     ? "Demo checkout · no charge"
-                    : "Payment handled by Square"}
+                    : wallet
+                      ? "Square Sandbox · no charge"
+                      : "Payment handled by Square"}
                 </small>
               </div>
             )}

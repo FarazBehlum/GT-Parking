@@ -168,4 +168,6 @@
 
 - R-098. Verify both signed Square Sandbox payment events independently of live inventory and customer checkout. Offer [Apple Pay](online-booking.md#apple-pay) alongside cards through Square on eligible devices, with identical rates and no manual fee.
 
+- R-099. Let an invited tester complete an [iPhone booking](online-booking.md#iphone-wallet-test) in Safari with Square Sandbox and Apple Pay. Keep both the Apple Pay path and the optional test card isolated from real inventory and money. Preserve the public preview and request form.
+
 [Setup](../README.md)
