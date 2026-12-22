@@ -404,3 +404,7 @@ Let employees reverse an accidental check-in with [Undo check-in](../README.md#u
 Return a reservation to Reserved with its original arrival, driver and monthly start, and keep its payments. Cancel a walk-in or backdated check-in, because it has no earlier reservation. Require its payments to be refunded or corrected first under [D-031](#d-031--employee-permissions). Allow all approved employees on the Eastern day of entry, then managers and admins only. Refuse the undo after a later change to the stay, so newer dates, prices or spaces are never overwritten. Require a reason, confirmation and the current version of the stay.
 
 A short pop-up after check-in was rejected because it misses mistakes noticed later. Reopening a checked-out stay was rejected because it doesn't restore the reservation. The [migration](../supabase/migrations/20261222230000_undo_checkin.sql) carries the rules, and the button stays hidden until it is applied.
+
+## D-087 · Expired checkout retries
+
+The [cleanup migration](../supabase/migrations/20261222230100_rotate_expired_booking_links.sql) gives each claimed link a five-minute retry delay so 25 unresolved orders cannot block newer links. A retry never extends a hold or proves cancellation. Keep uncertain orders available for payment review.

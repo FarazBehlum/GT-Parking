@@ -81,11 +81,17 @@ Before launch:
 ## Payment and recovery checks
 
 - Run `npm run test:book` for isolated Postgres and mocked [Square checkout](https://developer.squareup.com/docs/checkout-api/quick-pay-checkout) calls. With `npm run qa:demo` running locally, run `node tests/book-preview.mjs` for mobile and desktop checks.
-- In Sandbox, exercise all three plans, a blocked or sold-out lot, competing desk and web bookings, an abandoned link, failed payment, duplicate notifications, a mismatched amount and a delayed notification. Verify the hold, receipt, folio, shift notes and daily close in the isolated project. Do not use a real card.
+- In Sandbox, exercise daily and monthly stays, a blocked or sold-out lot, competing desk and web bookings, an abandoned link, failed payment, duplicate notifications, a mismatched amount and a delayed notification. Verify the hold, receipt, folio, shift notes and daily close in the isolated project. Do not use a real card.
 - The browser stores only a random lookup token in tab storage for the return from Square. A redirect cannot confirm payment. The server [retrieves the payment](https://developer.squareup.com/reference/square/payments-api/get-payment) and checks the payment ID, completion, location, order, USD amount and hold. The confirmed stay and Square advance post together. A new guest profile avoids linking strangers to existing customer accounts.
 - Square's payment time decides whether a payment was late ([D-083](decisions.md#d-083--payment-review-fixes-and-hold-release)). A payment made before the hold expired is confirmed even if its notification arrives later, as long as the space is still free. A second payment on an order that's already paid keeps the stay and leaves one shift note to check Square and refund the duplicate.
 - A customer who presses Back from Square sees **Finish your payment**, with the hold time, **Continue to payment** for the same link, and **Start over**. Start over, like **Change dates** after a checkout attempt, asks the server to delete the Square link. The hold is released only if Square confirms the link's order was cancelled. Otherwise the customer is told to call the office if they paid.
 - If payment is uncertain, check Square and the PMS before taking more money. Review exceptions in shift notes against the Square payment ID. Contact the driver and resolve any rebooking or refund through authorized staff. A PMS correction alone does not issue a Square refund. Reconcile processor refunds and disputes separately.
+
+### Closing checks
+
+Run the read-only [booking audit](../tools/booking-audit.sql) privately. It compares all confirmed bookings with their original online advances, including the amount and Square payment reference. Investigate any discrepancies. Review orders and extra payments are historical counts, including resolved cases. Compare the same orders with Square separately. The gross total excludes refunds, fees and disputes and is not a payout balance.
+
+After the [cleanup migration](../supabase/migrations/20261222230100_rotate_expired_booking_links.sql), each run claims up to 25 due links. Unresolved links become eligible again after five minutes. The reported remaining count covers only that batch. Check repeated failures against Square before intervening. Inventory still releases at the original expiry.
 
 ## Website handoff
 

@@ -2,16 +2,13 @@
 
 Written 2026-12-22 at 10:20 ET from Codex's session (2026-12-21 19:06 to 2026-12-22 10:02 ET) and Claude's review that morning. Updated at 10:45 ET with the [confirmation email](#confirmation-emails-postmark) work, and again at 11:05 ET after the Apple Pay test was verified and review findings 1 to 5 were settled. Codex stopped at its usage limit in the middle of an iPhone payment test. Its two later attempts to write this file (10:16 and 10:38 ET) were interrupted before they changed anything.
 
-Staging still runs b4c6479. Two later changes are in `main` but not deployed or applied to any database: the [payment review fixes](#review-findings) ([D-083](docs/decisions.md#d-083--payment-review-fixes-and-hold-release)) and the confirmation email work, which the owner has put **on hold**.
+Historical staging snapshot at 11:05 ET (superseded by the [staging record](docs/production.md#current-staging-host)). Staging then ran b4c6479. Two later changes are in `main` but not deployed or applied to any database: the [payment review fixes](#review-findings) ([D-083](docs/decisions.md#d-083--payment-review-fixes-and-hold-release)) and the confirmation email work, which the owner has put **on hold**.
 
 Read first: [AGENTS.md](AGENTS.md), [Online reservations](README.md#online-reservations), the [Square guide](docs/online-booking.md), [D-078](docs/decisions.md#d-078--online-reservations) to [D-084](docs/decisions.md#d-084--checkout-without-email-settings) and [R-096](docs/requirements.md) to R-101.
 
 ## Stop point
 
-**Verified.** The owner's Apple Pay payment on the private `/book/test` invitation (iPhone, Safari) worked. Claude checked it read-only at about 11:00 ET:
-- Square Sandbox lists it as completed at 10:02:24 ET for $30.00, with the worker's reference and an order.
-- It came from a different card than the three earlier payments (9:56 to 9:57 ET), which all used Square's test card. So it was the wallet card, not the test card.
-- The server's request log shows the worker answered the pay request at 10:02:25 with a success response the same size as the earlier confirmed test bookings.
+**Sandbox payment confirmed, wallet inferred.** The independent read-only check found a completed $30 USD payment at 10:02:24 ET, its matching completed order, a hold reference and the fictional worker note. Its card fingerprint differed from all three earlier tests. Square returned CARD / KEYED with no wallet brand. The worker returned HTTP 200 at 10:02:25, consistent with a confirmed test stay. Two Square webhook requests returned 200 at 10:02:28. Access logs lack event IDs and bodies. The worker has no read-only reservation lookup, so the confirmation number and event correlation remain unverified.
 
 Background on the test:
 
@@ -100,7 +97,7 @@ Found in Claude's review of b4c6479. Findings 1 to 4 are fixed in [D-083](docs/d
      - A payment made inside the hold but reported after it ended was confirmed while the space was free. When the desk had sold the space after the hold ended, the same late payment went to review with one staff note, and the space wasn't double-booked.
      - The test database shows each paid stay as reserved, with customer, truck, a Square advance for the full price and history entries. Finished holds keep no guest details.
    - Not checked: the staff screens for these test stays (staging's staff app reads the staging project, not the test project), and the daily close count itself.
-   - Open: the cleanup job retries forever a hold whose Square order can't be cancelled, such as one with a cancelled payment attached. The link is gone and the space is free, but each one takes one of the 25 places per run. If many build up, newer expired links could stay payable. Seen only with orders the test opened by hand, so it isn't known whether real checkouts hit it.
+   - The [cleanup migration](supabase/migrations/20261222230100_rotate_expired_booking_links.sql) passed local tests with 26 expired links. Still needs isolated deployment and monitoring.
    - Work through every check in [payment and recovery checks](docs/online-booking.md#payment-and-recovery-checks). Skip the [confirmation email](docs/online-booking.md#confirmation-emails) checks while emails are on hold.
    - The hosted Sandbox link can't process Apple Pay, so test Apple Pay through `/book/test` only.
 5. Before 2026-12-29, or when testing ends:

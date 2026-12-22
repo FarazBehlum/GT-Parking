@@ -310,10 +310,17 @@ payment = {
   total_money: { amount: 42000, currency: "USD" },
 };
 await hook("wrong");
-payment.status = "PENDING";
 payment.location_id = cfg.location;
-await hook("wrong");
-assert.equal((await status(checkout.token)).state, "pending");
+for (const state of ["PENDING", "FAILED", "CANCELED"]) {
+  payment.status = state;
+  assert.equal((await hook("wrong")).status, 200);
+  assert.equal((await status(checkout.token)).state, "pending");
+  assert.equal(
+    (await db.query("select 1 from payments where employee=$1", [actor])).rows
+      .length,
+    0,
+  );
+}
 assert.equal(await pay(checkout), "confirmed");
 assert.equal(await pay(checkout), "confirmed");
 const confirmation = await status(checkout.token);
@@ -589,6 +596,44 @@ assert.equal(
 );
 assert.equal((await call({ ...onTime, op: "cancel" })).state, "confirmed");
 assert.equal((await status(onTime.token)).state, "confirmed");
+// Reconcile every confirmed booking after duplicate and late notifications.
+const audit = async () =>
+  (await db.query(readFileSync("tools/booking-audit.sql", "utf8"))).rows[0];
+const summary = await audit();
+assert.ok(Number(summary.confirmed) > 0);
+assert.equal(Number(summary.discrepancies), 0);
+assert.ok(Number(summary.review_orders) > 0);
+assert.ok(Number(summary.extra_payments) > 0);
+await db.exec("begin");
+await db.query("update payments set amount=amount+1 where rental=$1", [
+  confirmation.rental,
+]);
+assert.equal(Number((await audit()).discrepancies), 1);
+await db.exec("rollback");
+
+// A full batch of failed cancellations must leave room on the next run.
+await db.query(
+  `
+  insert into gt_internal.online_bookings
+    (token,space,first_day,last_day,plan,cents,expires,guest,actor,link_id,order_id)
+  select gen_random_uuid(),2,'2035-01-01','2035-01-02','daily',3000,
+    now()-interval '2 days'+i*interval '1 second','{}',$1,'retry-'||i,'order-'||i
+  from generate_series(1,26) i
+`,
+  [actor],
+);
+const claim = async () =>
+  (
+    await db.query("select public.online_booking('expired','{}') as batch")
+  ).rows[0].batch
+    .map((item) => item.link)
+    .filter((link) => link.startsWith("retry-"));
+assert.equal((await claim()).length, 25);
+assert.deepEqual(await claim(), ["retry-26"]);
+assert.deepEqual(await claim(), []);
+await db.exec(`update gt_internal.online_bookings set cleanup_retry_at=now()-interval '1 second'
+  where link_id='retry-1'`);
+assert.deepEqual(await claim(), ["retry-1"]);
 await db.close();
 console.log(
   "Online booking rates, permissions, holds, expiry, conflict, payment verification, replay, review, late notifications, extra payments, hold release and confirmation emails passed",
