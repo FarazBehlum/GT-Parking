@@ -43,13 +43,22 @@ function monthEnd(d: string) {
   const n = Math.min(k, new Date(Date.UTC(y, m + 1, 0)).getUTCDate());
   return new Date(Date.UTC(y, m, n - 1)).toISOString().slice(0, 10);
 }
-async function request(data: Record<string, unknown>) {
+export async function bookingApi(
+  data: Record<string, unknown>,
+  token?: string,
+) {
   const response = await fetch("/book/api", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: {
+      "Content-Type": "application/json",
+      ...(token ? { Authorization: "Bearer " + token } : {}),
+    },
     body: JSON.stringify(data),
     cache: "no-store",
+    redirect: "error",
   });
+  if (token && response.status === 403)
+    window.dispatchEvent(new Event("hostedLogout"));
   const body = await response.json();
   if (!response.ok)
     throw Error(
@@ -67,20 +76,37 @@ type Stage =
   | "confirmed"
   | "review"
   | "expired";
-const key = "gt-online-checkout";
-const confirmedKey = "gt-online-confirmed";
-const linkKey = "gt-online-link";
-const squareLink = /^https:\/\/(sandbox\.)?square\.link\//;
 const contact = "tel:+18645248244";
 
 export default function Checkout({
   mode,
+  request = bookingApi,
+  signOut,
 }: {
   mode: "preview" | "sandbox" | "live" | "wallet-test";
+  request?: (data: Record<string, unknown>) => ReturnType<typeof bookingApi>;
+  signOut?: () => void;
 }) {
   const preview = mode === "preview";
   const wallet = mode === "wallet-test";
   const sampleDetails = wallet || preview;
+  const sandbox = mode === "sandbox";
+  const prefix = sandbox ? "gt-sandbox-" : "gt-online-";
+  const key = prefix + "checkout";
+  const confirmedKey = prefix + "confirmed";
+  const linkKey = prefix + "link";
+  const squareLink = sandbox
+    ? "https://sandbox.square.link/"
+    : "https://square.link/";
+  useEffect(() => {
+    if (!sandbox) return;
+    function clearTest() {
+      for (const name of [key, confirmedKey, linkKey])
+        sessionStorage.removeItem(name);
+    }
+    window.addEventListener("hostedLogout", clearTest);
+    return () => window.removeEventListener("hostedLogout", clearTest);
+  }, [sandbox, key, confirmedKey, linkKey]);
   const [hold, setHold] = useState<Hold>();
   const today = formatInTimeZone(new Date(), "America/New_York", "yyyy-MM-dd");
   const [stage, setStage] = useState<Stage>("dates");
@@ -148,7 +174,7 @@ export default function Checkout({
       if (code) {
         started.current = true;
         setToken(code);
-        setLink(saved && squareLink.test(saved) ? saved : "");
+        setLink(saved?.startsWith(squareLink) ? saved : "");
         setStage(returned ? "waiting" : "resume");
       } else if (returned) setStage("review");
     }
@@ -156,7 +182,7 @@ export default function Checkout({
     const shown = (e: PageTransitionEvent) => e.persisted && restore(false);
     addEventListener("pageshow", shown);
     return () => removeEventListener("pageshow", shown);
-  }, [sampleDetails]);
+  }, [sampleDetails, key, confirmedKey, linkKey, squareLink]);
   useEffect(() => {
     if (first.current) {
       first.current = false;
@@ -208,7 +234,7 @@ export default function Checkout({
       stopped = true;
       clearTimeout(timer);
     };
-  }, [stage, token]);
+  }, [stage, token, request, key, confirmedKey, linkKey]);
   async function check(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (busy || bad) return;
@@ -343,6 +369,11 @@ export default function Checkout({
             : wallet
               ? "Square Sandbox · No real charge or parking reservation."
               : "Square Sandbox · Test data only. No real payments."}
+          {signOut && (
+            <button type="button" onClick={signOut}>
+              Sign out
+            </button>
+          )}
         </div>
       )}
       <div className="bookShell">

@@ -72,6 +72,14 @@
   padding: 10px 20px;
   font-size: 14px;
 }
+.gtBook .bookDemo button {
+  margin-left: 12px;
+  padding: 0 10px;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  text-decoration: underline;
+}
 .bookShell {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 352px;

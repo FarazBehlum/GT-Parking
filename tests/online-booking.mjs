@@ -60,6 +60,7 @@ const env = {
   GT_BOOKING_SUPABASE_URL: "https://test.example.com",
   GT_BOOKING_SUPABASE_KEY: "test",
   NEXT_PUBLIC_SUPABASE_URL: "https://real.example.com",
+  NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "sb_publishable_employee_test",
   GT_POSTMARK_TOKEN: "POSTMARK_API_TEST",
   GT_MAIL_FROM: "GT Truck Parking <reservations@booking.example.com>",
 };
@@ -90,6 +91,9 @@ assert.equal(
   null,
 );
 let payment;
+const employeeAuth = "Bearer active.employee.session";
+let staffChecks = 0;
+let bookingCalls = 0;
 let missingLinkOrder;
 let deleteReceipt;
 const links = new Map();
@@ -101,6 +105,27 @@ let postmark = accepted;
 const send = async (url, opts) => {
   try {
     const body = opts.body && JSON.parse(opts.body);
+    if (
+      url ===
+      env.NEXT_PUBLIC_SUPABASE_URL + "/rest/v1/rpc/employee_session"
+    ) {
+      staffChecks++;
+      assert.equal(
+        opts.headers.apikey,
+        env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
+      );
+      assert.deepEqual(body, { action: "check" });
+      assert.equal(opts.redirect, "error");
+      if (opts.headers.Authorization === "Bearer expired.employee.session")
+        return Response.json({ expires: "2000-01-01T00:00:00Z" });
+      if (opts.headers.Authorization !== employeeAuth)
+        return Response.json({}, { status: 403 });
+      return Response.json({
+        expires: new Date(Date.now() + 60000).toISOString(),
+      });
+    }
+    assert.notEqual(opts.headers.Authorization, employeeAuth);
+    bookingCalls++;
     const rpc =
       /^https:\/\/test\.example\.com\/rest\/v1\/rpc\/(online_booking|booking_email)$/.exec(
         url,
@@ -143,7 +168,7 @@ const send = async (url, opts) => {
       );
       assert.equal(
         body.checkout_options.redirect_url,
-        origin + "/book?return=1",
+        origin + "/book/sandbox?return=1",
       );
       const id = body.idempotency_key;
       links.set(id, body.quick_pay.price_money);
@@ -172,14 +197,19 @@ const send = async (url, opts) => {
     throw e;
   }
 };
-const call = async (data, search = "", headers = {}) => {
+const call = async (data, search = "", headers = {}, config = cfg) => {
   const response = await bookingRequest(
     new Request(origin + "/book/api" + search, {
       method: "POST",
-      headers: { origin, "Content-Type": "application/json", ...headers },
+      headers: {
+        origin,
+        "Content-Type": "application/json",
+        ...(search ? {} : { authorization: employeeAuth }),
+        ...headers,
+      },
       body: JSON.stringify(data),
     }),
-    cfg,
+    config,
     send,
   );
   if (failure) throw failure;
@@ -257,6 +287,54 @@ const checkout = {
   accepted: true,
 };
 const status = async (token) => call({ op: "status", token });
+// An open tab from before the access change cannot keep using any guest
+// operation. Neither missing nor rejected credentials can reach the ledger.
+for (const op of ["availability", "checkout", "status", "cancel"]) {
+  for (const authorization of [
+    "",
+    "Bearer expired.employee.session",
+    "Bearer locked.employee.session",
+  ]) {
+    const result = await call({ ...checkout, op }, "", {
+      authorization,
+      "x-real-ip": "unauthorized-" + op,
+    });
+    assert.equal(result.status, 403);
+  }
+}
+assert.equal(
+  (
+    await call(
+      checkout,
+      "",
+      { "x-real-ip": "misconfigured" },
+      { ...cfg, employees: null },
+    )
+  ).status,
+  403,
+);
+assert.equal(staffChecks, 8);
+assert.equal(bookingCalls, 0);
+assert.equal(links.size, 0);
+// The future live checkout stays independent of employee authentication.
+const publicConfig = settings(live);
+const publicResponse = await bookingRequest(
+  new Request(origin + "/book/api", {
+    method: "POST",
+    headers: { origin, "Content-Type": "application/json" },
+    body: JSON.stringify({ ...checkout, op: "availability" }),
+  }),
+  publicConfig,
+  async (url, opts) => {
+    assert.equal(
+      url,
+      env.NEXT_PUBLIC_SUPABASE_URL + "/rest/v1/rpc/online_booking",
+    );
+    assert.equal(JSON.parse(opts.body).op, "availability");
+    return Response.json({ state: "available" });
+  },
+);
+assert.equal(publicResponse.status, 200);
 const pay = async (q, amount = q.cents, extra = {}) => {
   payment = {
     ...extra,
@@ -813,5 +891,5 @@ console.log(
 );
 await db.close();
 console.log(
-  "Online booking rates, permissions, holds, expiry, conflict, payment verification, replay, review, late notifications, extra payments, hold release and confirmation emails passed",
+  "Online booking Sandbox access, rates, permissions, holds, expiry, conflict, payment verification, replay, review, late notifications, extra payments, hold release and confirmation emails passed",
 );

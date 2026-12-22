@@ -15,6 +15,7 @@ type Settings = {
   db: string;
   secret: string;
   sandbox: boolean;
+  employees: { url: string; key: string } | null;
   // Postmark server token and sender for confirmation emails (D-082).
   // Optional in every mode while emails are on hold (D-084).
   mail: { token: string; from: string } | null;
@@ -29,6 +30,8 @@ export function settings(
 ): Settings | null {
   const mode = env.GT_BOOKING_MODE;
   if (mode !== "sandbox" && mode !== "production") return null;
+  const employeeUrl = env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "");
+  const publishable = env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
   const config = {
     origin: env.GT_BOOKING_ORIGIN || "",
     token: env.GT_SQUARE_ACCESS_TOKEN || "",
@@ -43,6 +46,15 @@ export function settings(
         ? "https://connect.squareupsandbox.com"
         : "https://connect.squareup.com",
     sandbox: mode === "sandbox",
+    // Missing employee configuration closes interactive access only. Webhooks
+    // and cleanup must continue to work for outstanding orders.
+    employees:
+      mode === "sandbox" &&
+      employeeUrl &&
+      /^https:\/\/[a-z0-9.-]+$/.test(employeeUrl) &&
+      publishable?.startsWith("sb_publishable_")
+        ? { url: employeeUrl, key: publishable }
+        : null,
     mail:
       env.GT_POSTMARK_TOKEN &&
       env.GT_MAIL_FROM &&
@@ -60,10 +72,8 @@ export function settings(
     !config.actor ||
     !config.secret ||
     (config.mail && !sender.test(config.mail.from)) ||
-    (mode === "sandbox" &&
-      config.db === env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "")) ||
-    (mode === "production" &&
-      config.db !== env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, ""))
+    (mode === "sandbox" && config.db === employeeUrl) ||
+    (mode === "production" && config.db !== employeeUrl)
   )
     return null;
   return config;
@@ -155,6 +165,37 @@ export async function sandboxNotification(
   } catch {
     return invalid();
   }
+}
+
+// Check the same signed-in employee, session lock, idle limit and MFA rules
+// as the staff app. Never forward this bearer to the booking DB or Square.
+async function activeEmployee(
+  request: Request,
+  employees: Settings["employees"],
+  send: typeof fetch,
+) {
+  const authorization = request.headers.get("authorization");
+  if (
+    !employees ||
+    !authorization ||
+    !/^Bearer [\w-]+\.[\w-]+\.[\w-]+$/.test(authorization)
+  )
+    return false;
+  const check = await send(employees.url + "/rest/v1/rpc/employee_session", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      apikey: employees.key,
+      Authorization: authorization,
+    },
+    body: JSON.stringify({ action: "check" }),
+    cache: "no-store",
+    redirect: "error",
+    signal: AbortSignal.timeout(7000),
+  });
+  if (!check.ok) return false;
+  const session = await check.json();
+  return Date.parse(session?.expires) > Date.now();
 }
 
 export async function bookingRequest(
@@ -338,6 +379,8 @@ export async function bookingRequest(
       return invalid();
     if (overLimit(request, q.op))
       return json({ error: "Please wait a minute before trying again." }, 429);
+    if (cfg.sandbox && !(await activeEmployee(request, cfg.employees, send)))
+      return json({ error: "Sign in again to use the private Sandbox." }, 403);
     if (
       q.op !== "availability" &&
       (typeof q.token !== "string" || !uuid.test(q.token))
@@ -432,7 +475,9 @@ export async function bookingRequest(
           location_id: cfg.location,
         },
         checkout_options: {
-          redirect_url: cfg.origin + "/book?return=1",
+          redirect_url:
+            cfg.origin +
+            (cfg.sandbox ? "/book/sandbox?return=1" : "/book?return=1"),
           allow_tipping: false,
           accepted_payment_methods: { apple_pay: true, bank_account: false },
         },
