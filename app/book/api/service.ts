@@ -78,6 +78,16 @@ const field = (v: unknown, max = 100) =>
 const uuid =
   /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const day = /^\d{4}-\d\d-\d\d$/;
+const holdErrors = {
+  full: "No spaces are left for these dates. Choose other dates or call the office.",
+  duplicate:
+    "This phone number or plate already has a checkout in progress or a reservation on these dates. Finish that payment, or call the office to change it.",
+  changed:
+    "Your details changed after checkout started. Go back to your dates and continue again.",
+  expired: "Your 15-minute hold ended. Go back to your dates and start again.",
+  price_changed:
+    "The price changed. Go back to your dates to see the new total.",
+};
 const limits = new Map<string, { end: number; count: number }>();
 function overLimit(request: Request, operation: string) {
   const now = Date.now();
@@ -284,6 +294,9 @@ export async function bookingRequest(
         payment: id,
         currency: payment.total_money?.currency,
         cents: payment.total_money?.amount,
+        ...(Number.isFinite(Date.parse(payment.created_at))
+          ? { paid_at: payment.created_at }
+          : {}),
       });
       return json({ ok: true });
     }
@@ -293,7 +306,7 @@ export async function bookingRequest(
     )
       return json({}, 403);
     const q = JSON.parse(raw);
-    if (!["availability", "checkout", "status"].includes(q.op))
+    if (!["availability", "checkout", "status", "cancel"].includes(q.op))
       return invalid();
     if (overLimit(request, q.op))
       return json({ error: "Please wait a minute before trying again." }, 429);
@@ -303,6 +316,31 @@ export async function bookingRequest(
     )
       return invalid();
     if (q.op === "status") return json(await db("status", { token: q.token }));
+    // Release an unpaid hold when the customer goes back or starts over.
+    // Square must cancel the link's order first, so it can no longer be paid.
+    if (q.op === "cancel") {
+      const h = await db("link", { token: q.token });
+      if (h.state !== "pending") return json({ state: h.state });
+      if (h.link) {
+        const response = await square(
+          "online-checkout/payment-links/" + encodeURIComponent(h.link),
+          "DELETE",
+        );
+        if (response.cancelled_order_id !== h.order)
+          return json(
+            {
+              error:
+                "We couldn’t release your space. If you paid, call the office before trying again.",
+            },
+            409,
+          );
+      }
+      const { released } = await db("release", {
+        token: q.token,
+        order: h.order ?? "",
+      });
+      return json({ state: released ? "released" : "unknown" });
+    }
     if (
       typeof q.arrival !== "string" ||
       typeof q.departure !== "string" ||
@@ -350,10 +388,10 @@ export async function bookingRequest(
     )
       return json(
         {
+          state: hold.state,
           error:
-            hold.state === "full"
-              ? "No spaces left for these dates."
-              : "Check your dates and price or call the office before paying.",
+            holdErrors[hold.state as keyof typeof holdErrors] ??
+            "Check your dates and price or call the office before paying.",
         },
         409,
       );

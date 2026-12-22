@@ -10,6 +10,8 @@ Try **[Book and pay](https://app.gttruckparking.com/book/preview)** with fiction
 
 Online rates are **$30 daily, $210 weekly and $750 monthly** until changed. The checkout reserves an available, unblocked space for 15 minutes and requires full payment through Square. Square checkout offers card payment and requests Apple Pay on eligible devices at the same price. Online payments carry no extra manual card fee. A monthly booking covers the first month only.
 
+A customer who leaves Square without paying can continue to the same payment or start over, which releases their space. A payment made in time is confirmed even if Square's notification is delayed, and staff review any duplicate payment ([D-083](docs/decisions.md#d-083--payment-review-fixes-and-hold-release)).
+
 Real checkout defaults to off. [Sandbox verification](docs/online-booking.md#verify-the-sandbox-connection) checks signed payment notifications while keeping the booking form closed. The [Square notification URL](docs/online-booking.md#register-the-notification-url) can be registered before configuring checkout. Follow the [Square sandbox and launch guide](docs/online-booking.md) before enabling it. Run `npm run test:book` for isolated checkout tests.
 
 Automatic [confirmation emails](docs/online-booking.md#confirmation-emails) through Postmark are built but **on hold**. Customers get no email yet. They see their confirmation number on screen after paying.

@@ -63,11 +63,14 @@ type Stage =
   | "sample"
   | "wallet"
   | "waiting"
+  | "resume"
   | "confirmed"
   | "review"
   | "expired";
 const key = "gt-online-checkout";
 const confirmedKey = "gt-online-confirmed";
+const linkKey = "gt-online-link";
+const squareLink = /^https:\/\/(sandbox\.)?square\.link\//;
 const contact = "tel:+18645248244";
 
 export default function Checkout({
@@ -90,6 +93,9 @@ export default function Checkout({
   const [reference, setReference] = useState("");
   const [token, setToken] = useState("");
   const [expires, setExpires] = useState("");
+  const [link, setLink] = useState("");
+  // Set once a checkout request may have created a hold for this token.
+  const started = useRef(false);
   const title = useRef<HTMLHeadingElement>(null);
   const first = useRef(true);
   const end =
@@ -122,6 +128,7 @@ export default function Checkout({
     sample: "Review your test payment",
     wallet: "Test your payment",
     waiting: "Checking your payment",
+    resume: "Finish your payment",
     confirmed: wallet
       ? "Test booking confirmed"
       : preview
@@ -133,19 +140,30 @@ export default function Checkout({
 
   useEffect(() => {
     if (sampleDetails) return;
-    const returned = new URLSearchParams(location.search).has("return");
-    let code;
-    try {
-      code =
-        sessionStorage.getItem(key) ??
-        (returned ? sessionStorage.getItem(confirmedKey) : null);
-    } catch {
-      setError("Allow browser storage to keep track of your payment.");
+    // Square's redirect adds ?return. Pressing Back from Square doesn't, and
+    // may restore this page from the back-forward cache instead of reloading.
+    function restore(returned: boolean) {
+      setBusy(false);
+      let code, saved;
+      try {
+        code =
+          sessionStorage.getItem(key) ??
+          (returned ? sessionStorage.getItem(confirmedKey) : null);
+        saved = sessionStorage.getItem(linkKey) ?? "";
+      } catch {
+        setError("Allow browser storage to keep track of your payment.");
+      }
+      if (code) {
+        started.current = true;
+        setToken(code);
+        setLink(saved && squareLink.test(saved) ? saved : "");
+        setStage(returned ? "waiting" : "resume");
+      } else if (returned) setStage("review");
     }
-    if (code) {
-      setToken(code);
-      setStage("waiting");
-    } else if (returned) setStage("review");
+    restore(new URLSearchParams(location.search).has("return"));
+    const shown = (e: PageTransitionEvent) => e.persisted && restore(false);
+    addEventListener("pageshow", shown);
+    return () => removeEventListener("pageshow", shown);
   }, [sampleDetails]);
   useEffect(() => {
     if (first.current) {
@@ -155,7 +173,7 @@ export default function Checkout({
     title.current?.focus();
   }, [stage]);
   useEffect(() => {
-    if (stage !== "waiting" || !token) return;
+    if ((stage !== "waiting" && stage !== "resume") || !token) return;
     let stopped = false,
       timer = 0,
       attempts = 0;
@@ -184,17 +202,22 @@ export default function Checkout({
           setStage("confirmed");
           sessionStorage.setItem(confirmedKey, token);
           sessionStorage.removeItem(key);
+          sessionStorage.removeItem(linkKey);
           return;
         }
         if (result.state !== "pending") {
           setStage(result.state === "expired" ? "expired" : "review");
           sessionStorage.removeItem(key);
+          sessionStorage.removeItem(linkKey);
           return;
         }
       } catch {
         /* The payment may still be processing. Never retry the charge here. */
       }
-      if (!stopped && ++attempts < 60) timer = window.setTimeout(refresh, 3500);
+      // After Square's redirect, a verified payment arrives within minutes.
+      // A customer who left Square unpaid keeps the hold until it ends.
+      if (!stopped && (stage === "resume" || ++attempts < 60))
+        timer = window.setTimeout(refresh, 3500);
       else if (!stopped) setStage("review");
     }
     void refresh();
@@ -268,6 +291,7 @@ export default function Checkout({
     const fields = Object.fromEntries(new FormData(e.currentTarget));
     setBusy(true);
     setError("");
+    started.current = true;
     try {
       const result = await request({
         ...fields,
@@ -278,6 +302,7 @@ export default function Checkout({
       });
       sessionStorage.removeItem(confirmedKey);
       sessionStorage.setItem(key, token);
+      sessionStorage.setItem(linkKey, result.url);
       window.location.assign(result.url);
     } catch (e) {
       setError((e as Error).message);
@@ -288,6 +313,33 @@ export default function Checkout({
     setHold(undefined);
     setStage("dates");
     setError("");
+  }
+  // Release an unpaid hold before starting again, so the customer's own
+  // phone number and plate don't block the next checkout.
+  async function startOver() {
+    if (!started.current) return back();
+    setBusy(true);
+    setError("");
+    try {
+      const result = await request({ op: "cancel", token });
+      if (result.state === "confirmed" || result.state === "review") {
+        setStage("waiting");
+        return;
+      }
+      try {
+        sessionStorage.removeItem(key);
+        sessionStorage.removeItem(linkKey);
+      } catch {
+        /* Nothing was stored. */
+      }
+      started.current = false;
+      setLink("");
+      back();
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
   }
   return (
     <div className="gtBook">
@@ -510,7 +562,7 @@ export default function Checkout({
                 type="button"
                 className="bookBack"
                 disabled={busy}
-                onClick={back}
+                onClick={startOver}
               >
                 <ArrowLeft size={16} />
                 Change dates
@@ -560,6 +612,33 @@ export default function Checkout({
                   " ET."}{" "}
               Please don’t pay again.
             </p>
+          )}
+          {stage === "resume" && (
+            <>
+              <p role="status">
+                Your payment isn’t finished.{" "}
+                {expires &&
+                  "We’re holding your space until " +
+                    formatInTimeZone(expires, "America/New_York", "h:mm a") +
+                    " ET."}{" "}
+                If you already paid, your confirmation will appear here.
+              </p>
+              {link && (
+                <a className="bookNext" href={link}>
+                  Continue to payment
+                  <ArrowRight size={18} />
+                </a>
+              )}
+              <button
+                type="button"
+                className="bookBack"
+                disabled={busy}
+                onClick={startOver}
+              >
+                <ArrowLeft size={16} />
+                {busy ? "Releasing your space…" : "Start over"}
+              </button>
+            </>
           )}
           {stage === "confirmed" && (
             <>

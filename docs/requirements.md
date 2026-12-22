@@ -172,4 +172,6 @@
 
 - R-100. Email each online customer a [confirmation](online-booking.md#confirmation-emails) once Square payment is verified. Include the confirmation number, dates, plan, plate, amount paid and office contact details. Send exactly one email per confirmed stay, none for payments in staff review, and retry without delaying payment handling. Record sends in team activity and tell staff in shift notes when an email cannot be delivered.
 
+- R-101. Confirm an online payment made before its hold expired, even when Square's notification arrives later, if the space is still free. Send a second payment on a paid order to staff review once without affecting the stay. Tell customers the cause and next step for duplicate, changed, expired and repriced checkouts. Let a customer who left Square unpaid continue to the same payment link or release the hold and start again.
+
 [Setup](../README.md)

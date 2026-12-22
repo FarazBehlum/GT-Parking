@@ -2,6 +2,8 @@
 
 ## 2026-12-22
 
+- Fixed online checkout review findings. A payment made before its hold expired is confirmed even when Square's notification is delayed, if the space is still free. A second payment on a paid order goes to staff review once instead of being retried forever. Customers get clear messages for duplicate, changed and expired checkouts, and can continue or release an unpaid hold after leaving Square. Needs the [payment fix migration](supabase/migrations/20261222210000_online_payment_review_fixes.sql). See [D-083](docs/decisions.md#d-083--payment-review-fixes-and-hold-release).
+- Verified the owner's iPhone Apple Pay test on the private Sandbox link. Square Sandbox shows it completed at 10:02 ET from a wallet card, and the test worker confirmed the fictional stay. No money moved.
 - Put the Postmark [confirmation emails](docs/online-booking.md#confirmation-emails) on hold at the owner's request. Nothing is deployed or set up. The approved sender is reservations@gttruckparking.com. See [D-082](docs/decisions.md#d-082--booking-confirmation-emails).
 - Online bookings now queue a [confirmation email](docs/online-booking.md#confirmation-emails) through Postmark once Square payment is verified. Sends are retried, recorded in team activity, and reported in shift notes if they fail. Needs the [email migration](supabase/migrations/20261222200000_booking_confirmation_emails.sql), a Postmark account and the sender domain's DNS records before use. See [D-082](docs/decisions.md#d-082--booking-confirmation-emails).
 - Added a time-limited [iPhone wallet test](docs/online-booking.md#iphone-wallet-test) for Safari and Square Sandbox with fictional reservations. See [D-081](docs/decisions.md#d-081--iphone-wallet-test).

@@ -243,8 +243,9 @@ const checkout = {
   accepted: true,
 };
 const status = async (token) => call({ op: "status", token });
-const pay = async (q, amount = q.cents) => {
+const pay = async (q, amount = q.cents, extra = {}) => {
   payment = {
+    ...extra,
     id: "payment-" + q.token,
     order_id: "order-" + q.token,
     status: "COMPLETED",
@@ -483,7 +484,99 @@ assert.deepEqual(
     (r) => "Confirmation email for CNF-" + String(r).padStart(6, "0"),
   ),
 );
+
+// Review finding 1: lateness follows Square's payment time, and a stay whose
+// hold expired before its notification arrived still needs a free space.
+const minutesAgo = (n) => new Date(Date.now() - n * 60000).toISOString();
+const expireHold = (token, minutes) =>
+  db.query(
+    "update gt_internal.online_bookings set expires=now()-make_interval(mins=>$2) where token=$1",
+    [token, minutes],
+  );
+const held = async (arrival, departure, ip) => {
+  const q = { ...daily, token: randomUUID(), arrival, departure };
+  assert.equal((await call(q, "", { "x-real-ip": ip })).status, 200);
+  return q;
+};
+const onTime = await held("2035-09-01", "2035-09-03", "test-8");
+await expireHold(onTime.token, 1);
+assert.equal(
+  await pay(onTime, onTime.cents, { created_at: minutesAgo(5) }),
+  "confirmed",
+);
+const late = await held("2035-09-10", "2035-09-12", "test-9");
+await expireHold(late.token, 5);
+assert.equal(
+  await pay(late, late.cents, { created_at: minutesAgo(1) }),
+  "review",
+);
+const taken = await held("2035-10-01", "2035-10-03", "test-10");
+await expireHold(taken.token, 1);
+await db.exec(
+  "insert into rentals(customer,space,arrival,departure,state,terms) values (1,2,'2035-10-02','2035-10-03','reserved','advance')",
+);
+assert.equal(
+  await pay(taken, taken.cents, { created_at: minutesAgo(5) }),
+  "review",
+);
+
+// Review finding 2: a second payment on a paid order is acknowledged, keeps
+// the stay and leaves one staff note however often Square resends it.
+const extraNotes = async () =>
+  (
+    await one(
+      "select count(*)::int as n from desk_items where note like 'Review extra online payment%'",
+    )
+  ).n;
+payment = {
+  ...payment,
+  id: "payment-extra",
+  order_id: "order-" + onTime.token,
+};
+assert.equal((await hook("payment-extra")).status, 200);
+assert.equal((await hook("payment-extra")).status, 200);
+assert.equal(await extraNotes(), 1);
+const kept = await status(onTime.token);
+assert.equal(kept.state, "confirmed");
+assert.equal(
+  (
+    await one("select count(*)::int as n from payments where rental=$1", [
+      kept.rental,
+    ])
+  ).n,
+  1,
+);
+
+// Review finding 3: accurate messages for a repeated checkout, and a customer
+// can release their own unpaid hold and start again.
+const again = await held("2035-11-01", "2035-11-03", "test-11");
+const twin = await call({ ...again, token: randomUUID() }, "", {
+  "x-real-ip": "test-12",
+});
+assert.equal(twin.status, 409);
+assert.equal(twin.state, "duplicate");
+assert.match(twin.error, /already has a checkout in progress/);
+const edited = await call({ ...again, name: "Other Name" }, "", {
+  "x-real-ip": "test-12",
+});
+assert.equal(edited.state, "changed");
+assert.equal((await call({ ...again, op: "cancel" })).state, "released");
+assert.equal((await status(again.token)).state, "expired");
+assert.equal((await call({ ...again, op: "cancel" })).state, "expired");
+const restart = { ...again, token: randomUUID() };
+assert.equal((await call(restart, "", { "x-real-ip": "test-13" })).status, 200);
+await expireHold(restart.token, 1);
+assert.equal(
+  (await call(restart, "", { "x-real-ip": "test-14" })).state,
+  "expired",
+);
+assert.equal(
+  (await call({ op: "cancel", token: randomUUID() })).state,
+  "unknown",
+);
+assert.equal((await call({ ...onTime, op: "cancel" })).state, "confirmed");
+assert.equal((await status(onTime.token)).state, "confirmed");
 await db.close();
 console.log(
-  "Online booking rates, permissions, holds, expiry, conflict, payment verification, replay, review and confirmation emails passed",
+  "Online booking rates, permissions, holds, expiry, conflict, payment verification, replay, review, late notifications, extra payments, hold release and confirmation emails passed",
 );

@@ -1,20 +1,22 @@
 # Handoff: online reservations with Square payment
 
-Written 2026-12-22 at 10:20 ET from Codex's session (2026-12-21 19:06 to 2026-12-22 10:02 ET) and Claude's review that morning. Updated at 10:45 ET with the [confirmation email](#confirmation-emails-postmark) work and Codex's notes on the iPhone test worker. Codex stopped at its usage limit in the middle of an iPhone payment test. Its two later attempts to write this file (10:16 and 10:38 ET) were interrupted before they changed anything.
+Written 2026-12-22 at 10:20 ET from Codex's session (2026-12-21 19:06 to 2026-12-22 10:02 ET) and Claude's review that morning. Updated at 10:45 ET with the [confirmation email](#confirmation-emails-postmark) work, and again at 11:05 ET after the Apple Pay test was verified and review findings 1 to 5 were settled. Codex stopped at its usage limit in the middle of an iPhone payment test. Its two later attempts to write this file (10:16 and 10:38 ET) were interrupted before they changed anything.
 
-The payment code is at b4c6479, and staging still runs it. The confirmation email work is in the commit that updates this file. It hasn't been deployed or applied to any database, and the owner has put it **on hold**.
+Staging still runs b4c6479. Two later changes are in `main` but not deployed or applied to any database: the [payment review fixes](#review-findings) ([D-083](docs/decisions.md#d-083--payment-review-fixes-and-hold-release)) and the confirmation email work, which the owner has put **on hold**.
 
-Read first: [AGENTS.md](AGENTS.md), [Online reservations](README.md#online-reservations), the [Square guide](docs/online-booking.md), [D-078](docs/decisions.md#d-078--online-reservations) to [D-082](docs/decisions.md#d-082--booking-confirmation-emails) and [R-096](docs/requirements.md) to R-100.
+Read first: [AGENTS.md](AGENTS.md), [Online reservations](README.md#online-reservations), the [Square guide](docs/online-booking.md), [D-078](docs/decisions.md#d-078--online-reservations) to [D-083](docs/decisions.md#d-083--payment-review-fixes-and-hold-release) and [R-096](docs/requirements.md) to R-101.
 
 ## Stop point
 
-The owner completed one Apple Pay payment with their own card on the private `/book/test` invitation (iPhone, Safari), then asked whether it worked. **Nobody has verified it.** Codex's last instruction was not to pay again until someone checks.
+**Verified.** The owner's Apple Pay payment on the private `/book/test` invitation (iPhone, Safari) worked. Claude checked it read-only at about 11:00 ET:
+- Square Sandbox lists it as completed at 10:02:24 ET for $30.00, with the worker's reference and an order.
+- It came from a different card than the three earlier payments (9:56 to 9:57 ET), which all used Square's test card. So it was the wallet card, not the test card.
+- The server's request log shows the worker answered the pay request at 10:02:25 with a success response the same size as the earlier confirmed test bookings.
+
+Background on the test:
 
 - This uses the Square **Sandbox** Web Payments SDK, so Square doesn't charge the card. The worker holds only fictional data in memory.
-- **Don't restart or redeploy the test worker before checking.** Its ledger lives only in memory ([square-wallet-sandbox.mjs](tools/square-wallet-sandbox.mjs)), so a restart erases the record. It has no read-only lookup: every request goes through availability, hold or pay. Don't replay the payment request from the phone or from a script.
-- Check it this way:
-  - Look in Square Sandbox payments for the test location. Each worker payment has its `reference_id` set to the hold token and the note "GT Parking fictional reservation test". The Apple Pay attempt is the one at about 10:02 ET. Earlier payments from about 9:43 to 9:57 ET were Codex's runs with Square's test card.
-  - If the phone still shows the page, a `TEST-` confirmation there means the worker confirmed the stay.
+- The worker's ledger lives only in memory ([square-wallet-sandbox.mjs](tools/square-wallet-sandbox.mjs)) and has no read-only lookup. Square Sandbox payments are the lasting record: each has its `reference_id` set to the hold token and the note "GT Parking fictional reservation test".
 - The test reserves no real space and never touches the staging Supabase project.
 
 ## What was built
@@ -42,7 +44,7 @@ Staging server (details only in `.local-hosting/README.md`):
 - The web process runs `GT_BOOKING_MODE=sandbox-verify` with the origin and the Sandbox webhook key. Checkout stays closed: `/book` redirects to the website request form and checkout POSTs return 503.
 - The Sandbox access token and the test invitation live in owner-only files outside the web environment and outside Git.
 - The iPhone test worker runs as its own process under the server's process manager and listens on a local socket. Its invitation expires **2026-12-29**, and the worker exits then.
-- **Not yet recorded:** `.local-hosting/README.md` doesn't describe the Square files, the environment variables or the worker process. Add them there (never to Git) before more server work.
+- `.local-hosting/README.md` now records the worker process and where its owner-only settings live. It still doesn't list the web process's environment variables.
 
 Not done yet: no isolated Supabase test project, no `sandbox` or `production` mode, no cleanup scheduler, no live Square credentials, no Postmark account.
 
@@ -70,23 +72,21 @@ Still to do:
 4. Add the cancellation terms to the email once they're decided.
 5. If the iPhone test worker is restarted with this code, it will queue emails in its in-memory database but never send them. That's harmless.
 
-## Review findings (Claude, unfixed)
+## Review findings
 
-Checked against b4c6479. `npm run test:book` passes. Findings 1 and 2 were reproduced on a throwaway in-memory database.
+Found in Claude's review of b4c6479. Findings 1 to 4 are fixed in [D-083](docs/decisions.md#d-083--payment-review-fixes-and-hold-release) with the [payment fix migration](supabase/migrations/20261222210000_online_payment_review_fixes.sql), server and screen changes, and tests in `tests/online-booking.mjs`. Without the fix, the new tests fail. Finding 5 is settled. Finding 6 is still open.
 
-1. **A payment made on time can end up in review.** `paid` judges lateness by `now()` when the webhook is processed, not by Square's payment time. If the first notification fails (7s database or 8s Square timeout) and Square resends it after the hold expires, a payment made on time loses its stay. Fix: compare the hold expiry with the payment time from the Square lookup, and recheck that the space is free.
-2. **A second payment on an order that's already paid vanishes.** `paid` raises an error, so the whole transaction rolls back and no staff note is written. The webhook returns 503 until Square stops retrying. Fix: write the review note and return normally.
-3. **Misleading checkout errors.** A duplicate phone or plate gets "Check your dates and price…" for up to 15 minutes. Changing details with the same token gets "If you paid, call the office."
-4. **Back from Square without paying** shows the waiting screen, then "Please call the office" after about 3.5 minutes.
-5. **Rate limit depends on `X-Real-IP`.** If the proxy doesn't send it, all visitors share one bucket (5 checkouts a minute). Not checked on staging.
-6. **Guest details are cleared after a day**, so a very late review has only the Square payment ID.
-
-The owner hasn't decided who fixes these. A fix that changes behavior needs a new decision entry linked to D-078, plus tests and a changelog entry.
+1. **A payment made on time can end up in review.** `paid` judges lateness by `now()` when the webhook is processed, not by Square's payment time. If the first notification fails (7s database or 8s Square timeout) and Square resends it after the hold expires, a payment made on time loses its stay. **Fixed:** the webhook passes Square's `created_at`, and `paid` compares the hold expiry with it (never later than now). It confirms only if no stay or other live hold now overlaps the space.
+2. **A second payment on an order that's already paid vanishes.** `paid` raises an error, so the whole transaction rolls back and no staff note is written. The webhook returns 503 until Square stops retrying. **Fixed:** the payment ID goes into `gt_internal.online_extra_payments`, one shift note is written, and the webhook returns 200. The stay and its receipt are unchanged.
+3. **Misleading checkout errors.** A duplicate phone or plate gets "Check your dates and price…" for up to 15 minutes. Changing details with the same token gets "If you paid, call the office." **Fixed:** `hold` returns `duplicate`, `changed`, `expired` or `price_changed`, and each has its own message with a next step.
+4. **Back from Square without paying** shows the waiting screen, then "Please call the office" after about 3.5 minutes. **Fixed:** without Square's `?return`, including a back-forward cache restore, the page shows **Finish your payment** with the hold time, **Continue to payment** (the stored Square link) and **Start over**. Start over and **Change dates** call the new `cancel` operation. It deletes the Square link and releases the hold only when Square confirms the order was cancelled. Checked in a browser at phone and desktop width with the keyboard.
+5. **Rate limit depends on `X-Real-IP`.** If the proxy doesn't send it, all visitors share one bucket (5 checkouts a minute). **Settled:** the staging nginx site sends `X-Real-IP $remote_addr` (checked on the server). Recheck on the production host.
+6. **Guest details are cleared after a day**, so a very late review has only the Square payment ID. **Open.** Square's payment record still has the buyer's details. Decide whether staff need more before changing the retention.
 
 ## Next steps
 
-1. Verify the Apple Pay test payment (above). Report the result to the owner before anything else.
-2. Fix review findings 1 and 2, with tests in `tests/online-booking.mjs`.
+1. Done: verified the Apple Pay test payment and fixed review findings 1 to 4.
+2. Before checkout opens anywhere, apply the [payment fix migration](supabase/migrations/20261222210000_online_payment_review_fixes.sql) after the earlier checkout migration. It doesn't depend on the email migration, which can be left out while emails are on hold if migrations are applied one by one. The iPhone test worker loads every migration when it starts.
 3. On hold: Postmark and the sender domain's DNS records (see [Confirmation emails](#confirmation-emails-postmark)). Skip them until the owner resumes emails.
 4. Run the [isolated Sandbox](docs/online-booking.md#isolated-sandbox):
    - Set up a separate Supabase test project with all migrations and a disabled `Online reservations` employee.
