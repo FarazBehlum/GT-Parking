@@ -101,7 +101,7 @@ Run the read-only [booking audit](../tools/booking-audit.sql) privately. It comp
 
 After the [cleanup migration](../supabase/migrations/20261222230100_rotate_expired_booking_links.sql), each run claims up to 25 due links. Unresolved links become eligible again after five minutes. The reported remaining count covers only that batch. Check repeated failures against Square before intervening. Inventory still releases at the original expiry.
 
-If deleting a link returns 404, the server checks the original order ID, location and canceled state before recording cancellation. An open order with a missing link needs investigation. Check every tender and outstanding fulfillment before [updating the Square order](https://developer.squareup.com/docs/orders-api/manage-orders/update-orders). Never cancel a paid order to solve a missing link. See the [Sandbox cases](production.md#sandbox-payment-exceptions).
+If deleting a link returns 404 or only the matching link ID, the server checks the original order ID, location and canceled state before recording cancellation. An open order with a missing link needs investigation. Check every tender and outstanding fulfillment before [updating the Square order](https://developer.squareup.com/docs/orders-api/manage-orders/update-orders). Never cancel a paid order to solve a missing link. See the [Sandbox cases](production.md#sandbox-payment-exceptions).
 
 ## Website handoff
 

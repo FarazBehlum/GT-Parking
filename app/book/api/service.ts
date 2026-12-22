@@ -204,7 +204,10 @@ export async function bookingRequest(
       "online-checkout/payment-links/" + encodeURIComponent(item.link),
       "DELETE",
     );
-    if (result !== null) return result.cancelled_order_id === item.order;
+    if (result?.cancelled_order_id)
+      return result.cancelled_order_id === item.order;
+    // On a second DELETE, Square can return 200 with just the link ID.
+    if (result !== null && result.id !== item.link) return false;
     const { order } = await square("orders/" + encodeURIComponent(item.order));
     return (
       order?.id === item.order &&

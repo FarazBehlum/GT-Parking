@@ -91,6 +91,7 @@ assert.equal(
 );
 let payment;
 let missingLinkOrder;
+let deleteReceipt;
 const links = new Map();
 let failure;
 const mails = [];
@@ -154,6 +155,8 @@ const send = async (url, opts) => {
         },
       });
     }
+    if (opts.method === "DELETE" && deleteReceipt)
+      return Response.json(deleteReceipt);
     if (opts.method === "DELETE" && missingLinkOrder)
       return new Response("{}", { status: 404 });
     if (missingLinkOrder && url.includes("/orders/"))
@@ -627,6 +630,19 @@ assert.equal((await cancelLost()).status, 409);
 assert.equal((await status(lost.token)).state, "pending");
 missingLinkOrder.id = "order-" + lost.token;
 assert.equal((await cancelLost()).state, "released");
+const idOnly = await held("2035-12-11", "2035-12-13", "test-18");
+const retryDelete = () => call({ op: "cancel", token: idOnly.token });
+missingLinkOrder.id = "order-" + idOnly.token;
+deleteReceipt = { id: "another-link" };
+assert.equal((await retryDelete()).status, 409);
+deleteReceipt = { id: idOnly.token, cancelled_order_id: "another-order" };
+assert.equal((await retryDelete()).status, 409);
+deleteReceipt = { id: idOnly.token };
+missingLinkOrder.state = "OPEN";
+assert.equal((await retryDelete()).status, 409);
+missingLinkOrder.state = "CANCELED";
+assert.equal((await retryDelete()).state, "released");
+deleteReceipt = undefined;
 missingLinkOrder = undefined;
 
 // A full or partial refund does not change Square's COMPLETED status.
