@@ -2,7 +2,17 @@
 
 [Booking preview](https://app.gttruckparking.com/book/preview) · [Decision](decisions.md#d-078--online-reservations) · [Release review](production.md#release-review)
 
-The preview uses a fictional driver, simulated availability and simulated payment. It never submits customer details. While checkout is disabled, `/book` sends customers back to the [current request form](https://gttruckparking.com/#reserve) and `POST /book/api` returns 503.
+The preview uses a fictional driver, simulated availability and simulated payment. It never submits customer details. While checkout is disabled or in Sandbox, `/book` sends customers back to the [current request form](https://gttruckparking.com/#reserve). Interactive booking requests return 503 when disabled and 403 without employee access in Sandbox.
+
+## Private Sandbox checkout
+
+Employees can open [the private checkout](https://app.gttruckparking.com/book/sandbox) and use their staging employee login. Complete the usual second factor if prompted. Verify the **Square Sandbox** banner before testing. Use fictional driver details and Square test cards only. Stay in the same tab for the return from Square. Choose **Sign out** when done. Do not share a payment link.
+
+In `sandbox` mode the app checks the employee project configured by `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`. Keep these settings consistent at build and runtime. The server checks the active employee session for each availability, checkout, status and cancellation request. An old open form, a locked session or a login without employee access cannot use the API. The isolated booking project and Square never receive the staff sign-in token. Missing employee configuration closes staff checkout. The signed webhook and scheduled cleanup continue independently.
+
+Sandbox payments return to `/book/sandbox?return=1`. The former public return URL redirects to the request form. Changing a route does not cancel a previously issued Square link. Check [outstanding links](#closing-checks) and keep notifications and cleanup running until those orders settle or expire. The [iPhone wallet test](#iphone-wallet-test) is a separate invitation-only workflow and its page is closed in normal Sandbox mode.
+
+With Edge installed, run [node tests/private-booking.mjs](../tests/private-booking.mjs) against staging during Sandbox testing. It checks both public redirects, employee sign-in, denied guest operations and rejected unsigned requests. For the signed-in check, supply the staging project URL and a disposable staff account using `NEXT_PUBLIC_SUPABASE_URL`, `QA_STAFF_EMAIL` and `QA_STAFF_PASSWORD` in the test process only. It checks phone and desktop availability and verifies sign-out invalidates the session. It creates no hold and sends no payment. Remove the test identity afterward.
 
 ## Register the notification URL
 
@@ -82,7 +92,7 @@ Before launch:
 
 - Run `npm run test:book` for isolated Postgres and mocked [Square checkout](https://developer.squareup.com/docs/checkout-api/quick-pay-checkout) calls. With `npm run qa:demo` running locally, run `node tests/book-preview.mjs` for mobile and desktop checks.
 - In Sandbox, exercise daily and monthly stays, a blocked or sold-out lot, competing desk and web bookings, an abandoned link, failed payment, duplicate notifications, a mismatched amount and a delayed notification. Verify the hold, receipt, folio, shift notes and daily close in the isolated project. Do not use a real card.
-- The browser stores only a random lookup token in tab storage for the return from Square. A redirect cannot confirm payment. The server [retrieves the payment](https://developer.squareup.com/reference/square/payments-api/get-payment) and checks the payment ID, completion, location, order, USD amount and hold. The confirmed stay and Square advance post together. A new guest profile avoids linking strangers to existing customer accounts.
+- The browser keeps a random lookup token and a resumable payment link in tab storage. Sandbox and live checkout use separate keys. A redirect cannot confirm payment. The server [retrieves the payment](https://developer.squareup.com/reference/square/payments-api/get-payment) and checks the payment ID, completion, location, order, USD amount and hold. The confirmed stay and Square advance post together. A new guest profile avoids linking strangers to existing customer accounts.
 - Square's payment time decides whether a payment was late ([D-083](decisions.md#d-083--payment-review-fixes-and-hold-release)). A payment made before the hold expired is confirmed even if its notification arrives later, as long as the space is still free. A second payment on an order that's already paid keeps the stay and leaves one shift note to check Square and refund the duplicate.
 - A customer who presses Back from Square sees **Finish your payment**, with the hold time, **Continue to payment** for the same link, and **Start over**. Start over, like **Change dates** after a checkout attempt, asks the server to delete the Square link. The hold is released only if Square confirms the link's order was cancelled. Otherwise the customer is told to call the office if they paid.
 - If payment is uncertain, check Square and the PMS before taking more money. Review exceptions in shift notes against the Square payment ID. Contact the driver and resolve any rebooking or refund through authorized staff. A PMS correction alone does not issue a Square refund. Reconcile processor refunds and disputes separately.
@@ -96,6 +106,15 @@ New checkout links set a [payment note](https://developer.squareup.com/reference
 Apply the [refund review migration](../supabase/migrations/20261222230200_online_refund_review.sql) before updating the booking server. When a verified payment lookup includes refund activity, a new booking goes to review without a stay or advance. For an existing confirmed booking, a new cumulative refund amount leaves a shift note without changing the stay or ledger. An initial refund reference with no amount also triggers review. Repeated notices for the same amount leave no further note. Check the actual refund in Square, compare the folio and record the resolution before closing the note. This check depends on payment notifications and does not replace independent refund reconciliation.
 
 The audit reports **open_reviews** for unresolved review and duplicate-payment notes and **open_refund_checks** for confirmed bookings with an open refund note. Closing a note does not issue a refund.
+
+Before changing modes or disabling cleanup, run the [booking audit](../tools/booking-audit.sql) and check the following counts. These are ledger counts. Verify outstanding orders in Square. They do not count toward receipts.
+
+| Field | Meaning |
+| --- | --- |
+| `active_holds` | Unexpired pending checkouts that still reserve inventory. |
+| `active_links` | The subset with an attached Square payment link. |
+| `expired_links_due` | Expired links eligible for cleanup now. |
+| `expired_links_waiting` | Expired links already claimed or waiting for their next retry. |
 
 Run the read-only [booking audit](../tools/booking-audit.sql) privately. It compares all confirmed bookings with their original online advances, including the amount and Square payment reference. Investigate any discrepancies. The exception_flags count identifies review or extra payments with missing handover references, unexpected online advances or a stay attached to a review order. Investigate archived or edited notes before treating a flag as a posting error. Review orders and extra payments are historical counts, including resolved cases. Compare the same orders with Square separately. The gross total excludes refunds, fees and disputes and is not a payout balance.
 
@@ -120,7 +139,7 @@ The public [reservation request form](https://gttruckparking.com/#reserve) is th
 
 ### Reserve space online button on Netlify
 
-On December 22, 2026 the header and reservation section both linked to Sandbox. Both links and the weekly offer were removed from the published site. The checkout URL remains reachable directly for testing. Do not link the public site to Sandbox, the preview or the wallet test.
+On December 22, 2026 the header and reservation section both linked to Sandbox. Both links and the weekly offer were removed from the published site. The old checkout address now redirects to the request form. Employees use [private Sandbox checkout](#private-sandbox-checkout). Do not link the public site to Sandbox, the preview or the wallet test.
 
 1. **Before a change**, select the Netlify project for gttruckparking.com. Download the latest published source from the production deployment and keep a private rollback copy. The complete site includes fleet accounts, both form confirmation pages and assets. Do not upload just the homepage.
 2. **While checkout is paused**, retain the hero, plan and mobile links to `#reserve`. Preserve the form's POST method, Netlify detection, hidden fields and confirmation path. Keep the name `gt-parking-reservation`. Run [node tests/public-request.mjs](../tests/public-request.mjs) with Edge installed. This checks the deployed website at phone and desktop widths. It reads the confirmation page directly and never submits the form. It cannot verify Netlify delivery.

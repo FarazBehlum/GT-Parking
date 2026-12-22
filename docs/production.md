@@ -66,6 +66,7 @@ Open release questions include the recovery operator, alert recipient, backup ro
 4. Rehearse on a disposable hosted target with fictional accounts. Check permission boundaries, account revocation, simultaneous booking conflicts, payments, refunds, discounts, daily close, invoice generation and export totals. Confirm an isolated restore. Confirm the production backup schedule and recovery access separately. Local desktop backups cover only the trial.
 5. Record the switch time in Eastern time. Pause new entries, retain the source snapshot and capture all changes since review. Compare counts, open spaces, invoices, net receipts by method and outstanding balances to the approved export before and after a dry run. Reject duplicate IDs and unmatched receipts. Obtain operator sign-off before writing.
 6. After the authorized import, verify key bookings, role access, reporting and the first close. If totals or space assignments differ, stop new writes, preserve both copies and the transaction log, reconcile any later transactions and get approval before returning to a single source of truth. Never overwrite the only copy or allow parallel entry in both systems.
+7. Before changing checkout environments, stop new checkouts and [check outstanding links](online-booking.md#closing-checks). Let existing holds finish or expire. Keep notification processing and cleanup available while verifying any remaining orders in Square. Confirm the public [request form and private testing paths](online-booking.md#website-handoff) still work until launch is approved.
 
 ## Isolated staging deployment
 
@@ -153,3 +154,13 @@ On December 22, 2026, a temporary employee with the staff role used the current 
 The independent Square read matched all six. The [other Sandbox transactions](#sandbox-payment-exceptions) were excluded. A one-cent shortage required an explanation. The test left the day open and removed its temporary employee and sign-in. No live payments or emails were enabled.
 
 The [local database test](../tests/online-booking.mjs) used all migrations and the same six amounts, with seven daily nights for the $210 case. It saved a balanced close as staff and rejected an unexplained shortage and a duplicate close. The [rehearsal instructions](online-booking.md#staff-screen-rehearsal) keep write tests separate from the Sandbox screens.
+
+### Private Sandbox access
+
+On December 22, 2026 staging deployed 15e27f5 with [employee-only checkout](online-booking.md#private-sandbox-checkout). The old public booking and return URLs redirected to the request form. Guest availability, checkout, status and cancellation returned 403. The private page required login, including on return from Square. The earlier wallet test page returned 404. The domain verification file stayed available and the wallet worker did not restart.
+
+An employee checked availability at 390 and 1366 pixels. The same session was denied after sign-out. A signed-in account without employee access was also denied. The temporary employee and login were removed. Database permissions denied direct booking reads and booking function calls to anonymous and signed-in clients in the isolated project. The booking server retained access.
+
+The public request form passed checks at 375 and 1366 pixels without a submission. The webhook URL responded and rejected an unsigned request. Cleanup rejected an unauthorized request. No payment or signed event was replayed.
+
+The [booking audit](../tools/booking-audit.sql) and independent Square check matched six advances and $1,170, with no open review or refund notes. One unpaid draft created before deployment counted as a hold and an outstanding link, contributing zero to receipts. The local tests covered pending holds with and without a link, expiry, retry delays and a batch of 26 links. Keep live payments and confirmation emails off.

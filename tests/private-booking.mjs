@@ -4,11 +4,14 @@ import { chromium } from "playwright";
 
 const origin = "https://app.gttruckparking.com";
 const api = origin + "/book/api";
+const noStore = (response) =>
+  assert.match(response.headers.get("cache-control") || "", /\bno-store\b/);
 for (const suffix of ["", "?return=1"]) {
   const response = await fetch(origin + "/book" + suffix, {
     redirect: "manual",
   });
   assert.equal(response.status, 307);
+  noStore(response);
   assert.equal(
     response.headers.get("location"),
     "https://gttruckparking.com/#reserve",
@@ -22,7 +25,13 @@ for (const op of ["availability", "status", "checkout", "cancel"]) {
     body: JSON.stringify({ op }),
   });
   assert.equal(response.status, 403, op);
+  noStore(response);
 }
+// The invitation-only wallet test belongs to a separate verification mode.
+assert.equal(
+  (await fetch(origin + "/book/test", { redirect: "manual" })).status,
+  404,
+);
 assert.equal((await fetch(api + "?webhook")).status, 200);
 for (const query of ["?cleanup", "?webhook"]) {
   assert.equal(
@@ -52,9 +61,16 @@ try {
   const button = (name) => page.getByRole("button", { name });
   const form = page.locator(".gtBook");
   const url = origin + "/book/sandbox";
-  await page.goto(url);
-  await button("Sign in").waitFor();
-  assert.equal(await form.count(), 0);
+  for (const suffix of ["?return=1", ""]) {
+    const response = await page.goto(url + suffix);
+    assert.equal(response.status(), 200);
+    assert.match(
+      (await response.headerValue("cache-control")) || "",
+      /\bno-store\b/,
+    );
+    await button("Sign in").waitFor();
+    assert.equal(await form.count(), 0);
+  }
   console.log("Private page requires employee sign-in");
   if (email || password) {
     assert(
@@ -83,6 +99,7 @@ try {
     await button("Sign in").click();
     await form.waitFor();
     assert((await page.locator(".bookDemo").innerText()).includes("Sandbox"));
+    let lastRequest;
     for (const width of [390, 1366]) {
       stage = "authenticated availability at " + width;
       await page.setViewportSize({ width, height: 844 });
@@ -97,7 +114,9 @@ try {
         (r) => r.url() === api && r.request().method() === "POST",
       );
       await button(/Check availability/).click();
-      assert.equal((await result).status(), 200);
+      const response = await result;
+      assert.equal(response.status(), 200);
+      lastRequest = response.request();
       await form.locator('input[name="name"]').waitFor();
       console.log(width + "px employee availability passed");
     }
@@ -109,6 +128,18 @@ try {
     );
     await button("Sign out").click();
     assert((await logout).ok());
+    stage = "revoked session";
+    const authorization = await lastRequest.headerValue("authorization");
+    assert(authorization?.startsWith("Bearer "));
+    const stale = await fetch(api, {
+      method: "POST",
+      redirect: "error",
+      headers: { origin, authorization, "Content-Type": "application/json" },
+      body: lastRequest.postData(),
+    });
+    assert.equal(stale.status, 403);
+    console.log("After logout the previous session cannot check availability");
+    stage = "return after logout";
     await page.goto(url + "?return=1");
     await button("Sign in").waitFor();
     assert.equal(await form.count(), 0);

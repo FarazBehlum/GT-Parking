@@ -426,3 +426,9 @@ The [December 22 staff check](production.md#sandbox-staff-verification) verified
 ## D-090 · Public reservation requests before launch
 
 On December 22, 2026 the owner requested that both **Reserve space online** buttons be hidden until launch. Keep the existing Netlify request form available. Extend [D-085](#d-085--online-booking-without-weekly-stays) to the website's plan selector, public pricing and descriptions. Keep historical weekly reservations intact. Use the [website handoff](online-booking.md#website-handoff) to restore checkout links after approval.
+
+## D-091 · Private Sandbox checkout
+
+On December 22, 2026 the owner extended [D-090](#d-090--public-reservation-requests-before-launch) to bookmarked links. Redirect `/book` to the request form while in Sandbox. Require a current staging employee session for [private tests](online-booking.md#private-sandbox-checkout) and check it on every interactive API call. This covers previously opened forms and keeps credentials out of URLs. Keep the booking ledger isolated. Square notifications and the cleanup job retain their separate authentication so outstanding orders can finish or expire.
+
+Changing the app route leaves existing Square payment links in effect until payment or cancellation. Check [active holds and outstanding links](online-booking.md#closing-checks) before changing environments. Keep live payments and email delivery off pending owner approval.

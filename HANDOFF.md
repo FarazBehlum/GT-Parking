@@ -1,6 +1,8 @@
 # Handoff: online reservations with Square payment
 
-**Public website, December 22, 2026.** Both checkout buttons and weekly parking were removed from gttruckparking.com. The existing [request form](https://gttruckparking.com/#reserve) remains available. Use the [Netlify handoff](docs/online-booking.md#reserve-space-online-button-on-netlify) before any future deployment. The direct Sandbox URL remains accessible. Keep real payments and emails off.
+**Private checkout, December 22, 2026.** Staging runs 15e27f5. Both `/book` and its payment return URL send visitors to the [request form](https://gttruckparking.com/#reserve). Use [private Sandbox checkout](docs/online-booking.md#private-sandbox-checkout) with an active staging employee login. Guests cannot check availability, create a payment link, look up a reservation or cancel a hold through the API. See the [access tests](docs/production.md#private-sandbox-access). Keep signed notifications and cleanup running. Check [outstanding links](docs/online-booking.md#closing-checks) before changing booking modes. Live payments and emails remain off.
+
+**Public website, December 22, 2026.** Both checkout buttons and weekly parking were removed from gttruckparking.com. The existing request form remains available. Use the [Netlify handoff](docs/online-booking.md#reserve-space-online-button-on-netlify) before any future deployment.
 
 **Staff verification, 2026-12-22.** The [six Sandbox bookings and Daily close](docs/production.md#sandbox-staff-verification) passed on desktop and phone. The isolated project has no saved close. Saving and duplicate protection passed in disposable Postgres. The temporary staff identity was removed. Live payments and emails remain disabled.
 

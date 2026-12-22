@@ -1,6 +1,15 @@
 -- Run privately with read access to the booking ledger. Aggregate results only.
 -- Compare gross USD cents with Square by order, excluding unrelated orders.
-with matched as (
+-- A pending row stops holding a space at expiry, even before link cleanup.
+with pending as (
+  select count(*) filter (where expires>now()) as active_holds,
+    count(*) filter (where expires>now() and link_id is not null) as active_links,
+    count(*) filter (where expires<=now() and link_id is not null
+      and coalesce(cleanup_retry_at,expires)<=now()) as expired_links_due,
+    count(*) filter (where expires<=now() and link_id is not null
+      and cleanup_retry_at>now()) as expired_links_waiting
+  from gt_internal.online_bookings where state='pending'
+), matched as (
   select b.token, b.cents, count(p.rental) as receipts,
     bool_and(p.method='Square' and p.is_advance and p.kind='payment'
       and p.amount*100=b.cents and p.note='Online · '||b.payment_id) as valid
@@ -31,5 +40,9 @@ select count(*) as confirmed, coalesce(sum(cents),0) as gross_cents,
       or exists (select from public.payments p
                  where p.note='Online · '||e.payment_id)
       or not exists (select from public.desk_items d where d.kind='handover'
-                     and starts_with(d.note,e.prefix||e.payment_id||' for '))) as exception_flags
+                     and starts_with(d.note,e.prefix||e.payment_id||' for '))) as exception_flags,
+  (select active_holds from pending) as active_holds,
+  (select active_links from pending) as active_links,
+  (select expired_links_due from pending) as expired_links_due,
+  (select expired_links_waiting from pending) as expired_links_waiting
 from matched;

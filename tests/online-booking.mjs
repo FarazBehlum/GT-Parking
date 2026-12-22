@@ -801,6 +801,26 @@ await db.exec(
 assert.ok(Number((await audit()).exception_flags) > 0);
 await db.exec("rollback");
 
+// A private checkout switch cannot invalidate links Square already issued.
+// Count only unexpired inventory, and track overdue links until cancellation.
+await db.exec("begin");
+await db.query(
+  `
+  insert into gt_internal.online_bookings
+    (token,space,first_day,last_day,plan,cents,expires,guest,actor,link_id,order_id)
+  select gen_random_uuid(),2,'2035-01-01','2035-01-02','daily',3000,
+    now()+interval '15 minutes','{}',$1,
+    case when i=1 then 'active-test' end,case when i=1 then 'active-test-order' end
+  from generate_series(1,2) i
+`,
+  [actor],
+);
+const withHolds = await audit();
+assert.equal(Number(withHolds.active_holds), Number(summary.active_holds) + 2);
+assert.equal(Number(withHolds.active_links), Number(summary.active_links) + 1);
+assert.equal(withHolds.gross_cents, summary.gross_cents);
+await db.exec("rollback");
+
 // A full batch of failed cancellations must leave room on the next run.
 await db.query(
   `
@@ -818,11 +838,27 @@ const claim = async () =>
   ).rows[0].batch
     .map((item) => item.link)
     .filter((link) => link.startsWith("retry-"));
+const overdue = await audit();
+assert.equal(
+  Number(overdue.expired_links_due),
+  Number(summary.expired_links_due) + 26,
+);
+assert.equal(overdue.active_holds, summary.active_holds);
 assert.equal((await claim()).length, 25);
+const deferred = await audit();
+assert.equal(
+  Number(deferred.expired_links_due),
+  Number(overdue.expired_links_due) - 25,
+);
+assert.equal(
+  Number(deferred.expired_links_waiting),
+  Number(overdue.expired_links_waiting) + 25,
+);
 assert.deepEqual(await claim(), ["retry-26"]);
 assert.deepEqual(await claim(), []);
 await db.exec(`update gt_internal.online_bookings set cleanup_retry_at=now()-interval '1 second'
   where link_id='retry-1'`);
+assert.equal(Number((await audit()).expired_links_due), 1);
 assert.deepEqual(await claim(), ["retry-1"]);
 
 // Rehearse a staff close in disposable Postgres. Keep earlier fictional
