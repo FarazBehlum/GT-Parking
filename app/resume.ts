@@ -180,6 +180,7 @@ const onStay = [
   "reschedule",
   "price",
   "checkin",
+  "undoCheckin",
   "checkout",
   "cancel",
   "noShow",

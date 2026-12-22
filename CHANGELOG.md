@@ -2,6 +2,7 @@
 
 ## 2026-12-22
 
+- Added [Undo check-in](README.md#undo-check-in) for stays checked in by accident. A reservation goes back to Reserved with its payments. An unpaid walk-in is cancelled and its space reopens. Staff can undo on the same day, managers and admins later. Needs the [undo check-in migration](supabase/migrations/20261222230000_undo_checkin.sql); not yet applied or deployed to staging. See [D-086](docs/decisions.md#d-086--undo-check-in).
 - Removed weekly stays from online booking at the owner's request ([D-085](docs/decisions.md#d-085--online-booking-without-weekly-stays)). Customers can book daily ($30) or monthly ($750). The form, server and database all refuse weekly.
 - Opened Square Sandbox checkout on staging. `app.gttruckparking.com/book` now takes test payments and records them in a separate Supabase test project with fictional data, with cleanup every minute. No real money moves. See the [staging record](docs/production.md#current-staging-host). First Sandbox checks passed: a paid booking, an unpaid hold that expired on its own, and Start over. Later checks passed too: weekly and monthly payments, a declined card, duplicate and forged notices, a sold-out lot, desk conflicts and late notices. See the [handoff](HANDOFF.md).
 - Added [Netlify steps](docs/online-booking.md#reserve-space-online-button-on-netlify) for putting a **Reserve space online** button on the public website once checkout is live, while keeping the request form and phone number.

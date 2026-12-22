@@ -176,4 +176,6 @@
 
 - R-102. Offer only daily and monthly stays online ([D-085](decisions.md#d-085--online-booking-without-weekly-stays)). Refuse a weekly plan in the booking form, on the server and in the database.
 
+- R-103. Let employees [undo an accidental check-in](../README.md#undo-check-in) with a reason and confirmation ([D-086](decisions.md#d-086--undo-check-in)). Restore a reservation with its original arrival and payments. Cancel an unpaid walk-in and reopen its space. Limit staff to the day of entry. Refuse if the stay changed after check-in, and keep both actions in the change log.
+
 [Setup](../README.md)

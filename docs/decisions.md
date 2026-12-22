@@ -396,3 +396,11 @@ Replace the rule in [D-082](#d-082--booking-confirmation-emails) that `productio
 ## D-085 · Online booking without weekly stays
 
 Replace the weekly option in [D-078](#d-078--online-reservations). The owner removed it on 2026-12-22 after the Sandbox checks showed that online weekly stays were saved with no rate plan. Their invoices read "Parking charge" and, unlike daily stays, they wouldn't prompt staff for extra days after the week. Online booking now offers **daily at $30** and **monthly at $750** only. The booking form has no Weekly button, the server refuses a weekly plan, and a [database rule](../supabase/migrations/20261222220000_online_booking_without_weekly.sql) refuses new weekly holds. Staff can still arrange longer stays at the desk.
+
+## D-086 · Undo check-in
+
+Let employees reverse an accidental check-in with [Undo check-in](../README.md#undo-check-in). The owner approved these rules on 2026-12-22. Before this, only checkout was possible, which closed the stay and lost the reservation.
+
+Return a reservation to Reserved with its original arrival, driver and monthly start, and keep its payments. Cancel a walk-in or backdated check-in, because it has no earlier reservation. Require its payments to be refunded or corrected first under [D-031](#d-031--employee-permissions). Allow all approved employees on the Eastern day of entry, then managers and admins only. Refuse the undo after a later change to the stay, so newer dates, prices or spaces are never overwritten. Require a reason, confirmation and the current version of the stay.
+
+A short pop-up after check-in was rejected because it misses mistakes noticed later. Reopening a checked-out stay was rejected because it doesn't restore the reservation. The [migration](../supabase/migrations/20261222230000_undo_checkin.sql) carries the rules, and the button stays hidden until it is applied.

@@ -751,6 +751,7 @@ const names: Record<string, string> = {
   walk: "Walk-in check-in",
   priorWalk: "Backdated check-in",
   checkin: "Check in",
+  undoCheckin: "Undo check-in",
   checkout: "Check out",
   backdate: "Backdated checkout",
   cancel: "Cancel reservation",
@@ -955,7 +956,7 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
     if (action === "checkout" || action === "backdate") void reload();
     setInvoiceMonth(undefined);
     setGroupDocuments(false);
-    if (action === "noShow" || action === "endLease")
+    if (["noShow", "endLease", "undoCheckin"].includes(action))
       setNoShowRevision(r?.revision || "");
     setInput({});
     setNewCompany(false);
@@ -1097,6 +1098,7 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
         [
           "move",
           "checkin",
+          "undoCheckin",
           "checkout",
           "endLease",
           "renew",
@@ -1211,6 +1213,7 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
         [
           "renew",
           "noShow",
+          "undoCheckin",
           "reschedule",
           "details",
           "editProfile",
@@ -1353,7 +1356,10 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
       );
     });
   const showForm =
-    names[op] && op !== "reschedule" && (op !== "priorWalk" || supervisor);
+    names[op] &&
+    op !== "reschedule" &&
+    (op !== "priorWalk" || supervisor) &&
+    (op !== "undoCheckin" || (!!r?.undo_checkin && !r.undo_checkin.blocked));
   const walkIn = op === "walk" || op === "priorWalk";
   const booking = walkIn || op === "reserve";
   const periodStart = from ? Date.parse(stamp(from + "T00:00")) : 0;
@@ -2198,6 +2204,7 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
                   btn("payment")}
                 {r.state === "active" &&
                   (r.price == null ? btn("price") : btn("checkout"))}
+                {r.undo_checkin && btn("undoCheckin")}
                 {supervisor &&
                   r.state === "active" &&
                   !!r.checked_in &&
@@ -2233,6 +2240,17 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
                 save={save}
                 back={() => open("stay")}
               />
+            )}
+            {op === "undoCheckin" && r && !showForm && (
+              <>
+                <p role="status">
+                  {r.undo_checkin?.blocked ||
+                    "This check-in can no longer be undone."}
+                </p>
+                <button type="button" onClick={() => open("stay")}>
+                  Back to stay
+                </button>
+              </>
             )}
             {restored && (
               <p role="status" className="restoredNotice">
@@ -2446,6 +2464,7 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
                   "endLease",
                   "cancel",
                   "noShow",
+                  "undoCheckin",
                   "refund",
                   "correction",
                 ].includes(op) && field("reason", "Reason", true)}
@@ -2518,6 +2537,47 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
                     </p>
                     <label>
                       <input required type="checkbox" /> Confirm early release
+                    </label>
+                  </>
+                )}
+                {op === "undoCheckin" && r && (
+                  <>
+                    <input
+                      type="hidden"
+                      name="revision"
+                      value={noShowRevision}
+                    />
+                    <p>
+                      <strong>
+                        Space {r.space} · {customer(r.customer).name}
+                      </strong>
+                      <br />
+                      {confirmationNumber(r.id)}
+                      <br />
+                      Checked in {time(r.checked_in)} ET
+                    </p>
+                    <p>
+                      {r.undo_checkin?.from === "walk"
+                        ? "This walk-in has no reservation to return to. The stay will be cancelled and space " +
+                          r.space +
+                          " will reopen."
+                        : "The stay goes back to Reserved" +
+                          (r.undo_checkin?.arrival
+                            ? " with its original arrival of " +
+                              calendarDate(day(r.undo_checkin.arrival))
+                            : "") +
+                          ". Space " +
+                          r.space +
+                          ", the price and payments stay the same."}
+                    </p>
+                    <label className="confirmUndo">
+                      <input
+                        required
+                        type="checkbox"
+                        name="confirmUndo"
+                        value="yes"
+                      />{" "}
+                      Confirm this check-in was a mistake
                     </label>
                   </>
                 )}

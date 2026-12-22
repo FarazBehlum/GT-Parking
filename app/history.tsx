@@ -41,6 +41,7 @@ export const actions: Record<string, string> = {
   walk: "Walk-in checked in",
   move: "Space changed",
   checkin: "Checked in",
+  undoCheckin: "Check-in undone",
   checkout: "Checked out",
   cancel: "Reservation cancelled",
   endLease: "Lease ended early",

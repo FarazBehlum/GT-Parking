@@ -92,6 +92,8 @@ For a duplicate or unused account, open **Team → Edit access → Delete employ
 | Use Reports and export CSV | Yes | Yes | Yes |
 | Inspect the lot and manage maintenance and incidents | Yes | Yes | Yes |
 | Record refunds and corrections with reasons | No | Yes | Yes |
+| [Undo a check-in](#undo-check-in) entered today | Yes | Yes | Yes |
+| Undo a check-in entered on an earlier day | No | Yes | Yes |
 | Review team activity | No | Yes | Yes |
 | Record a [backdated check-in](#backdated-check-in) | No | Yes | Yes |
 | Record a [backdated checkout](#backdated-checkout) | No | Yes | Yes |
@@ -177,6 +179,15 @@ For a vehicle already on the lot with no active stay in GT Parking, an admin or 
 Use **Add prior payment** for each amount already received before today. Choose the original payment date, method and monthly invoice where applicable. Split payments across invoices if necessary. These entries count in the original day's reports and may require a recount for that day. A date-only receipt displays noon Eastern. Record money received today through **Record payment** after check-in.
 
 Enter a reason, check the balance and confirm. The new stay is active. The change log shows who entered it and when. If the space or vehicle conflicts with a previous stay, review the assignment before proceeding.
+
+### Undo check-in
+
+Open a stay checked in by accident and choose **Undo check-in**. Check the space, customer and check-in time, enter a reason and confirm.
+
+- **From a reservation:** the stay returns to **Reserved** with its original arrival. The space, price, payments and confirmation number stay the same, and the driver can be checked in later.
+- **Walk-in or backdated check-in:** there is no reservation to return to, so the stay is cancelled and the space reopens. If a payment is recorded, a manager must refund or correct it first. A waiting request closed by the walk-in stays closed; add it again if the driver is still waiting.
+
+Any approved employee can undo a check-in on the Eastern day it was entered. After that, a manager or admin can. It is refused once the space, dates, price or reservation details have changed since check-in, or a month was renewed. Leases have no check-in to undo. The change log keeps both the check-in and the undo. See [D-086](docs/decisions.md#d-086--undo-check-in).
 
 ### Backdated checkout
 
@@ -380,6 +391,8 @@ Use a disposable checkout with dependencies installed and no private configurati
 Run `node tests/phone.mjs` with Edge installed on a fresh demo. Run `node tests/concurrency.mjs` to race two browser sessions for one space and check both display the same reservation within the refresh window. These tests use one fictional operator and an embedded database. Repeat with separate staff accounts against staging before rollout.
 
 Run `node tests/prior-walk.mjs` on a fresh demo for a backdated check-in, draft recovery and a prior payment on a phone.
+
+Run `node tests/undo-phone.mjs` on a fresh demo for [undoing a check-in](#undo-check-in) on a phone, including a paid walk-in. Roles and database rules are covered by `npm test`.
 
 Run `node tests/document-image.mjs` on a fresh demo for **Copy image** and **Download JPG** on customer documents, including the keyboard and the phone layout. Run `node tests/extra-charges.mjs` on a fresh demo for the payment method switch, itemized card fee and extra charges on a stay, the invoice PDF, removal rules, a customer link and a group invoice. Run `node tests/desk-dates.mjs` on a fresh demo for Front desk arrivals and departures on other days. Run `node tests/desk-staying.mjs` on a fresh demo for the Front desk **Staying** list, including search, the keyboard and the phone layout. Run `node tests/group-links.mjs` on a fresh demo for a company group lease, the group invoice and customer links, including the customer page on a phone, a reload and turning a link off. Run `node tests/inspection-report.mjs` on a fresh demo for marking the rest of an inspection empty and the performance report PDF, including a download after a simulated deployment. Run `node tests/resume.mjs` on a fresh demo for space quick actions and reopening pages and unfinished walk-ins after a reload. For the sign-out warning, also run `npm run qa:hosted` in another terminal, then `node tests/session.mjs`. That server runs hosted mode against a Supabase address that does not exist; the test answers those requests itself, blocks real Supabase addresses and reads lot data from the fictional demo, so no account or key is used.
 

@@ -153,6 +153,12 @@ export type Rental = {
   daily_rate?: number;
   billed_days?: number;
   extra_days?: number;
+  undo_checkin?: {
+    from: "reservation" | "walk";
+    entered: string;
+    arrival?: string;
+    blocked?: string;
+  } | null;
   rate_start?: string;
   terms: string;
   notes: string;
