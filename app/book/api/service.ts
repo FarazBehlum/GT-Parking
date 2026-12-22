@@ -80,6 +80,57 @@ function overLimit(request: Request, operation: string) {
   return ++bucket.count > (operation === "checkout" ? 5 : 60);
 }
 
+// Use the exact notification URL and raw body for both test and booking events.
+function signedPaymentId(
+  request: Request,
+  raw: string,
+  cfg: Pick<Settings, "origin" | "signing">,
+): string | Response {
+  if (!cfg.signing || !cfg.origin) return json({}, 503);
+  const expected = createHmac("sha256", cfg.signing)
+    .update(cfg.origin + "/book/api?webhook" + raw)
+    .digest();
+  const signature = Buffer.from(
+    request.headers.get("x-square-hmacsha256-signature") || "",
+    "base64",
+  );
+  if (
+    signature.length !== expected.length ||
+    !timingSafeEqual(signature, expected)
+  )
+    return json({}, 403);
+  const event = JSON.parse(raw);
+  if (!["payment.created", "payment.updated"].includes(event.type))
+    return json({});
+  const id = field(event.data?.object?.payment?.id);
+  if (!/^[A-Za-z0-9_-]+$/.test(id)) return invalid();
+  return id;
+}
+
+// Sandbox setup can verify delivery before the isolated checkout database exists.
+// This mode never opens checkout, posts a payment, or reads a customer's details.
+export async function sandboxNotification(
+  request: Request,
+  env: NodeJS.ProcessEnv = process.env,
+) {
+  if (env.GT_BOOKING_MODE !== "sandbox-verify") return json({}, 503);
+  if (Number(request.headers.get("content-length")) > 131072)
+    return json({}, 413);
+  const raw = await request.text();
+  if (raw.length > 131072) return json({}, 413);
+  try {
+    const id = signedPaymentId(request, raw, {
+      origin: env.GT_BOOKING_ORIGIN || "",
+      signing: env.GT_SQUARE_WEBHOOK_KEY || "",
+    });
+    if (typeof id !== "string") return id;
+    console.info("Square Sandbox payment notification verified");
+    return json({ verified: true, sandbox: true });
+  } catch {
+    return invalid();
+  }
+}
+
 export async function bookingRequest(
   request: Request,
   cfg: Settings,
@@ -148,23 +199,8 @@ export async function bookingRequest(
     const raw = await request.text();
     if (raw.length > (hook ? 131072 : 4096)) return json({}, 413);
     if (hook) {
-      const expected = createHmac("sha256", cfg.signing)
-        .update(cfg.origin + "/book/api?webhook" + raw)
-        .digest();
-      const signature = Buffer.from(
-        request.headers.get("x-square-hmacsha256-signature") || "",
-        "base64",
-      );
-      if (
-        signature.length !== expected.length ||
-        !timingSafeEqual(signature, expected)
-      )
-        return json({}, 403);
-      const event = JSON.parse(raw);
-      if (!["payment.created", "payment.updated"].includes(event.type))
-        return json({});
-      const id = field(event.data?.object?.payment?.id);
-      if (!/^[A-Za-z0-9_-]+$/.test(id)) return invalid();
+      const id = signedPaymentId(request, raw, cfg);
+      if (typeof id !== "string") return id;
       const { payment } = await square("payments/" + encodeURIComponent(id));
       if (
         payment?.id !== id ||
@@ -265,9 +301,12 @@ export async function bookingRequest(
         checkout_options: {
           redirect_url: cfg.origin + "/book?return=1",
           allow_tipping: false,
-          accepted_payment_methods: { bank_account: false },
+          accepted_payment_methods: { apple_pay: true, bank_account: false },
         },
-        pre_populated_data: { buyer_email: guest.email },
+        // Keep fictional guest emails out of Square Sandbox, which rejects example.com.
+        ...(cfg.sandbox
+          ? {}
+          : { pre_populated_data: { buyer_email: guest.email } }),
       },
     );
     if (

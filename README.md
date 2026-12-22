@@ -8,9 +8,9 @@ GT Truck Parking is an internal web app for the team managing 130 truck parking 
 
 Try **[Book and pay](https://app.gttruckparking.com/book/preview)** with fictional driver details and simulated payment. The preview never checks the real lot, reserves a space or charges a card. The existing website request form remains available.
 
-Online rates are **$30 daily, $210 weekly and $750 monthly** until changed. The checkout reserves an available, unblocked space for 15 minutes and requires full payment through Square. Online payments carry no extra manual card fee. A monthly booking covers the first month only.
+Online rates are **$30 daily, $210 weekly and $750 monthly** until changed. The checkout reserves an available, unblocked space for 15 minutes and requires full payment through Square. Square checkout offers card payment and requests Apple Pay on eligible devices at the same price. Online payments carry no extra manual card fee. A monthly booking covers the first month only.
 
-Real checkout defaults to off. The [Square notification URL](docs/online-booking.md#register-the-notification-url) can be registered before configuring checkout. Follow the [Square sandbox and launch guide](docs/online-booking.md) before enabling it. Run `npm run test:book` for isolated checkout tests.
+Real checkout defaults to off. [Sandbox verification](docs/online-booking.md#verify-the-sandbox-connection) checks signed payment notifications while keeping the booking form closed. The [Square notification URL](docs/online-booking.md#register-the-notification-url) can be registered before configuring checkout. Follow the [Square sandbox and launch guide](docs/online-booking.md) before enabling it. Run `npm run test:book` for isolated checkout tests.
 
 ## Monthly parking and leases
 

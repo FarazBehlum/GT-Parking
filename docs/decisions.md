@@ -366,3 +366,7 @@ Use a signed notification and a fresh Square payment lookup before recording a r
 ## D-079 · Square webhook registration
 
 Extend [D-078](#d-078--online-reservations) with [notification URL registration](online-booking.md#register-the-notification-url). Square displays the signature key after subscription creation. Let the URL answer connectivity checks independently while keeping payment processing gated on complete configuration, signature verification and the Square payment lookup.
+
+## D-080 · Sandbox verification and Apple Pay
+
+Extend [D-079](#d-079--square-webhook-registration) with a [Sandbox verification mode](online-booking.md#verify-the-sandbox-connection) that checks signed payment notifications without opening the booking form or writing to the PMS. Enable [Apple Pay](online-booking.md#apple-pay) on the hosted Square link. Square determines wallet availability. Use the existing full-price payment flow for either tender and keep real checkout disabled until isolated booking and release checks pass.

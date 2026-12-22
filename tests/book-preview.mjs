@@ -87,6 +87,7 @@ try {
     assert.equal(await page.getByLabel("Full name").isEditable(), false);
     await page.getByRole("checkbox").check();
     await button(/Preview checkout/).press("Enter");
+    await page.getByText(/Apple Pay on supported devices/).waitFor();
     await button(/Simulate payment/).click();
     await page.getByText(/DEMO-042/).waitFor();
     await fits();

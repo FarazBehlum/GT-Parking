@@ -166,4 +166,6 @@
 
 - R-097. Allow [Square webhook registration](online-booking.md#register-the-notification-url) before the signing key is available. Connectivity checks must have no side effects. Keep rejecting unverified payment events and disabled checkout requests.
 
+- R-098. Verify both signed Square Sandbox payment events independently of live inventory and customer checkout. Offer [Apple Pay](online-booking.md#apple-pay) alongside cards through Square on eligible devices, with identical rates and no manual fee.
+
 [Setup](../README.md)

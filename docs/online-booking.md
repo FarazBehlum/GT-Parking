@@ -8,7 +8,17 @@ The preview uses a fictional driver, simulated availability and simulated paymen
 
 In the Square Developer Console, select **Sandbox → Webhooks → Subscriptions → Add subscription**. For GT Parking staging, use `https://app.gttruckparking.com/book/api?webhook` and select `payment.created` and `payment.updated`. Keep the query string unchanged. For another deployment, use its own origin. [Save the subscription](https://developer.squareup.com/docs/webhooks/step2subscribe) to obtain the signature key. Store that key privately on the server for this subscription.
 
-GET and HEAD verify connectivity. Before checkout is configured, an empty unsigned POST or an unsigned `{}` also checks connectivity. No setup check creates a reservation, stores data or contacts Square. Payment notifications return an error until the server can verify them and record payments. Finish the isolated setup below before sending a test event. Keep live payments disabled during testing.
+GET and HEAD verify connectivity. Before checkout is configured, an empty unsigned POST or an unsigned `{}` also checks connectivity. No setup check creates a reservation, stores data or contacts Square. Payment notifications return an error until the server can verify them and record payments. Use Sandbox verification for a delivery test before setting up a separate booking database. Keep live payments disabled during testing.
+
+## Verify the Sandbox connection
+
+To verify delivery only, use `GT_BOOKING_MODE=sandbox-verify`, `GT_BOOKING_ORIGIN` and the subscription's Sandbox `GT_SQUARE_WEBHOOK_KEY` on the server. Keep the access token separate from the web process in this mode. Only use the test subscription. A [Square test event](https://developer.squareup.com/reference/square/webhook-subscriptions-api/test-webhook-subscription) for each of `payment.created` and `payment.updated` should return HTTP 200. A wrong signature must fail. The handler reports verified delivery without logging the payload, creating a hold, posting money or connecting to the employee database. The public booking URL continues to send visitors to the existing request form. Switch to the isolated checkout environment below to test a paid stay end to end.
+
+## Apple Pay
+
+The server requests Apple Pay on each new [Square checkout link](https://developer.squareup.com/docs/checkout-api/optional-checkout-configurations) alongside card payment. Both use the same amount and verified payment flow. Square handles the wallet on its own page. The preview simulates payment. Sandbox links omit email autofill because placeholder addresses can fail Square's validation.
+
+Before launch, review [Square payment link settings](https://squareup.com/help/us/en/article/8364-customize-square-payment-links) and verify presentation in Safari with an eligible Apple device. Square's [Checkout Settings API](https://developer.squareup.com/docs/checkout-api/checkout-settings) does not support Sandbox. An enabled link flag alone does not demonstrate a wallet transaction.
 
 ## Prices and stay dates
 
@@ -32,7 +42,7 @@ A single checkout pays the entire stay. There is no manual 5% fee, split payment
 
 | Server variable | Value |
 | --- | --- |
-| `GT_BOOKING_MODE` | Leave unset to disable checkout. Use `sandbox` for tests and `production` only at launch. |
+| `GT_BOOKING_MODE` | Leave unset to disable checkout. Use `sandbox-verify` for signed delivery checks, `sandbox` for isolated checkout and `production` only at launch. |
 | `GT_BOOKING_ORIGIN` | Exact HTTPS origin of this deployment, without a trailing slash |
 | `GT_BOOKING_SUPABASE_URL` | Isolated project URL in sandbox, same as `NEXT_PUBLIC_SUPABASE_URL` in production |
 | `GT_BOOKING_SUPABASE_KEY` | Server secret key for that project |

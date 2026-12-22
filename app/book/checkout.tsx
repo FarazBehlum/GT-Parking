@@ -442,8 +442,8 @@ export default function Checkout({
               <input hidden tabIndex={-1} name="website" autoComplete="off" />
               {!preview && (
                 <p className="bookHint">
-                  We’ll hold your space for 15 minutes while you pay through
-                  Square.
+                  We’ll hold your space for 15 minutes. Pay by card or use Apple
+                  Pay on supported devices at Square checkout.
                 </p>
               )}
               <label className="bookAgree">
@@ -473,9 +473,9 @@ export default function Checkout({
           {stage === "sample" && (
             <>
               <p>
-                In the live checkout, Square takes payment while GT Parking
-                holds a space for 15 minutes. This preview uses a simulated
-                payment.
+                At Square checkout, you can pay by card or use Apple Pay on
+                supported devices. We hold your space for 15 minutes. This
+                preview simulates the payment.
               </p>
               <button
                 className="bookNext"

@@ -1,4 +1,4 @@
-import { bookingRequest, settings } from "./service";
+import { bookingRequest, settings, sandboxNotification } from "./service";
 export const runtime = "nodejs";
 
 function isNotificationUrl(request: Request) {
@@ -51,6 +51,11 @@ export async function POST(request: Request) {
     (await emptyProbe(request))
   )
     return reachable();
+  if (
+    isNotificationUrl(request) &&
+    process.env.GT_BOOKING_MODE === "sandbox-verify"
+  )
+    return sandboxNotification(request);
   return Response.json(
     { error: "Online checkout is not open." },
     { status: 503, headers: { "Cache-Control": "no-store" } },

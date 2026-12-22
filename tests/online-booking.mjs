@@ -1,5 +1,9 @@
 import { createHmac, randomUUID } from "node:crypto";
-import { bookingRequest, settings } from "../.local-book/book/api/service.js";
+import {
+  bookingRequest,
+  settings,
+  sandboxNotification,
+} from "../.local-book/book/api/service.js";
 import { PGlite } from "@electric-sql/pglite";
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
@@ -80,7 +84,16 @@ const send = async (url, opts) => {
     }
     assert(url.startsWith("https://connect.squareupsandbox.com/v2/"));
     if (opts.method === "POST") {
+      assert.equal(body.pre_populated_data, undefined);
       assert.equal(body.checkout_options.allow_tipping, false);
+      assert.equal(
+        body.checkout_options.accepted_payment_methods.apple_pay,
+        true,
+      );
+      assert.equal(
+        body.checkout_options.accepted_payment_methods.bank_account,
+        false,
+      );
       assert.equal(
         body.checkout_options.redirect_url,
         origin + "/book?return=1",
@@ -131,6 +144,51 @@ const hook = async (id, signed = true) => {
     "x-square-hmacsha256-signature": signed ? sig : "bad",
   });
 };
+const setup = { ...env, GT_BOOKING_MODE: "sandbox-verify" };
+assert.equal(settings(setup), null);
+for (const type of ["payment.created", "payment.updated"]) {
+  const raw = JSON.stringify({
+    type,
+    data: { object: { payment: { id: "sample" } } },
+  });
+  const url = origin + "/book/api?webhook";
+  const signature = createHmac("sha256", cfg.signing)
+    .update(url + raw)
+    .digest("base64");
+  const notification = (body = raw) =>
+    new Request(url, {
+      method: "POST",
+      headers: { "x-square-hmacsha256-signature": signature },
+      body,
+    });
+  assert.equal((await sandboxNotification(notification(), env)).status, 503);
+  assert.equal(
+    (
+      await sandboxNotification(notification(), {
+        ...setup,
+        GT_SQUARE_WEBHOOK_KEY: "",
+      })
+    ).status,
+    503,
+  );
+  assert.equal(
+    (await sandboxNotification(notification(raw + " "), setup)).status,
+    403,
+  );
+  assert.equal(
+    (
+      await sandboxNotification(notification(), {
+        ...setup,
+        GT_BOOKING_ORIGIN: "https://wrong.example.com",
+      })
+    ).status,
+    403,
+  );
+  assert.deepEqual(
+    await (await sandboxNotification(notification(), setup)).json(),
+    { verified: true, sandbox: true },
+  );
+}
 const checkout = {
   op: "checkout",
   plan: "weekly",

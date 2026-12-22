@@ -2,6 +2,7 @@
 
 ## 2026-12-22
 
+- Requested [Apple Pay](docs/online-booking.md#apple-pay) on Square checkout links and added [signed Sandbox delivery checks](docs/online-booking.md#verify-the-sandbox-connection) without enabling checkout. See [D-080](docs/decisions.md#d-080--sandbox-verification-and-apple-pay).
 - Enabled [Square notification URL registration](docs/online-booking.md#register-the-notification-url) before signing key setup. Payment processing stays disabled until configured. See [D-079](docs/decisions.md#d-079--square-webhook-registration).
 
 ## 2026-12-21
