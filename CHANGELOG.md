@@ -2,7 +2,7 @@
 
 ## 2026-12-22
 
-- Added a read-only [booking audit](tools/booking-audit.sql) and [expired link retries](docs/online-booking.md#closing-checks). Tested locally, pending deployment.
+- Added a read-only [booking audit](tools/booking-audit.sql) and [expired link retries](docs/online-booking.md#closing-checks). Applied and verified in the [isolated booking Sandbox](docs/production.md#sandbox-cleanup-verification). The audit now flags missing review notes and unexpected postings.
 
 - Added [Undo check-in](README.md#undo-check-in) for stays checked in by accident. A reservation goes back to Reserved with its payments. An unpaid walk-in is cancelled and its space reopens. Staff can undo on the same day, managers and admins later. Needs the [undo check-in migration](supabase/migrations/20261222230000_undo_checkin.sql), applied to staging with the app code on December 22; see [current staging host](docs/production.md#current-staging-host). See [D-086](docs/decisions.md#d-086--undo-check-in).
 - Removed weekly stays from online booking at the owner's request ([D-085](docs/decisions.md#d-085--online-booking-without-weekly-stays)). Customers can book daily ($30) or monthly ($750). The form, server and database all refuse weekly.

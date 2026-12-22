@@ -604,11 +604,16 @@ assert.ok(Number(summary.confirmed) > 0);
 assert.equal(Number(summary.discrepancies), 0);
 assert.ok(Number(summary.review_orders) > 0);
 assert.ok(Number(summary.extra_payments) > 0);
+assert.equal(Number(summary.exception_flags), 0);
 await db.exec("begin");
 await db.query("update payments set amount=amount+1 where rental=$1", [
   confirmation.rental,
 ]);
 assert.equal(Number((await audit()).discrepancies), 1);
+await db.exec(
+  "update desk_items set note='missing' where note like 'Review extra online payment %'",
+);
+assert.ok(Number((await audit()).exception_flags) > 0);
 await db.exec("rollback");
 
 // A full batch of failed cancellations must leave room on the next run.

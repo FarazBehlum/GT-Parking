@@ -89,7 +89,7 @@ Before launch:
 
 ### Closing checks
 
-Run the read-only [booking audit](../tools/booking-audit.sql) privately. It compares all confirmed bookings with their original online advances, including the amount and Square payment reference. Investigate any discrepancies. Review orders and extra payments are historical counts, including resolved cases. Compare the same orders with Square separately. The gross total excludes refunds, fees and disputes and is not a payout balance.
+Run the read-only [booking audit](../tools/booking-audit.sql) privately. It compares all confirmed bookings with their original online advances, including the amount and Square payment reference. Investigate any discrepancies. The exception_flags count identifies review or extra payments with missing handover references, unexpected online advances or a stay attached to a review order. Investigate archived or edited notes before treating a flag as a posting error. Review orders and extra payments are historical counts, including resolved cases. Compare the same orders with Square separately. The gross total excludes refunds, fees and disputes and is not a payout balance.
 
 After the [cleanup migration](../supabase/migrations/20261222230100_rotate_expired_booking_links.sql), each run claims up to 25 due links. Unresolved links become eligible again after five minutes. The reported remaining count covers only that batch. Check repeated failures against Square before intervening. Inventory still releases at the original expiry.
 

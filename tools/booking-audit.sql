@@ -8,9 +8,21 @@ with matched as (
   left join public.payments p on p.rental=b.rental and p.employee=b.actor
   where b.state='confirmed'
   group by b.token
+), exceptions as (
+  select payment_id, rental, 'Review online payment ' as prefix
+  from gt_internal.online_bookings where state='review'
+  union all
+  select payment_id, null, 'Review extra online payment '
+  from gt_internal.online_extra_payments
 )
 select count(*) as confirmed, coalesce(sum(cents),0) as gross_cents,
   count(*) filter (where receipts<>1 or valid is not true) as discrepancies,
   (select count(*) from gt_internal.online_bookings where state='review') as review_orders,
-  (select count(*) from gt_internal.online_extra_payments) as extra_payments
+  (select count(*) from gt_internal.online_extra_payments) as extra_payments,
+  (select count(*) from exceptions e
+   where e.rental is not null or e.payment_id is null
+      or exists (select from public.payments p
+                 where p.note='Online · '||e.payment_id)
+      or not exists (select from public.desk_items d where d.kind='handover'
+                     and starts_with(d.note,e.prefix||e.payment_id||' for '))) as exception_flags
 from matched;

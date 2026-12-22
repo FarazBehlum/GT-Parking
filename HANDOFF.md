@@ -97,7 +97,7 @@ Found in Claude's review of b4c6479. Findings 1 to 4 are fixed in [D-083](docs/d
      - A payment made inside the hold but reported after it ended was confirmed while the space was free. When the desk had sold the space after the hold ended, the same late payment went to review with one staff note, and the space wasn't double-booked.
      - The test database shows each paid stay as reserved, with customer, truck, a Square advance for the full price and history entries. Finished holds keep no guest details.
    - Not checked: the staff screens for these test stays (staging's staff app reads the staging project, not the test project), and the daily close count itself.
-   - The [cleanup migration](supabase/migrations/20261222230100_rotate_expired_booking_links.sql) passed local tests with 26 expired links. Still needs isolated deployment and monitoring.
+   - The [cleanup migration](supabase/migrations/20261222230100_rotate_expired_booking_links.sql) passed local tests with 26 expired links. Applied to the isolated booking Sandbox only. See the [verification record](docs/production.md#sandbox-cleanup-verification).
    - Work through every check in [payment and recovery checks](docs/online-booking.md#payment-and-recovery-checks). Skip the [confirmation email](docs/online-booking.md#confirmation-emails) checks while emails are on hold.
    - The hosted Sandbox link can't process Apple Pay, so test Apple Pay through `/book/test` only.
 5. Before 2026-12-29, or when testing ends:
