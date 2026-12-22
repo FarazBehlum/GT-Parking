@@ -359,7 +359,7 @@ Extend [D-076](#d-076--card-fee-at-payment) to [split payments](../README.md#car
 
 ## D-078 · Online reservations
 
-Extend [D-076](#d-076--card-fee-at-payment) and [D-077](#d-077--split-payment-card-fees) with a separate [online flow](online-booking.md). The owner selected $30 per day, $210 per week and $750 for the first month, with no scheduled rate change. Keep manual monthly renewal. Take the full parking price at Square checkout without the manual fee. Select from the entire unblocked lot, with a 15-minute hold that also protects against competing desk bookings.
+Extend [D-076](#d-076--card-fee-at-payment) and [D-077](#d-077--split-payment-card-fees) with a separate [online flow](online-booking.md). The owner selected $30 per day, $210 per week and $750 for the first month, with no scheduled rate change. Weekly online stays were later removed by [D-085](#d-085--online-booking-without-weekly-stays). Keep manual monthly renewal. Take the full parking price at Square checkout without the manual fee. Select from the entire unblocked lot, with a 15-minute hold that also protects against competing desk bookings.
 
 Use a signed notification and a fresh Square payment lookup before recording a reservation and its advance in one transaction. A return to the website alone never confirms a stay. Staff review late and mismatched payments. Keep the public request form until isolated sandbox verification and the release review are complete.
 
@@ -392,3 +392,7 @@ A second payment on an order that's already paid keeps the confirmed stay, is ac
 ## D-084 · Checkout without email settings
 
 Replace the rule in [D-082](#d-082--booking-confirmation-emails) that `production` checkout stays closed until Postmark is configured. Production checkout no longer requires `GT_POSTMARK_TOKEN` and `GT_MAIL_FROM`. The owner chose this while emails are on hold, so online payments can launch without them. Customers see their confirmation number on screen, as they do today. Leave the [email migration](../supabase/migrations/20261222200000_booking_confirmation_emails.sql) unapplied while emails are on hold. Otherwise it queues names and addresses that are never sent. When emails resume, set both values and apply the migration together. A sender that is set must still be a valid address.
+
+## D-085 · Online booking without weekly stays
+
+Replace the weekly option in [D-078](#d-078--online-reservations). The owner removed it on 2026-12-22 after the Sandbox checks showed that online weekly stays were saved with no rate plan. Their invoices read "Parking charge" and, unlike daily stays, they wouldn't prompt staff for extra days after the week. Online booking now offers **daily at $30** and **monthly at $750** only. The booking form has no Weekly button, the server refuses a weekly plan, and a [database rule](../supabase/migrations/20261222220000_online_booking_without_weekly.sql) refuses new weekly holds. Staff can still arrange longer stays at the desk.

@@ -346,7 +346,7 @@ export async function bookingRequest(
       typeof q.departure !== "string" ||
       !day.test(q.arrival) ||
       !day.test(q.departure) ||
-      !["daily", "weekly", "monthly"].includes(q.plan)
+      !["daily", "monthly"].includes(q.plan)
     )
       return invalid();
     const dates = {

@@ -231,7 +231,7 @@ for (const type of ["payment.created", "payment.updated"]) {
 }
 const checkout = {
   op: "checkout",
-  plan: "weekly",
+  plan: "daily",
   arrival: "2035-01-01",
   departure: "2035-01-15",
   cents: 42000,
@@ -262,8 +262,20 @@ assert.equal(
   403,
 );
 assert.equal(
-  (await call({ ...checkout, op: "availability", rates: { weekly: 1 } })).cents,
+  (await call({ ...checkout, op: "availability", rates: { daily: 1 } })).cents,
   42000,
+);
+// Weekly was dropped from online booking (D-085): the server and the database refuse it.
+assert.equal(
+  (await call({ ...checkout, op: "availability", plan: "weekly" })).status,
+  400,
+);
+await assert.rejects(
+  db.query(
+    "insert into gt_internal.online_bookings(token,space,first_day,last_day,plan,cents,guest,actor) values($1,1,'2035-01-01','2035-01-08','weekly',21000,'{}',$2)",
+    [randomUUID(), actor],
+  ),
+  /online_bookings_online_plans/,
 );
 assert.equal((await call({ ...checkout, cents: 1 })).status, 409);
 assert.equal((await status(checkout.token)).state, "unknown");
@@ -360,29 +372,29 @@ assert.equal(sweep.removed, 1);
 // The mismatched daily payment went to review and gets none.
 assert.equal(sweep.emailed, 2);
 assert.equal(mails.length, 2);
-const [weekMail, monthMail] = mails;
-const weekNumber = "CNF-" + String(confirmation.rental).padStart(6, "0");
-assert.equal(weekMail.To, "test@example.com");
-assert.equal(weekMail.From, env.GT_MAIL_FROM);
-assert.equal(weekMail.ReplyTo, "gt.businessgroupfl@gmail.com");
-assert.equal(weekMail.MessageStream, "outbound");
+const [firstMail, monthMail] = mails;
+const firstNumber = "CNF-" + String(confirmation.rental).padStart(6, "0");
+assert.equal(firstMail.To, "test@example.com");
+assert.equal(firstMail.From, env.GT_MAIL_FROM);
+assert.equal(firstMail.ReplyTo, "gt.businessgroupfl@gmail.com");
+assert.equal(firstMail.MessageStream, "outbound");
 assert.equal(
-  weekMail.Subject,
-  "Your GT Truck Parking reservation " + weekNumber,
+  firstMail.Subject,
+  "Your GT Truck Parking reservation " + firstNumber,
 );
 for (const part of [
   "Hi Test,",
-  "Confirmation number: " + weekNumber,
-  "Plan: Weekly",
+  "Confirmation number: " + firstNumber,
+  "Plan: Daily",
   "Arrival: Monday, January 1, 2035",
   "Departure: Monday, January 15, 2035",
   "Vehicle plate: TEST-ONLINE",
   "Paid: $420.00 through Square",
   "(864) 524-8244",
 ])
-  assert(weekMail.TextBody.includes(part), part);
-assert(!weekMail.TextBody.includes("first month"));
-assert(weekMail.HtmlBody.includes(weekNumber));
+  assert(firstMail.TextBody.includes(part), part);
+assert(!firstMail.TextBody.includes("first month"));
+assert(firstMail.HtmlBody.includes(firstNumber));
 assert(monthMail.TextBody.includes("Paid: $750.00"));
 assert(monthMail.TextBody.includes("covers the first month"));
 assert.deepEqual(
@@ -392,7 +404,7 @@ assert.deepEqual(
       [actor],
     )
   ).rows[0],
-  { number: weekNumber, recipient: "test@example.com" },
+  { number: firstNumber, recipient: "test@example.com" },
 );
 assert.equal((await call({}, "?cleanup", cron)).emailed, 0);
 assert.equal(mails.length, 2);

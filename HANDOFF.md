@@ -30,7 +30,7 @@ Background on the test:
 
 The flow: the customer picks a plan → `availability` → `checkout` creates a 15-minute hold for the full price, recalculated by the database. Then a Square quick-pay link is created (card + Apple Pay, no tip, no 5% fee, browser token as idempotency key) and attached to the hold. Only a signed `payment.created`/`payment.updated` webhook, followed by a fresh `GET /v2/payments/{id}`, can post the stay and the Square advance together. A payment must be COMPLETED, at the right location, with an order, in USD and at the held amount. Anything else goes to staff review. A scheduler calls `?cleanup` every minute.
 
-Rates are in [options.ts](app/book/options.ts): $30 a day, $210 a week, $750 for the first month (cents). The owner chose these in Codex's session and set no end date.
+Rates are in [options.ts](app/book/options.ts): $30 a day and $750 for the first month (cents). Weekly was removed on 2026-12-22 ([D-085](docs/decisions.md#d-085--online-booking-without-weekly-stays)). The owner chose these in Codex's session and set no end date.
 
 ## Square and staging state
 
@@ -92,7 +92,15 @@ Found in Claude's review of b4c6479. Findings 1 to 4 are fixed in [D-083](docs/d
    - Done: a separate Supabase test project with every migration except the email one, a disabled `Online reservations` employee and signups off.
    - Done: staging (`app.gttruckparking.com`) runs 4697733 in `sandbox` mode against that project, with cleanup every minute. Staff screens on staging still use the staging project and don't show test bookings.
    - Passed on 2026-12-22 on staging: a paid daily booking (test card) became a reserved stay with its customer, truck and a $30 Square advance, with no review notes. An unpaid booking held its space and expired on its own after 15 minutes, and its Square link stopped working. **Start over** released the space at once and deleted the Square link, and pressing it twice did no harm. A second checkout from the same phone number was refused.
-   - Still to check: weekly and monthly plans, a sold-out lot, desk and web booking the same space, a declined card, duplicate or delayed notifications and a wrong amount. Then compare the receipt, folio, shift notes and daily close in the test project.
+   - Also passed on 2026-12-22, driven from the server with Square Sandbox test payments (a payment link's order stays a draft until Square's page opens it, so the test opened the order first):
+     - Weekly ($210) and monthly ($750) paid and confirmed by Square's real notices. Weekly was then removed ([D-085](docs/decisions.md#d-085--online-booking-without-weekly-stays)).
+     - A declined card left the booking unpaid, and a retry on the same hold confirmed it. Square itself refuses a payment for the wrong amount and a second payment on a paid order.
+     - A payment from outside any booking was ignored, a forged notice got 403, and three resent notices changed nothing.
+     - A sold-out lot shows "No spaces are left for these dates". The desk can't book a space during its online hold ("Space held during online checkout").
+     - A payment made inside the hold but reported after it ended was confirmed while the space was free. When the desk had sold the space after the hold ended, the same late payment went to review with one staff note, and the space wasn't double-booked.
+     - The test database shows each paid stay as reserved, with customer, truck, a Square advance for the full price and history entries. Finished holds keep no guest details.
+   - Not checked: the staff screens for these test stays (staging's staff app reads the staging project, not the test project), and the daily close count itself.
+   - Open: the cleanup job retries forever a hold whose Square order can't be cancelled, such as one with a cancelled payment attached. The link is gone and the space is free, but each one takes one of the 25 places per run. If many build up, newer expired links could stay payable. Seen only with orders the test opened by hand, so it isn't known whether real checkouts hit it.
    - Work through every check in [payment and recovery checks](docs/online-booking.md#payment-and-recovery-checks). Skip the [confirmation email](docs/online-booking.md#confirmation-emails) checks while emails are on hold.
    - The hosted Sandbox link can't process Apple Pay, so test Apple Pay through `/book/test` only.
 5. Before 2026-12-29, or when testing ends:

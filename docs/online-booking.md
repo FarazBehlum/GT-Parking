@@ -37,7 +37,6 @@ The [online rates](../app/book/options.ts) are final USD amounts in cents. They 
 | Plan | Price | Period |
 | --- | ---: | --- |
 | Daily | $30 | Eastern departure date minus arrival date, minimum one day, up to 31 days |
-| Weekly | $210 | One to four weeks, departure seven days after arrival per week |
 | Monthly | $750 | Through the day before the next monthly anniversary, with manual renewal |
 
 A single checkout pays the entire stay. There is no manual 5% fee, split payment or recurring charge. Online customers do not sign in to the employee application or choose a numbered space.
@@ -104,7 +103,7 @@ The public website at gttruckparking.com is one page hosted on Netlify. Its sour
 2. **Add the button.** In `index.html`, inside `<div class="reserve-info">`, right after the `<p class="sub">` paragraph, add:
    ```html
    <p><a class="btn blue" href="https://app.gttruckparking.com/book">Reserve space online</a></p>
-   <p>Book and pay in a few minutes: $30 a day, $210 a week or $750 for the first month. Prefer to talk first? Send the request form or call us.</p>
+   <p>Book and pay in a few minutes: $30 a day or $750 for the first month. Prefer to talk first? Send the request form or call us.</p>
    ```
    Change the header's **Reserve Your Spot** link to the same address with the label **Reserve space online**. Keep the hero and offer buttons pointing to `#reserve`, so the request form and phone number stay one tap away.
 3. **Fix the prices on the page.** Search `index.html` for `700`. The estimate script still says "standard rate $700/month". Change it to $750 for the first month. Change the section heading from "Online reservation request" to wording that covers both ways to book. The grand opening offer hides itself after December 31, 2026. Leave it unless the rates change.

@@ -87,7 +87,6 @@ export default function Checkout({
   const [plan, setPlan] = useState<Plan>("daily");
   const [start, setStart] = useState(today);
   const [last, setLast] = useState(plus(today, 1));
-  const [weeks, setWeeks] = useState(1);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [reference, setReference] = useState("");
@@ -98,21 +97,14 @@ export default function Checkout({
   const started = useRef(false);
   const title = useRef<HTMLHeadingElement>(null);
   const first = useRef(true);
-  const end =
-    plan === "monthly"
-      ? monthEnd(start)
-      : plan === "weekly"
-        ? plus(start, 7 * weeks)
-        : last;
+  const end = plan === "monthly" ? monthEnd(start) : last;
   const units =
-    plan === "weekly"
-      ? weeks
-      : plan === "monthly"
-        ? 1
-        : Math.max(1, (Date.parse(last) - Date.parse(start)) / 86400000);
+    plan === "monthly"
+      ? 1
+      : Math.max(1, (Date.parse(last) - Date.parse(start)) / 86400000);
   const [paid, setPaid] = useState<number>();
   const total = paid ?? rates[plan] * units;
-  const unit = plan === "daily" ? "day" : plan === "weekly" ? "week" : "month";
+  const unit = plan === "daily" ? "day" : "month";
   const period = units + " " + unit + (units === 1 ? "" : "s");
   const bad =
     !start ||
@@ -182,18 +174,9 @@ export default function Checkout({
         const result = await request({ op: "status", token });
         if (stopped) return;
         if (result.arrival) {
-          setPlan(result.plan);
+          if (result.plan in plans) setPlan(result.plan);
           setStart(result.arrival);
           setLast(result.departure);
-          setWeeks(
-            Math.max(
-              1,
-              Math.round(
-                (Date.parse(result.departure) - Date.parse(result.arrival)) /
-                  (7 * 86400000),
-              ),
-            ),
-          );
           setExpires(result.expires);
         }
         if (result.state === "confirmed") {
@@ -419,18 +402,6 @@ export default function Checkout({
                       onChange={(e) => setLast(e.target.value)}
                     />
                   </label>
-                ) : plan === "weekly" ? (
-                  <label>
-                    Weeks
-                    <select
-                      value={weeks}
-                      onChange={(e) => setWeeks(Number(e.target.value))}
-                    >
-                      {[1, 2, 3, 4].map((n) => (
-                        <option key={n}>{n}</option>
-                      ))}
-                    </select>
-                  </label>
                 ) : (
                   <label>
                     Park through
@@ -441,11 +412,7 @@ export default function Checkout({
               <p className="bookHint">
                 {plan === "monthly"
                   ? "One calendar month, paid upfront. No automatic renewal."
-                  : plan === "weekly"
-                    ? "Each week covers seven days. Departure on " +
-                      format(end) +
-                      "."
-                    : "One day minimum. Your stay follows Eastern time."}{" "}
+                  : "One day minimum. Your stay follows Eastern time."}{" "}
                 A space is assigned automatically.
               </p>
               {bad && (

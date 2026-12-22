@@ -66,9 +66,7 @@ try {
       );
     await fits();
     assert.match(await summary.innerText(), /\$30.00/);
-    await button(/Weekly/).click();
-    await page.getByLabel("Weeks").selectOption("2");
-    assert.match(await summary.innerText(), /\$420.00/);
+    assert.equal(await button(/Weekly/).count(), 0);
     await button(/Monthly/).click();
     await page.getByLabel("Arrival").fill("2035-01-31");
     assert.equal(
@@ -95,7 +93,7 @@ try {
     await page.close();
   }
   console.log(
-    "Desktop and mobile preview, weekly, month end, simulated payment, no network checkout and disabled API passed",
+    "Desktop and mobile preview, no weekly plan, month end, simulated payment, no network checkout and disabled API passed",
   );
 } finally {
   await browser.close();

@@ -162,7 +162,7 @@
 
 - R-095. For [split payments](../README.md#card-processing-fee), calculate and round the fee only on each receipt marked for the credit fee. Preview the card amount and total, clear confirmation after changes, save all parts together and keep each fee tied to its receipt for adjustments.
 
-- R-096. Offer [online reservations](../README.md#online-reservations) at $30 daily, $210 weekly and $750 monthly until changed. Automatically hold any available unblocked numbered space for the full stay during checkout. Require the full amount up front through Square without a separate manual card fee. Confirm a paid PMS reservation once per verified payment. Route late or mismatched payments to staff review. Keep preview and test payments separate from real bookings.
+- R-096. Offer [online reservations](../README.md#online-reservations) at $30 daily and $750 monthly until changed (weekly removed by R-102). Automatically hold any available unblocked numbered space for the full stay during checkout. Require the full amount up front through Square without a separate manual card fee. Confirm a paid PMS reservation once per verified payment. Route late or mismatched payments to staff review. Keep preview and test payments separate from real bookings.
 
 - R-097. Allow [Square webhook registration](online-booking.md#register-the-notification-url) before the signing key is available. Connectivity checks must have no side effects. Keep rejecting unverified payment events and disabled checkout requests.
 
@@ -173,5 +173,7 @@
 - R-100. Email each online customer a [confirmation](online-booking.md#confirmation-emails) once Square payment is verified. Include the confirmation number, dates, plan, plate, amount paid and office contact details. Send exactly one email per confirmed stay, none for payments in staff review, and retry without delaying payment handling. Record sends in team activity and tell staff in shift notes when an email cannot be delivered.
 
 - R-101. Confirm an online payment made before its hold expired, even when Square's notification arrives later, if the space is still free. Send a second payment on a paid order to staff review once without affecting the stay. Tell customers the cause and next step for duplicate, changed, expired and repriced checkouts. Let a customer who left Square unpaid continue to the same payment link or release the hold and start again.
+
+- R-102. Offer only daily and monthly stays online ([D-085](decisions.md#d-085--online-booking-without-weekly-stays)). Refuse a weekly plan in the booking form, on the server and in the database.
 
 [Setup](../README.md)
