@@ -16,7 +16,7 @@ Real checkout defaults to off. [Sandbox verification](docs/online-booking.md#ver
 
 Automatic [confirmation emails](docs/online-booking.md#confirmation-emails) through Postmark are built but **on hold**. Customers get no email yet. They see their confirmation number on screen after paying.
 
-Use the [closing checks](docs/online-booking.md#closing-checks) to reconcile confirmed bookings and investigate expired links.
+Use the [closing checks](docs/online-booking.md#closing-checks) to reconcile confirmed bookings, investigate expired links and follow up on refunds. A refund alert leaves the reservation and ledger unchanged until staff review Square and the folio.
 
 For an iPhone trial, use the temporary [Apple Pay Sandbox test](docs/online-booking.md#iphone-wallet-test) in Safari. It runs against a fictional lot only and requires a test invitation. The public preview still simulates payment.
 

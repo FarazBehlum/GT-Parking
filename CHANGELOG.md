@@ -2,6 +2,7 @@
 
 ## 2026-12-22
 
+- Resolved the [Sandbox payment exceptions](docs/production.md#sandbox-payment-exceptions). Added [refund checks](docs/decisions.md#d-089--square-refund-review), checkout labels and order verification for missing links. Deployed to isolated booking Sandbox on staging. Live payments and confirmation emails remain disabled.
 - Added a read-only [booking audit](tools/booking-audit.sql) and [expired link retries](docs/online-booking.md#closing-checks). Applied and verified in the [isolated booking Sandbox](docs/production.md#sandbox-cleanup-verification). The audit now flags missing review notes and unexpected postings.
 
 - Added [Undo check-in](README.md#undo-check-in) for stays checked in by accident. A reservation goes back to Reserved with its payments. An unpaid walk-in is cancelled and its space reopens. Staff can undo on the same day, managers and admins later. Needs the [undo check-in migration](supabase/migrations/20261222230000_undo_checkin.sql), applied to staging with the app code on December 22; see [current staging host](docs/production.md#current-staging-host). See [D-086](docs/decisions.md#d-086--undo-check-in).

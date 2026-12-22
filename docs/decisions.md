@@ -408,3 +408,9 @@ A short pop-up after check-in was rejected because it misses mistakes noticed la
 ## D-087 · Expired checkout retries
 
 The [cleanup migration](../supabase/migrations/20261222230100_rotate_expired_booking_links.sql) gives each claimed link a five-minute retry delay so 25 unresolved orders cannot block newer links. A retry never extends a hold or proves cancellation. Keep uncertain orders available for payment review.
+
+## D-089 · Square refund review
+
+A refunded Square payment can still appear completed. Route a payment with refund activity to review before creating a stay. After confirmation, preserve the reservation and advance and flag new refund amounts for staff. Never issue money or change a customer balance from the notification alone. See [closing checks](online-booking.md#closing-checks) and the [Sandbox evidence](production.md#sandbox-payment-exceptions).
+
+Tag new checkout payments with a fixed label so an early notification for an unattached order can retry. A missing link alone cannot release a hold early. Require the canceled order ID from the deletion response or verify the original order, location and canceled state at Square.
