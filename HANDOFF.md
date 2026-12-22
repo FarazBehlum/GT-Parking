@@ -1,5 +1,7 @@
 # Handoff: online reservations with Square payment
 
+**Staff verification, 2026-12-22.** The [six Sandbox bookings and Daily close](docs/production.md#sandbox-staff-verification) passed on desktop and phone. The isolated project has no saved close. Saving and duplicate protection passed in disposable Postgres. The temporary staff identity was removed. Live payments and emails remain disabled.
+
 **Latest Sandbox reconciliation, 2026-12-22.** See [payment exceptions](docs/production.md#sandbox-payment-exceptions) and [closing checks](docs/online-booking.md#closing-checks). The expired order was canceled, the unbooked $60 was refunded and the separate $30 test payment was excluded. Six advances matched $1,170, with no open payment review notes. Keep live payments and emails disabled. The dated notes below preserve earlier stages of testing.
 
 Written 2026-12-22 at 10:20 ET from Codex's session (2026-12-21 19:06 to 2026-12-22 10:02 ET) and Claude's review that morning. Updated at 10:45 ET with the [confirmation email](#confirmation-emails-postmark) work, and again at 11:05 ET after the Apple Pay test was verified and review findings 1 to 5 were settled. Codex stopped at its usage limit in the middle of an iPhone payment test. Its two later attempts to write this file (10:16 and 10:38 ET) were interrupted before they changed anything.
@@ -45,7 +47,7 @@ Staging server (details only in `.local-hosting/README.md`):
 - The iPhone test worker runs as its own process under the server's process manager and listens on a local socket. Its invitation expires **2026-12-29**, and the worker exits then.
 - `.local-hosting/README.md` now records the worker process and where its owner-only settings live. It still doesn't list the web process's environment variables.
 
-Not done yet: no isolated Supabase test project, no `sandbox` or `production` mode, no cleanup scheduler, no live Square credentials, no Postmark account.
+At that earlier checkpoint, the isolated project, checkout mode and cleanup scheduler were pending. The [later staging record](docs/production.md#current-staging-host) covers their setup.
 
 ## Confirmation emails (Postmark)
 
@@ -98,7 +100,7 @@ Found in Claude's review of b4c6479. Findings 1 to 4 are fixed in [D-083](docs/d
      - A sold-out lot shows "No spaces are left for these dates". The desk can't book a space during its online hold ("Space held during online checkout").
      - A payment made inside the hold but reported after it ended was confirmed while the space was free. When the desk had sold the space after the hold ended, the same late payment went to review with one staff note, and the space wasn't double-booked.
      - The test database shows each paid stay as reserved, with customer, truck, a Square advance for the full price and history entries. Finished holds keep no guest details.
-   - Not checked: the staff screens for these test stays (staging's staff app reads the staging project, not the test project), and the daily close count itself.
+   - Verified [staff screens and Daily close](docs/production.md#sandbox-staff-verification) with a local hosted-mode staff app connected only to the booking test project. Shared staging continues to use its own employee database.
    - The [cleanup migration](supabase/migrations/20261222230100_rotate_expired_booking_links.sql) passed local tests with 26 expired links. Applied to the isolated booking Sandbox only. See the [verification record](docs/production.md#sandbox-cleanup-verification).
    - Work through every check in [payment and recovery checks](docs/online-booking.md#payment-and-recovery-checks). Skip the [confirmation email](docs/online-booking.md#confirmation-emails) checks while emails are on hold.
    - The hosted Sandbox link can't process Apple Pay, so test Apple Pay through `/book/test` only.

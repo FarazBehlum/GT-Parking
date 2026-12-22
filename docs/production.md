@@ -136,3 +136,20 @@ Across this location's test payments, the $1,560 gross less the $60 completed re
 The isolated booking project recorded the [refund review migration](../supabase/migrations/20261222230200_online_refund_review.sql) as 20261222221216. Match by name and content before synchronizing histories. Rolled-back database tests covered a refund before confirmation and duplicate and increasing refunds after confirmation. The [closing checks](online-booking.md#closing-checks) distinguish open notes from historical reviews.
 
 Staging ran the booking changes at 11c26ff against only the isolated booking project. A new unpaid fictional checkout carried the payment label. Deleting its link returned the canceled order ID. Reading it again returned 404, while a repeat deletion returned 200 with only the link ID. The updated server checked the matching canceled order and location, released the hold, and returned expired on a repeat request. The final audit showed zero pending holds, open reviews, refund checks or ledger discrepancies. The wallet worker remained online with zero restarts. Live payments and confirmation emails stayed disabled.
+
+### Sandbox staff verification
+
+On December 22, 2026, a temporary employee with the staff role used the current app locally in hosted mode against the isolated booking test project. The [browser check](../tests/booking-staff.mjs) passed at 1366 and 390 pixels. Each confirmed stay appeared on its arrival date with the correct confirmation, space and paid status. Each folio showed the expected dates, full amount received, no processing fee and zero balance. Receipts and the Online reservations entry in Daily close each showed the same six advances.
+
+| December 22 Eastern | Count |
+| --- | ---: |
+| Daily advances, one $30 and three $60 | $210 |
+| Earlier weekly advance, before weekly checkout was removed | $210 |
+| Monthly advance | $750 |
+| Square expected and counted | $1,170 |
+| Cash, Zelle and wire transfers | $0 |
+| Difference | $0 |
+
+The independent Square read matched all six. The [other Sandbox transactions](#sandbox-payment-exceptions) were excluded. A one-cent shortage required an explanation. The test left the day open and removed its temporary employee and sign-in. No live payments or emails were enabled.
+
+The [local database test](../tests/online-booking.mjs) used all migrations and the same six amounts, with seven daily nights for the $210 case. It saved a balanced close as staff and rejected an unexplained shortage and a duplicate close. The [rehearsal instructions](online-booking.md#staff-screen-rehearsal) keep write tests separate from the Sandbox screens.

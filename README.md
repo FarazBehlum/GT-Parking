@@ -18,6 +18,8 @@ Automatic [confirmation emails](docs/online-booking.md#confirmation-emails) thro
 
 Use the [closing checks](docs/online-booking.md#closing-checks) to reconcile confirmed bookings, investigate expired links and follow up on refunds. A refund alert leaves the reservation and ledger unchanged until staff review Square and the folio.
 
+The [staff screen rehearsal](docs/online-booking.md#staff-screen-rehearsal) checks paid arrivals, folios, receipts and Daily close on desktop and phone without closing the test day. The [December 22 check](docs/production.md#sandbox-staff-verification) matched six Square advances totaling $1,170.
+
 For an iPhone trial, use the temporary [Apple Pay Sandbox test](docs/online-booking.md#iphone-wallet-test) in Safari. It runs against a fictional lot only and requires a test invitation. The public preview still simulates payment.
 
 ## Monthly parking and leases

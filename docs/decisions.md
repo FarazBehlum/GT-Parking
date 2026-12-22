@@ -420,3 +420,5 @@ The [migration](../supabase/migrations/20261222230300_wire_transfer.sql) must be
 A refunded Square payment can still appear completed. Route a payment with refund activity to review before creating a stay. After confirmation, preserve the reservation and advance and flag new refund amounts for staff. Never issue money or change a customer balance from the notification alone. See [closing checks](online-booking.md#closing-checks) and the [Sandbox evidence](production.md#sandbox-payment-exceptions).
 
 Tag new checkout payments with a fixed label so an early notification for an unattached order can retry. A missing link alone cannot release a hold early. Require the canceled order ID from the deletion response or verify the original order, location and canceled state at Square.
+
+The [December 22 staff check](production.md#sandbox-staff-verification) verified that the fully refunded review payment with no advance contributed zero to Daily close. Keep unrelated Square activity separate when counting booking receipts.

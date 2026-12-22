@@ -2,6 +2,8 @@
 
 ## 2026-12-22
 
+- Verified six [Sandbox bookings on the staff screens](docs/production.md#sandbox-staff-verification) and a $1,170 Square count with zero difference. Added a [read-only browser check](tests/booking-staff.mjs) and a disposable database rehearsal for saving a close and rejecting duplicate counts.
+
 - Added **Wire transfer** as a no-fee payment method in Record payment, split payments and backdated check-in, with its own line in Daily close and reports. Invoices now list it as a way to pay. Needs the [wire transfer migration](supabase/migrations/20261222230300_wire_transfer.sql), applied to staging before the app code on December 22; see [current staging host](docs/production.md#current-staging-host). See [D-088](docs/decisions.md#d-088--wire-transfers).
 - Resolved the [Sandbox payment exceptions](docs/production.md#sandbox-payment-exceptions). Added [refund checks](docs/decisions.md#d-089--square-refund-review), checkout labels and order verification for missing links. Deployed to isolated booking Sandbox on staging. Live payments and confirmation emails remain disabled.
 - Added a read-only [booking audit](tools/booking-audit.sql) and [expired link retries](docs/online-booking.md#closing-checks). Applied and verified in the [isolated booking Sandbox](docs/production.md#sandbox-cleanup-verification). The audit now flags missing review notes and unexpected postings.

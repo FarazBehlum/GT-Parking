@@ -103,6 +103,17 @@ After the [cleanup migration](../supabase/migrations/20261222230100_rotate_expir
 
 If deleting a link returns 404 or only the matching link ID, the server checks the original order ID, location and canceled state before recording cancellation. An open order with a missing link needs investigation. Check every tender and outstanding fulfillment before [updating the Square order](https://developer.squareup.com/docs/orders-api/manage-orders/update-orders). Never cancel a paid order to solve a missing link. See the [Sandbox cases](production.md#sandbox-payment-exceptions).
 
+### Staff screen rehearsal
+
+Use a disposable staff account and the isolated booking project. Leave shared staging pointed at its own staff database. Pick an open Eastern day with only Square advances on reservations still in Reserved status. The check expects one receipt per stay.
+
+1. Run the [booking audit](../tools/booking-audit.sql) and compare the order and payment IDs, USD amounts and refunds with Square. Run the [fixture query](../tools/booking-staff-fixtures.sql) for the same day. Confirm that the count and cents agree. Keep the encoded output private.
+2. Start the app on loopback with `npx next dev --webpack -H 127.0.0.1 -p 3199`. Set `NEXT_PUBLIC_DEMO=false`, `NEXT_PUBLIC_LOCAL_TRIAL=false` and use only the isolated project's URL and publishable key for `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`. Leave checkout and mail settings unset for this staff server.
+3. In a separate test process set `QA_BOOKING_URL` to that same Supabase URL, `QA_BOOKING_FIXTURES` to the query's one-line value, and `QA_STAFF_EMAIL` and `QA_STAFF_PASSWORD` to the temporary staff credentials. Run [node tests/booking-staff.mjs](../tests/booking-staff.mjs) with Edge installed. Keep service keys out of both processes.
+4. The test checks paid arrivals, agreed and received amounts, balances, receipt IDs and employee totals at two widths. It enters an incorrect count, checks the required explanation, corrects the count and signs out. It blocks parking writes. Stop the local server and remove temporary access.
+
+Run `npm run test:book` for the separate save test in disposable Postgres. It submits the six amounts, rejects an unexplained shortage and prevents closing the unchanged day twice.
+
 ## Website handoff
 
 Complete the release review, confirm cancellation terms, test webhook delivery and cleanup, then configure production with the matching credentials and migration. Replace the website's $700 monthly estimate and dated promotion with the rates above. Point its main booking button to [Book and pay](https://app.gttruckparking.com/book) only after confirming checkout is enabled. Keep a phone or request-form fallback. The preview URL is for testing only.

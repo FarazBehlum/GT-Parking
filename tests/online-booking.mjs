@@ -746,6 +746,71 @@ assert.deepEqual(await claim(), []);
 await db.exec(`update gt_internal.online_bookings set cleanup_retry_at=now()-interval '1 second'
   where link_id='retry-1'`);
 assert.deepEqual(await claim(), ["retry-1"]);
+
+// Rehearse a staff close in disposable Postgres. Keep earlier fictional
+// receipts outside this business day. Seven daily nights replace the old
+// weekly checkout while preserving the six amounts in the Sandbox count.
+const beforeClose = await one("select max(id) as last from payments");
+for (const [arrival, departure, cents] of [
+  ["2036-03-01", "2036-03-02", 3000],
+  ["2036-03-10", "2036-03-17", 21000],
+  ["2036-04-01", "2036-04-30", 75000],
+  ["2036-05-01", "2036-05-03", 6000],
+  ["2036-05-10", "2036-05-12", 6000],
+  ["2036-05-20", "2036-05-22", 6000],
+]) {
+  const q = {
+    ...(cents === 75000 ? month : daily),
+    token: randomUUID(),
+    arrival,
+    departure,
+    cents,
+  };
+  assert.equal(
+    (await call(q, "", { "x-real-ip": "close-" + arrival })).status,
+    200,
+  );
+  assert.equal(await pay(q), "confirmed");
+  assert.equal(await pay(q), "confirmed");
+}
+// Date only these test receipts at noon yesterday, away from the day boundary.
+const { day, receipts, last } = await one(
+  `with batch as (
+     update payments
+     set created=((now() at time zone 'America/New_York')::date-1+time '12:00')
+       at time zone 'America/New_York'
+     where id>$1 and employee=$2 and method='Square' and is_advance
+     returning id,created
+   )
+   select (min(created) at time zone 'America/New_York')::date::text as day,
+     count(*)::int as receipts,max(id) as last from batch`,
+  [beforeClose.last, actor],
+);
+assert.equal(receipts, 6);
+const staff = "00000000-0000-0000-0000-000000000002";
+await db.exec(`set demo.actor='${staff}';
+ set demo.jwt='{"session_id":"${staff}","aal":"aal1"}';
+ set role authenticated;
+ select employee_session('start')`);
+const desk = async (op, p = {}) =>
+  (await one("select public.parking($1,$2) as result", [op, JSON.stringify(p)]))
+    .result;
+const amounts = { Cash: 0, Zelle: 0, "Wire transfer": 0, Square: 1170 };
+const close = { day, lastReceipt: last, ...amounts };
+await assert.rejects(
+  desk("closeDay", { ...close, Square: 1169.99 }),
+  /difference/,
+);
+await desk("closeDay", close);
+await assert.rejects(desk("closeDay", close), /Already closed/);
+const saved = (await desk("read")).closes.filter((c) => c.business_day === day);
+assert.equal(saved.length, 1);
+assert.equal(saved[0].employee, staff);
+assert.deepEqual(saved[0].expected, amounts);
+assert.deepEqual(saved[0].counted, amounts);
+console.log(
+  "Staff close reconciled six online advances at $1,170 and rejected a duplicate",
+);
 await db.close();
 console.log(
   "Online booking rates, permissions, holds, expiry, conflict, payment verification, replay, review, late notifications, extra payments, hold release and confirmation emails passed",
