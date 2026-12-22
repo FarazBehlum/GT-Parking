@@ -70,6 +70,10 @@ assert.deepEqual(cfg.mail, {
   from: env.GT_MAIL_FROM,
 });
 assert.equal(settings({ ...env, GT_POSTMARK_TOKEN: "" }).mail, null);
+assert.equal(
+  settings({ ...env, GT_POSTMARK_TOKEN: "not-the-test-token" }).mail,
+  null,
+);
 assert.equal(settings({ ...env, GT_MAIL_FROM: "Office <bad" }), null);
 const live = {
   ...env,
@@ -86,6 +90,7 @@ assert.equal(
   null,
 );
 let payment;
+let missingLinkOrder;
 const links = new Map();
 let failure;
 const mails = [];
@@ -125,6 +130,7 @@ const send = async (url, opts) => {
     assert(url.startsWith("https://connect.squareupsandbox.com/v2/"));
     if (opts.method === "POST") {
       assert.equal(body.pre_populated_data, undefined);
+      assert.equal(body.payment_note, "GT Parking online reservation");
       assert.equal(body.checkout_options.allow_tipping, false);
       assert.equal(
         body.checkout_options.accepted_payment_methods.apple_pay,
@@ -148,6 +154,10 @@ const send = async (url, opts) => {
         },
       });
     }
+    if (opts.method === "DELETE" && missingLinkOrder)
+      return new Response("{}", { status: 404 });
+    if (missingLinkOrder && url.includes("/orders/"))
+      return Response.json({ order: missingLinkOrder });
     if (opts.method === "DELETE")
       return Response.json({
         cancelled_order_id: "order-" + url.split("/").pop(),
@@ -596,6 +606,79 @@ assert.equal(
 );
 assert.equal((await call({ ...onTime, op: "cancel" })).state, "confirmed");
 assert.equal((await status(onTime.token)).state, "confirmed");
+// A missing link alone cannot establish cancellation. Even a canceled order
+// must match the checkout and location before we release the space.
+const lost = await held("2035-12-01", "2035-12-03", "test-15");
+const cancelLost = () => call({ op: "cancel", token: lost.token });
+missingLinkOrder = {
+  id: "order-" + lost.token,
+  location_id: cfg.location,
+  state: "OPEN",
+};
+assert.equal((await cancelLost()).status, 409);
+missingLinkOrder.state = "COMPLETED";
+assert.equal((await cancelLost()).status, 409);
+missingLinkOrder.state = "CANCELED";
+missingLinkOrder.location_id = "other";
+assert.equal((await cancelLost()).status, 409);
+missingLinkOrder.location_id = cfg.location;
+missingLinkOrder.id = "other";
+assert.equal((await cancelLost()).status, 409);
+assert.equal((await status(lost.token)).state, "pending");
+missingLinkOrder.id = "order-" + lost.token;
+assert.equal((await cancelLost()).state, "released");
+missingLinkOrder = undefined;
+
+// A full or partial refund does not change Square's COMPLETED status.
+const refunded = await held("2036-01-01", "2036-01-03", "test-16");
+for (const cents of [100, refunded.cents]) {
+  assert.equal(
+    await pay(refunded, refunded.cents, {
+      refunded_money: { amount: cents, currency: "USD" },
+    }),
+    "review",
+  );
+}
+assert.equal(await pay(refunded), "review");
+assert.equal(
+  (
+    await one("select rental from gt_internal.online_bookings where token=$1", [
+      refunded.token,
+    ])
+  ).rental,
+  null,
+);
+const pendingRefund = await held("2036-02-01", "2036-02-03", "test-17");
+assert.equal(
+  await pay(pendingRefund, pendingRefund.cents, { refund_ids: ["pending"] }),
+  "review",
+);
+// A refund after posting needs review without silently changing the ledger.
+for (const amount of [100, 100, onTime.cents, 100, onTime.cents]) {
+  assert.equal(
+    await pay(onTime, onTime.cents, {
+      refunded_money: { amount, currency: "USD" },
+    }),
+    "confirmed",
+  );
+}
+assert.equal(
+  (
+    await one(
+      "select count(*)::int as n from desk_items where note like 'Check Square refund for online payment %'",
+    )
+  ).n,
+  2,
+);
+payment = {
+  ...payment,
+  id: "unattached",
+  order_id: "external",
+  refunded_money: undefined,
+};
+assert.equal((await hook(payment.id)).status, 200);
+payment.note = "GT Parking online reservation";
+assert.equal((await hook(payment.id)).status, 503);
 // Reconcile every confirmed booking after duplicate and late notifications.
 const audit = async () =>
   (await db.query(readFileSync("tools/booking-audit.sql", "utf8"))).rows[0];
@@ -605,7 +688,15 @@ assert.equal(Number(summary.discrepancies), 0);
 assert.ok(Number(summary.review_orders) > 0);
 assert.ok(Number(summary.extra_payments) > 0);
 assert.equal(Number(summary.exception_flags), 0);
+assert.equal(
+  Number(summary.open_reviews),
+  Number(summary.review_orders) + Number(summary.extra_payments),
+);
+assert.equal(Number(summary.open_refund_checks), 1);
 await db.exec("begin");
+await db.exec("update desk_items set closed_at=now() where kind='handover'");
+assert.equal(Number((await audit()).open_reviews), 0);
+assert.equal(Number((await audit()).open_refund_checks), 0);
 await db.query("update payments set amount=amount+1 where rental=$1", [
   confirmation.rental,
 ]);

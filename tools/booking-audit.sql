@@ -19,6 +19,13 @@ select count(*) as confirmed, coalesce(sum(cents),0) as gross_cents,
   count(*) filter (where receipts<>1 or valid is not true) as discrepancies,
   (select count(*) from gt_internal.online_bookings where state='review') as review_orders,
   (select count(*) from gt_internal.online_extra_payments) as extra_payments,
+  (select count(*) from exceptions e where exists (
+     select from public.desk_items d where d.kind='handover' and d.closed_at is null
+       and starts_with(d.note,e.prefix||e.payment_id||' for '))) as open_reviews,
+  (select count(*) from gt_internal.online_bookings b
+   where b.state='confirmed' and exists (
+     select from public.desk_items d where d.kind='handover' and d.closed_at is null
+       and starts_with(d.note,'Check Square refund for online payment '||b.payment_id||' on reservation '))) as open_refund_checks,
   (select count(*) from exceptions e
    where e.rental is not null or e.payment_id is null
       or exists (select from public.payments p

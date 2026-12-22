@@ -89,9 +89,19 @@ Before launch:
 
 ### Closing checks
 
+Compare the Square location's completed payments and refunds with the PMS by order ID and payment ID. Count booked advances separately from payments under review, the fictional wallet worker and other sales. A [completed Square payment](https://developer.squareup.com/docs/payments-api/refund-payments) can have a full refund. Check the refund status and amount before rebooking or returning any money. Never post a negative PMS receipt for a payment that had no advance.
+
+New checkout links set a [payment note](https://developer.squareup.com/reference/square/checkout-api/create-payment-link) of **GT Parking online reservation**. This label contains no guest or lookup information. If a signed notification for a tagged payment arrives before the order is attached, the endpoint returns 503 for a retry. Investigate repeated failures. The label alone cannot create a stay. Untagged external orders are acknowledged and ignored.
+
+Apply the [refund review migration](../supabase/migrations/20261222230200_online_refund_review.sql) before updating the booking server. When a verified payment lookup includes refund activity, a new booking goes to review without a stay or advance. For an existing confirmed booking, a new cumulative refund amount leaves a shift note without changing the stay or ledger. An initial refund reference with no amount also triggers review. Repeated notices for the same amount leave no further note. Check the actual refund in Square, compare the folio and record the resolution before closing the note. This check depends on payment notifications and does not replace independent refund reconciliation.
+
+The audit reports **open_reviews** for unresolved review and duplicate-payment notes and **open_refund_checks** for confirmed bookings with an open refund note. Closing a note does not issue a refund.
+
 Run the read-only [booking audit](../tools/booking-audit.sql) privately. It compares all confirmed bookings with their original online advances, including the amount and Square payment reference. Investigate any discrepancies. The exception_flags count identifies review or extra payments with missing handover references, unexpected online advances or a stay attached to a review order. Investigate archived or edited notes before treating a flag as a posting error. Review orders and extra payments are historical counts, including resolved cases. Compare the same orders with Square separately. The gross total excludes refunds, fees and disputes and is not a payout balance.
 
 After the [cleanup migration](../supabase/migrations/20261222230100_rotate_expired_booking_links.sql), each run claims up to 25 due links. Unresolved links become eligible again after five minutes. The reported remaining count covers only that batch. Check repeated failures against Square before intervening. Inventory still releases at the original expiry.
+
+If deleting a link returns 404, the server checks the original order ID, location and canceled state before recording cancellation. An open order with a missing link needs investigation. Check every tender and outstanding fulfillment before [updating the Square order](https://developer.squareup.com/docs/orders-api/manage-orders/update-orders). Never cancel a paid order to solve a missing link. See the [Sandbox cases](production.md#sandbox-payment-exceptions).
 
 ## Website handoff
 

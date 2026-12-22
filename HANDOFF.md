@@ -1,5 +1,7 @@
 # Handoff: online reservations with Square payment
 
+**Latest Sandbox reconciliation, 2026-12-22.** See [payment exceptions](docs/production.md#sandbox-payment-exceptions) and [closing checks](docs/online-booking.md#closing-checks). The expired order was canceled, the unbooked $60 was refunded and the separate $30 test payment was excluded. Six advances matched $1,170, with no open payment review notes. Keep live payments and emails disabled. The dated notes below preserve earlier stages of testing.
+
 Written 2026-12-22 at 10:20 ET from Codex's session (2026-12-21 19:06 to 2026-12-22 10:02 ET) and Claude's review that morning. Updated at 10:45 ET with the [confirmation email](#confirmation-emails-postmark) work, and again at 11:05 ET after the Apple Pay test was verified and review findings 1 to 5 were settled. Codex stopped at its usage limit in the middle of an iPhone payment test. Its two later attempts to write this file (10:16 and 10:38 ET) were interrupted before they changed anything.
 
 Historical staging snapshot at 11:05 ET (superseded by the [staging record](docs/production.md#current-staging-host)). Staging then ran b4c6479. Two later changes are in `main` but not deployed or applied to any database: the [payment review fixes](#review-findings) ([D-083](docs/decisions.md#d-083--payment-review-fixes-and-hold-release)) and the confirmation email work, which the owner has put **on hold**.

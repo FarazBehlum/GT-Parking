@@ -3,6 +3,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { onlineRates, vehicleTypes } from "../options";
 import { confirmationEmail, office, type QueuedEmail } from "./email";
 type Payload = Record<string, unknown>;
+const bookingNote = "GT Parking online reservation";
 type Settings = {
   origin: string;
   token: string;
@@ -43,7 +44,9 @@ export function settings(
         : "https://connect.squareup.com",
     sandbox: mode === "sandbox",
     mail:
-      env.GT_POSTMARK_TOKEN && env.GT_MAIL_FROM
+      env.GT_POSTMARK_TOKEN &&
+      env.GT_MAIL_FROM &&
+      (mode !== "sandbox" || env.GT_POSTMARK_TOKEN === "POSTMARK_API_TEST")
         ? { token: env.GT_POSTMARK_TOKEN, from: env.GT_MAIL_FROM.trim() }
         : null,
   };
@@ -189,8 +192,25 @@ export async function bookingRequest(
       cache: "no-store",
       signal: AbortSignal.timeout(8000),
     });
+    if (method === "DELETE" && response.status === 404) return null;
     if (!response.ok) throw Error("Checkout unavailable");
     return await response.json();
+  };
+  // A retry can arrive after a successful DELETE whose response was lost.
+  // Square can also drop a link while leaving its order OPEN.
+  const cancelLink = async (item: { link: string; order: string }) => {
+    if (!item.link || !item.order) return false;
+    const result = await square(
+      "online-checkout/payment-links/" + encodeURIComponent(item.link),
+      "DELETE",
+    );
+    if (result !== null) return result.cancelled_order_id === item.order;
+    const { order } = await square("orders/" + encodeURIComponent(item.order));
+    return (
+      order?.id === item.order &&
+      order.location_id === cfg.location &&
+      order.state === "CANCELED"
+    );
   };
   // Each claimed message gets one attempt per run. A failure leaves it queued
   // for a later run. Postmark's invalid-address and inactive-recipient errors
@@ -257,11 +277,7 @@ export async function bookingRequest(
       let removed = 0;
       for (const item of expired) {
         try {
-          const response = await square(
-            "online-checkout/payment-links/" + encodeURIComponent(item.link),
-            "DELETE",
-          );
-          if (response.cancelled_order_id === item.order) {
+          if (await cancelLink(item)) {
             await db("expire", { order: item.order });
             removed++;
           }
@@ -289,15 +305,24 @@ export async function bookingRequest(
         !payment.order_id
       )
         return json({});
-      await db("paid", {
+      // A fully refunded Square payment can still be COMPLETED. Use a separate
+      // operation so a server running an older database fails closed.
+      const refunded = payment.refunded_money?.amount ?? 0;
+      const refundSeen = refunded !== 0 || payment.refund_ids?.length > 0;
+      const result = await db(refundSeen ? "refunded" : "paid", {
         order: payment.order_id,
         payment: id,
+        ...(refundSeen ? { refunded_cents: refunded } : {}),
         currency: payment.total_money?.currency,
         cents: payment.total_money?.amount,
         ...(Number.isFinite(Date.parse(payment.created_at))
           ? { paid_at: payment.created_at }
           : {}),
       });
+      // Only our tagged checkouts should retry a notification that raced
+      // the order attachment. Other Square sales belong outside this ledger.
+      if (result.state === "unrelated" && payment.note === bookingNote)
+        return json({}, 503);
       return json({ ok: true });
     }
     if (
@@ -322,11 +347,7 @@ export async function bookingRequest(
       const h = await db("link", { token: q.token });
       if (h.state !== "pending") return json({ state: h.state });
       if (h.link) {
-        const response = await square(
-          "online-checkout/payment-links/" + encodeURIComponent(h.link),
-          "DELETE",
-        );
-        if (response.cancelled_order_id !== h.order)
+        if (!(await cancelLink(h)))
           return json(
             {
               error:
@@ -400,6 +421,7 @@ export async function bookingRequest(
       "POST",
       {
         idempotency_key: q.token,
+        payment_note: bookingNote,
         quick_pay: {
           name:
             "GT Parking · " + q.plan + " · " + q.arrival + " to " + q.departure,

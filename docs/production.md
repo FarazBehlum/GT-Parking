@@ -119,3 +119,17 @@ A rolled-back check claimed 25 expired links and then the 26th without repeats. 
 The [audit](../tools/booking-audit.sql) matched six fictional advances totaling $1,170 to six completed Square payments by order, payment ID, currency and amount. One additional $60 payment had a review note and no booking advance or stay. Four worker payments and one other $30 payment were outside these orders. The latter is consistent with an earlier unrelated payment test but its purpose is unverified. No refunds appeared on the matched payments. This checks gross receipts only.
 
 Before release, test the retry path on a cancellable link, resolve persistent exceptions, reconcile refunds and payouts separately, and review the Supabase warning about disabled leaked-password protection on the test project. Recheck the intended production project independently. Agree on cancellation terms and who handles payment reviews. Keep live checkout and email delivery disabled pending approval.
+
+### Sandbox payment exceptions
+
+Follow-up on 2026-12-22 supersedes the open items above. All amounts below are fictional USD.
+
+| Case | Evidence and resolution |
+| --- | --- |
+| Expired $60 order | The only attempt was canceled for $59. The link returned 404 and the unpaid order had an outstanding digital fulfillment. Canceling both together succeeded. Square reported CANCELED before the PMS marked the hold expired. |
+| $60 payment in review | A conflicting reservation occupied the space. No stay or advance was posted for this order. The full Sandbox refund completed. The digital fulfillment was canceled and Square closed the paid order as COMPLETED with zero due. The review note was closed with an audit entry. |
+| Separate $30 payment | Same test card as the automated runs, unnamed item, no booking order match, no wallet worker note, no fulfillment. Consistent with the documented unrelated-payment test. The exact invocation is unproven. Excluded from booking receipts and left unchanged. |
+
+Across this location's test payments, the $1,560 gross less the $60 completed refund reconciled to $1,170 for six booking advances, $300 for the four wallet worker tests and $30 outside booking. Four canceled attempts and a failure contributed nothing. These figures precede fees. The Eastern day ledger also showed six Square advances totaling $1,170. No daily close was posted.
+
+The isolated booking project recorded the [refund review migration](../supabase/migrations/20261222230200_online_refund_review.sql) as 20261222221216. Match by name and content before synchronizing histories. Rolled-back database tests covered a refund before confirmation and duplicate and increasing refunds after confirmation. The [closing checks](online-booking.md#closing-checks) distinguish open notes from historical reviews.
