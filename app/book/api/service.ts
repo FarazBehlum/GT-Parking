@@ -1,6 +1,7 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 
 import { onlineRates, vehicleTypes } from "../options";
+import { confirmationEmail, office, type QueuedEmail } from "./email";
 type Payload = Record<string, unknown>;
 type Settings = {
   origin: string;
@@ -13,7 +14,13 @@ type Settings = {
   db: string;
   secret: string;
   sandbox: boolean;
+  // Postmark server token and sender for confirmation emails (D-082).
+  mail: { token: string; from: string } | null;
 };
+
+// A sender on the business domain, optionally with a display name.
+const sender =
+  /^(?:[^<>@\r\n]{1,60} <[\w.%+-]+@[a-z0-9.-]+\.[a-z]{2,}>|[\w.%+-]+@[a-z0-9.-]+\.[a-z]{2,})$/i;
 
 export function settings(
   env: NodeJS.ProcessEnv = process.env,
@@ -34,6 +41,10 @@ export function settings(
         ? "https://connect.squareupsandbox.com"
         : "https://connect.squareup.com",
     sandbox: mode === "sandbox",
+    mail:
+      env.GT_POSTMARK_TOKEN && env.GT_MAIL_FROM
+        ? { token: env.GT_POSTMARK_TOKEN, from: env.GT_MAIL_FROM.trim() }
+        : null,
   };
   if (
     !/^https:\/\/[a-z0-9.-]+$/.test(config.origin) ||
@@ -44,6 +55,8 @@ export function settings(
     config.cron.length < 24 ||
     !config.actor ||
     !config.secret ||
+    (config.mail && !sender.test(config.mail.from)) ||
+    (mode === "production" && !config.mail) ||
     (mode === "sandbox" &&
       config.db === env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "")) ||
     (mode === "production" &&
@@ -137,8 +150,8 @@ export async function bookingRequest(
   send: typeof fetch = fetch,
 ) {
   const headers = { "Content-Type": "application/json" };
-  const db = async (op: string, p: Payload) => {
-    const response = await send(cfg.db + "/rest/v1/rpc/online_booking", {
+  const db = async (op: string, p: Payload, fn = "online_booking") => {
+    const response = await send(cfg.db + "/rest/v1/rpc/" + fn, {
       method: "POST",
       headers: {
         ...headers,
@@ -169,6 +182,62 @@ export async function bookingRequest(
     if (!response.ok) throw Error("Checkout unavailable");
     return await response.json();
   };
+  // Each claimed message gets one attempt per run. A failure leaves it queued
+  // for a later run. Postmark's invalid-address and inactive-recipient errors
+  // are final and go straight to a shift note.
+  const sendConfirmations = async (mail: NonNullable<Settings["mail"]>) => {
+    let sent = 0;
+    const due: QueuedEmail[] = await db("due", {}, "booking_email");
+    for (const m of due) {
+      const { subject, text, html } = confirmationEmail(m);
+      try {
+        const response = await send("https://api.postmarkapp.com/email", {
+          method: "POST",
+          headers: {
+            ...headers,
+            Accept: "application/json",
+            "X-Postmark-Server-Token": mail.token,
+          },
+          body: JSON.stringify({
+            From: mail.from,
+            To: m.recipient,
+            ReplyTo: office.email,
+            Subject: subject,
+            TextBody: text,
+            HtmlBody: html,
+            Tag: "booking-confirmation",
+            MessageStream: "outbound",
+            TrackOpens: false,
+            TrackLinks: "None",
+          }),
+          cache: "no-store",
+          signal: AbortSignal.timeout(8000),
+        });
+        const result = await response.json().catch(() => ({}));
+        if (response.ok && result.ErrorCode === 0) {
+          await db(
+            "sent",
+            { id: m.id, message: result.MessageID },
+            "booking_email",
+          );
+          sent++;
+        } else
+          await db(
+            "failed",
+            {
+              id: m.id,
+              error:
+                "Postmark " + response.status + " " + (result.ErrorCode ?? ""),
+              final: [300, 406].includes(result.ErrorCode),
+            },
+            "booking_email",
+          );
+      } catch {
+        /* Timed out or unreachable. The lease expires and a later run retries. */
+      }
+    }
+    return sent;
+  };
   try {
     const path = new URL(request.url);
     if (path.searchParams.has("cleanup")) {
@@ -191,7 +260,8 @@ export async function bookingRequest(
         }
       }
       await db("expire", {});
-      return json({ removed, remaining: expired.length - removed });
+      const emailed = cfg.mail ? await sendConfirmations(cfg.mail) : 0;
+      return json({ removed, remaining: expired.length - removed, emailed });
     }
     const hook = path.searchParams.has("webhook");
     if (Number(request.headers.get("content-length")) > (hook ? 131072 : 4096))

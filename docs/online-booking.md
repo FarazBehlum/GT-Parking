@@ -61,6 +61,19 @@ A single checkout pays the entire stay. There is no manual 5% fee, split payment
 | `GT_SQUARE_LOCATION_ID` | Matching Square location |
 | `GT_SQUARE_WEBHOOK_KEY` | Signature key for this exact notification subscription |
 | `GT_BOOKING_CRON_SECRET` | Random secret of at least 24 characters for the scheduler |
+| `GT_POSTMARK_TOKEN` | Postmark server token for [confirmation emails](#confirmation-emails). Use `POSTMARK_API_TEST` in Sandbox. Required in `production`. |
+| `GT_MAIL_FROM` | Sender on the business domain, such as `GT Truck Parking <reservations@gttruckparking.com>` |
+
+## Confirmation emails
+
+Each verified booking gets one confirmation email through [Postmark](https://postmarkapp.com/developer/user-guide/send-email-with-api) ([D-082](decisions.md#d-082--booking-confirmation-emails)). The [email migration](../supabase/migrations/20261222200000_booking_confirmation_emails.sql) queues the message in the same transaction that posts the stay. The every-minute cleanup run sends it, so a slow email service never affects a payment notification. Payments that go to staff review get no email.
+
+The email shows the confirmation number, plan, dates, plate, amount paid and office phone. Replies go to the office email. Sent emails appear in team activity. Failed sends are retried for up to a day. An address Postmark rejects, or a message still unsent after six attempts or a day, leaves a shift note asking staff to call the driver with the confirmation number.
+
+Before launch:
+1. Create a Postmark server and add the business domain as a sender. Add its DKIM and Return-Path records and a DMARC record at the DNS provider. Ask Postmark to approve the account, since new accounts can only send within their own domain.
+2. In Sandbox, set `GT_POSTMARK_TOKEN=POSTMARK_API_TEST`. Postmark accepts these messages without delivering them, which keeps fictional addresses from bouncing. Check the queued and sent records and the activity entry in the isolated project.
+3. In production, set the live token and sender. Production checkout stays closed without them. Make one real booking to an inbox you control. Confirm that it arrives outside spam and that replies reach the office.
 
 ## Payment and recovery checks
 

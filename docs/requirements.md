@@ -170,4 +170,6 @@
 
 - R-099. Let an invited tester complete an [iPhone booking](online-booking.md#iphone-wallet-test) in Safari with Square Sandbox and Apple Pay. Keep both the Apple Pay path and the optional test card isolated from real inventory and money. Preserve the public preview and request form.
 
+- R-100. Email each online customer a [confirmation](online-booking.md#confirmation-emails) once Square payment is verified. Include the confirmation number, dates, plan, plate, amount paid and office contact details. Send exactly one email per confirmed stay, none for payments in staff review, and retry without delaying payment handling. Record sends in team activity and tell staff in shift notes when an email cannot be delivered.
+
 [Setup](../README.md)

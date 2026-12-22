@@ -374,3 +374,9 @@ Extend [D-079](#d-079--square-webhook-registration) with a [Sandbox verification
 ## D-081 · iPhone wallet test
 
 Extend [D-080](#d-080--sandbox-verification-and-apple-pay) with a temporary [Safari test](online-booking.md#iphone-wallet-test). Square's hosted Sandbox checkout cannot process Apple Pay. Use the Sandbox Web Payments SDK on a verified domain with a short-lived invitation, fictional data and a separate in-memory ledger. Recalculate the amount and confirm Square's payment before recording the test stay. The public reservation form, production checkout and employee ledger remain separate.
+
+## D-082 · Booking confirmation emails
+
+Extend [D-078](#d-078--online-reservations) with an automatic [confirmation email](online-booking.md#confirmation-emails) after each verified online payment. The owner chose [Postmark](https://postmarkapp.com/developer/user-guide/send-email-with-api) as the email service. This also answers the service question in [D-061](#d-061--one-click-email-in-the-demo). Staff one-click sending stays demo-only until it is built on the same service.
+
+Queue the email in the same database transaction that posts the stay, so every confirmed booking has exactly one queued message and payments sent to review have none. The every-minute cleanup run sends queued messages through Postmark and records each send in team activity. A slow or failing email service never delays or fails a payment notification. Retry failed sends for up to a day, then leave a shift note asking staff to give the driver the confirmation number by phone. Send from an address on the business domain with replies to the office email from [D-018](#d-018--office-email). Checkout in `production` mode stays closed until Postmark is configured.

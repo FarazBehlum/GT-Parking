@@ -1,17 +1,20 @@
 # Handoff: online reservations with Square payment
 
-Written 2026-12-22 at 10:20 ET from Codex's session (2026-12-21 19:06 to 2026-12-22 10:02 ET) and Claude's review that afternoon. Codex stopped at its usage limit in the middle of an iPhone payment test. Code is at `main` b4c6479. Nothing is uncommitted.
+Written 2026-12-22 at 10:20 ET from Codex's session (2026-12-21 19:06 to 2026-12-22 10:02 ET) and Claude's review that morning. Updated at 10:45 ET with the [confirmation email](#confirmation-emails-postmark) work and Codex's notes on the iPhone test worker. Codex stopped at its usage limit in the middle of an iPhone payment test. Its two later attempts to write this file (10:16 and 10:38 ET) were interrupted before they changed anything.
 
-Read first: [AGENTS.md](AGENTS.md), [Online reservations](README.md#online-reservations), the [Square guide](docs/online-booking.md), [D-078](docs/decisions.md#d-078--online-reservations) to [D-081](docs/decisions.md#d-081--iphone-wallet-test) and [R-096](docs/requirements.md) to R-099.
+The payment code is at b4c6479, and staging still runs it. The confirmation email work is in the commit that updates this file. It hasn't been deployed or applied to any database.
+
+Read first: [AGENTS.md](AGENTS.md), [Online reservations](README.md#online-reservations), the [Square guide](docs/online-booking.md), [D-078](docs/decisions.md#d-078--online-reservations) to [D-082](docs/decisions.md#d-082--booking-confirmation-emails) and [R-096](docs/requirements.md) to R-100.
 
 ## Stop point
 
 The owner completed one Apple Pay payment with their own card on the private `/book/test` invitation (iPhone, Safari), then asked whether it worked. **Nobody has verified it.** Codex's last instruction was not to pay again until someone checks.
 
 - This uses the Square **Sandbox** Web Payments SDK, so Square doesn't charge the card. The worker holds only fictional data in memory.
-- Success shows a `TEST-` confirmation on the phone. Confirm it two ways:
-  - The worker's in-memory ledger.
-  - Square Sandbox payments for the test location. The worker sets each payment's `reference_id` to the hold token.
+- **Don't restart or redeploy the test worker before checking.** Its ledger lives only in memory ([square-wallet-sandbox.mjs](tools/square-wallet-sandbox.mjs)), so a restart erases the record. It has no read-only lookup: every request goes through availability, hold or pay. Don't replay the payment request from the phone or from a script.
+- Check it this way:
+  - Look in Square Sandbox payments for the test location. Each worker payment has its `reference_id` set to the hold token and the note "GT Parking fictional reservation test". The Apple Pay attempt is the one at about 10:02 ET. Earlier payments from about 9:43 to 9:57 ET were Codex's runs with Square's test card.
+  - If the phone still shows the page, a `TEST-` confirmation there means the worker confirmed the stay.
 - The test reserves no real space and never touches the staging Supabase project.
 
 ## What was built
@@ -41,7 +44,29 @@ Staging server (details only in `.local-hosting/README.md`):
 - The iPhone test worker runs as its own process under the server's process manager and listens on a local socket. Its invitation expires **2026-12-29**, and the worker exits then.
 - **Not yet recorded:** `.local-hosting/README.md` doesn't describe the Square files, the environment variables or the worker process. Add them there (never to Git) before more server work.
 
-Not done yet: no isolated Supabase test project, no `sandbox` or `production` mode, no cleanup scheduler, no live Square credentials.
+Not done yet: no isolated Supabase test project, no `sandbox` or `production` mode, no cleanup scheduler, no live Square credentials, no Postmark account.
+
+## Confirmation emails (Postmark)
+
+The owner asked for an automatic confirmation email after each booking and chose Postmark ([D-082](docs/decisions.md#d-082--booking-confirmation-emails), [R-100](docs/requirements.md)). Code and tests are done. Setup and live testing aren't.
+
+How it works:
+- The [migration](supabase/migrations/20261222200000_booking_confirmation_emails.sql) adds `gt_internal.booking_emails`. A trigger on `online_bookings` queues one row in the same transaction where `paid` confirms the stay, before the guest's details are cleared. The large `online_booking` function is unchanged, so fixing findings 1 and 2 won't conflict with this work.
+- Payments that go to review get no email. Replayed notifications don't queue a second one: there's one row per rental.
+- The every-minute `?cleanup` run calls `booking_email('due')`. It claims up to 10 messages with `skip locked`, sends each through the Postmark API and records the result with `sent` or `failed`. The response includes an `emailed` count.
+- A sent email goes into team activity as `emailDocument` (Confirmation, CNF number, recipient, delivered).
+- Retries back off 5, 10, 15 and so on minutes. A message stops after 6 attempts or a day. Postmark's invalid-address (300) and inactive-recipient (406) errors stop it at once. Every stopped message leaves a shift note asking staff to call the driver with the confirmation number.
+- The email text is in [email.ts](app/book/api/email.ts). It has the CNF number, plan, dates, plate, amount paid, office phone, a monthly renewal note, and replies to the office Gmail. There's a plain-text and an HTML version, with no open or link tracking.
+- Tests are in `npm run test:book`: one email per confirmed stay, none for review, no duplicates, a retry after a 500, a stop at a 406, the one-day cutoff, shift notes, activity records and permissions. The full `npm test` passes.
+
+Server settings: `GT_POSTMARK_TOKEN` and `GT_MAIL_FROM` (for example `GT Truck Parking <reservations@gttruckparking.com>`). Without them, `sandbox` mode leaves messages queued and `production` mode stays closed. In Sandbox, use Postmark's test token `POSTMARK_API_TEST`, which accepts messages without delivering them. Fictional addresses would otherwise bounce and hurt the sender's reputation. Keep the real token in owner-only server files, never in Git.
+
+Still to do:
+1. Owner: create the Postmark account and a server, then add the `gttruckparking.com` sender domain. Add Postmark's DKIM and Return-Path records at the DNS provider, plus a DMARC record. New Postmark accounts can only send to their own domain until Postmark approves them, so request approval early.
+2. Apply the migration in the isolated Sandbox project and run cleanup with the test token. Confirm the queued row, the `sent` state and the activity entry.
+3. Before launch, make one real booking to an inbox the owner controls. Check that it arrives, isn't in spam, and that replies reach the office Gmail.
+4. Add the cancellation terms to the email once they're decided.
+5. If the iPhone test worker is restarted with this code, it will queue emails in its in-memory database but never send them. That's harmless.
 
 ## Review findings (Claude, unfixed)
 
@@ -60,16 +85,18 @@ The owner hasn't decided who fixes these. A fix that changes behavior needs a ne
 
 1. Verify the Apple Pay test payment (above). Report the result to the owner before anything else.
 2. Fix review findings 1 and 2, with tests in `tests/online-booking.mjs`.
-3. Run the [isolated Sandbox](docs/online-booking.md#isolated-sandbox):
+3. Owner: set up Postmark and the sender domain's DNS records (see [Confirmation emails](#confirmation-emails-postmark)).
+4. Run the [isolated Sandbox](docs/online-booking.md#isolated-sandbox):
    - Set up a separate Supabase test project with all migrations and a disabled `Online reservations` employee.
    - Use its own HTTPS deployment in `sandbox` mode, and set up the cleanup scheduler.
-   - Work through every check in [payment and recovery checks](docs/online-booking.md#payment-and-recovery-checks).
+   - Work through every check in [payment and recovery checks](docs/online-booking.md#payment-and-recovery-checks), including the [confirmation email](docs/online-booking.md#confirmation-emails) checks with `POSTMARK_API_TEST`.
    - The hosted Sandbox link can't process Apple Pay, so test Apple Pay through `/book/test` only.
-4. Before 2026-12-29, or when testing ends:
+5. Before 2026-12-29, or when testing ends:
    - Stop the worker and delete its owner-only test files.
    - Keep the Apple Pay verification file.
-5. Launch only after the [release review](docs/production.md#release-review):
+6. Launch only after the [release review](docs/production.md#release-review):
    - Use live Square credentials and a live webhook subscription with its own key.
+   - Set the live `GT_POSTMARK_TOKEN` and `GT_MAIL_FROM`. Production checkout refuses to open without them. Send one real test booking to an inbox the owner controls.
    - Register the live Apple Pay domain.
    - Set `production` mode. The booking database must equal the app's Supabase URL.
    - Then switch the website button.
@@ -78,7 +105,7 @@ The owner hasn't decided who fixes these. A fix that changes behavior needs a ne
 
 - Cancellation and refund terms shown before payment. Today the checkbox says only "I agree to pay $X in full. My space is confirmed only after payment is verified."
 - Who handles payment reviews and refunds. A refund made only in the PMS doesn't refund Square.
-- Customer confirmation emails.
+- Confirmation emails: Postmark is chosen ([D-082](docs/decisions.md#d-082--booking-confirmation-emails)). Still open: the sender address (`reservations@gttruckparking.com` is suggested), the cancellation wording in the email, and whether staff one-click sends ([D-061](docs/decisions.md#d-061--one-click-email-in-the-demo), R-077) should move to Postmark next.
 - Monthly autopay. Online monthly bookings currently cover the first month, with manual renewal.
 - Changing the website's $700 monthly estimate and request button to **Book and pay**, keeping a phone or form fallback.
 
@@ -87,5 +114,6 @@ The owner hasn't decided who fixes these. A fix that changes behavior needs a ne
 - Take full payment up front through Square only. No manual 5% fee or split payment online. The employee payment screen stays a manual ledger and never charges cards.
 - Never confirm a stay without the signed webhook plus the Square payment lookup. Late or mismatched payments go to staff review.
 - Keep the public request form until the isolated Sandbox test and the release review pass.
-- Keep secrets, Square keys and IDs, invitation links, staging host details and real customer data out of Git, logs and chat.
+- Never deliver real email from Sandbox. Use `POSTMARK_API_TEST` there.
+- Keep secrets, Square keys and IDs, the Postmark token, invitation links, staging host details and real customer data out of Git, logs and chat.
 - Codex and Claude share this working folder. Don't edit at the same time. Pull and check `git status` before starting, and commit one piece at a time.

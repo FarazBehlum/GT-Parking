@@ -38,6 +38,14 @@ for (const role of ["anon", "authenticated"]) {
     db.query("select * from gt_internal.online_bookings"),
     /permission denied/,
   );
+  await assert.rejects(
+    db.query("select public.booking_email('due','{}')"),
+    /permission denied/,
+  );
+  await assert.rejects(
+    db.query("select * from gt_internal.booking_emails"),
+    /permission denied/,
+  );
   await db.exec("reset role");
 }
 const one = async (sql, args = []) => (await db.query(sql, args)).rows[0];
@@ -52,9 +60,24 @@ const env = {
   GT_BOOKING_SUPABASE_URL: "https://test.example.com",
   GT_BOOKING_SUPABASE_KEY: "test",
   NEXT_PUBLIC_SUPABASE_URL: "https://real.example.com",
+  GT_POSTMARK_TOKEN: "POSTMARK_API_TEST",
+  GT_MAIL_FROM: "GT Truck Parking <reservations@booking.example.com>",
 };
 const cfg = settings(env);
 assert(cfg);
+assert.deepEqual(cfg.mail, {
+  token: "POSTMARK_API_TEST",
+  from: env.GT_MAIL_FROM,
+});
+assert.equal(settings({ ...env, GT_POSTMARK_TOKEN: "" }).mail, null);
+assert.equal(settings({ ...env, GT_MAIL_FROM: "Office <bad" }), null);
+const live = {
+  ...env,
+  GT_BOOKING_MODE: "production",
+  GT_BOOKING_SUPABASE_URL: env.NEXT_PUBLIC_SUPABASE_URL,
+};
+assert(settings(live));
+assert.equal(settings({ ...live, GT_POSTMARK_TOKEN: "" }), null);
 assert.equal(settings({}), null);
 assert.equal(settings({ ...env, GT_BOOKING_MODE: "production" }), null);
 assert.equal(
@@ -64,15 +87,31 @@ assert.equal(
 let payment;
 const links = new Map();
 let failure;
+const mails = [];
+const accepted = () =>
+  Response.json({ ErrorCode: 0, MessageID: "message-" + mails.length });
+let postmark = accepted;
 const send = async (url, opts) => {
   try {
     const body = opts.body && JSON.parse(opts.body);
-    if (url === cfg.db + "/rest/v1/rpc/online_booking") {
+    const rpc =
+      /^https:\/\/test\.example\.com\/rest\/v1\/rpc\/(online_booking|booking_email)$/.exec(
+        url,
+      );
+    if (url === "https://api.postmarkapp.com/email") {
+      assert.equal(
+        opts.headers["X-Postmark-Server-Token"],
+        "POSTMARK_API_TEST",
+      );
+      mails.push(body);
+      return postmark(mails.length);
+    }
+    if (rpc) {
       await db.exec("set role service_role");
       try {
         return Response.json(
           (
-            await one("select public.online_booking($1,$2) as result", [
+            await one(`select public.${rpc[1]}($1,$2) as result`, [
               body.op,
               body.p,
             ])
@@ -312,10 +351,49 @@ await db.query(
   [expired.token],
 );
 assert.equal((await call({}, "?cleanup")).status, 403);
+const cron = { authorization: "Bearer " + cfg.cron };
+const sweep = await call({}, "?cleanup", cron);
+assert.equal(sweep.removed, 1);
+// Two confirmed stays, one email each, despite the replayed notification.
+// The mismatched daily payment went to review and gets none.
+assert.equal(sweep.emailed, 2);
+assert.equal(mails.length, 2);
+const [weekMail, monthMail] = mails;
+const weekNumber = "CNF-" + String(confirmation.rental).padStart(6, "0");
+assert.equal(weekMail.To, "test@example.com");
+assert.equal(weekMail.From, env.GT_MAIL_FROM);
+assert.equal(weekMail.ReplyTo, "gt.businessgroupfl@gmail.com");
+assert.equal(weekMail.MessageStream, "outbound");
 assert.equal(
-  (await call({}, "?cleanup", { authorization: "Bearer " + cfg.cron })).removed,
-  1,
+  weekMail.Subject,
+  "Your GT Truck Parking reservation " + weekNumber,
 );
+for (const part of [
+  "Hi Test,",
+  "Confirmation number: " + weekNumber,
+  "Plan: Weekly",
+  "Arrival: Monday, January 1, 2035",
+  "Departure: Monday, January 15, 2035",
+  "Vehicle plate: TEST-ONLINE",
+  "Paid: $420.00 through Square",
+  "(864) 524-8244",
+])
+  assert(weekMail.TextBody.includes(part), part);
+assert(!weekMail.TextBody.includes("first month"));
+assert(weekMail.HtmlBody.includes(weekNumber));
+assert(monthMail.TextBody.includes("Paid: $750.00"));
+assert(monthMail.TextBody.includes("covers the first month"));
+assert.deepEqual(
+  (
+    await db.query(
+      "select details->>'number' as number, details->>'recipient' as recipient from events where action='emailDocument' and employee=$1 order by id",
+      [actor],
+    )
+  ).rows[0],
+  { number: weekNumber, recipient: "test@example.com" },
+);
+assert.equal((await call({}, "?cleanup", cron)).emailed, 0);
+assert.equal(mails.length, 2);
 assert.equal((await status(expired.token)).state, "expired");
 assert.equal(await pay(expired), "review");
 const fresh = { ...daily, token: randomUUID() };
@@ -347,7 +425,65 @@ assert.equal(
   ).n,
   3,
 );
+
+// Email delivery: retry a failed send, stop at a bounce, give up after a day.
+assert.equal((await call({}, "?cleanup", cron)).emailed, 1);
+assert.equal(mails.length, 3);
+await db.exec("update spaces set blocked=null where id=2");
+const later = async (arrival, departure, ip) => {
+  const q = { ...daily, token: randomUUID(), arrival, departure };
+  assert.equal((await call(q, "", { "x-real-ip": ip })).status, 200);
+  assert.equal(await pay(q), "confirmed");
+  return (await status(q.token)).rental;
+};
+const retried = await later("2035-06-01", "2035-06-03", "test-5");
+const bounced = await later("2035-07-01", "2035-07-03", "test-6");
+const start = mails.length;
+postmark = (n) =>
+  n === start + 1
+    ? new Response("{}", { status: 500 })
+    : Response.json({ ErrorCode: 406, Message: "Inactive" }, { status: 422 });
+assert.equal((await call({}, "?cleanup", cron)).emailed, 0);
+const mailState = async (rental) =>
+  one(
+    "select state, attempts, last_error from gt_internal.booking_emails where rental=$1",
+    [rental],
+  );
+assert.deepEqual(await mailState(retried), {
+  state: "queued",
+  attempts: 1,
+  last_error: "Postmark 500 ",
+});
+assert.equal((await mailState(bounced)).state, "failed");
+assert.equal((await call({}, "?cleanup", cron)).emailed, 0);
+postmark = accepted;
+await db.query(
+  "update gt_internal.booking_emails set next_try=now() where rental=$1",
+  [retried],
+);
+assert.equal((await call({}, "?cleanup", cron)).emailed, 1);
+assert.equal((await mailState(retried)).state, "sent");
+const stale = await later("2035-08-01", "2035-08-03", "test-7");
+await db.query(
+  "update gt_internal.booking_emails set created=now()-interval '2 days' where rental=$1",
+  [stale],
+);
+const sentBefore = mails.length;
+assert.equal((await call({}, "?cleanup", cron)).emailed, 0);
+assert.equal(mails.length, sentBefore);
+assert.equal((await mailState(stale)).state, "failed");
+assert.deepEqual(
+  (
+    await db.query(
+      "select note from desk_items where employee=$1 and note like 'Confirmation email%' order by id",
+      [actor],
+    )
+  ).rows.map((r) => r.note.slice(0, 33)),
+  [bounced, stale].map(
+    (r) => "Confirmation email for CNF-" + String(r).padStart(6, "0"),
+  ),
+);
 await db.close();
 console.log(
-  "Online booking rates, permissions, holds, expiry, conflict, payment verification, replay and review passed",
+  "Online booking rates, permissions, holds, expiry, conflict, payment verification, replay, review and confirmation emails passed",
 );
