@@ -31,7 +31,7 @@ Proposed order after the December 18 review:
 1. Shift quick wins: the sign-out warning, reopening work after a reload and space quick actions. Done on December 18 ([D-062](decisions.md#d-062--resuming-work-after-a-reload-or-sign-out)).
 2. Move to a separate production server (see the open questions below).
 3. A Needs attention panel on Front desk for overdue trucks, unpaid balances, renewals due and expiring leases, plus consistent tables and status badges.
-4. Square card payments that post to the folio, then automatic customer emails, then monthly autopay.
+4. Verify [online booking and Square payments](online-booking.md) in isolation, then review automatic customer emails and monthly autopay.
 5. Company billing with credit limits and statements, one payment across a group’s spaces, an accounting export and carrier details such as USDOT and MC numbers and insurance expiry. Group leases and one invoice per group were added on December 18 ([D-068](decisions.md#d-068--group-leases-and-group-documents)).
 6. An installable phone app, then plate capture, gate access and driver self-service.
 
@@ -42,9 +42,11 @@ Also added on December 18 at the operator’s request: marking the rest of an in
 | Area | Proposed changes |
 | --- | --- |
 | Payments | Define fee and credit policies. All approved employees can finalize the daily close. |
-| Later integrations | Evaluate automated messages, Square collection, customer self-service and gate access separately from the initial release. |
+| Later integrations | Test customer booking and payment separately before launch. Evaluate automated messages and gate access later. |
 
 ## Open questions before live use
+
+- Which cancellation and refund terms should customers see before paying for [online parking](online-booking.md), and who handles payment reviews?
 
 - Which email service and sender address should send one-click customer emails ([D-061](decisions.md#d-061--one-click-email-in-the-demo))? The business domain needs its sender records before live use.
 

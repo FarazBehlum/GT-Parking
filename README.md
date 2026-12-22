@@ -4,6 +4,14 @@ GT Truck Parking is an internal web app for the team managing 130 truck parking 
 
 **Current stage - local trial and private staging.** Public hosting is on hold for [release review](docs/production.md#release-review). The [staging app](#hosted-staging) passed separate employee sign-in checks. The local demo uses fictional records. [Opening balances](docs/import.md#opening-balances) and [historical agreements](docs/import.md#agreements-and-dates) are under private review. Staff can [apply approved date corrections](docs/import.md#applying-approved-dates) to a private copy. [Reviewed opening folios](docs/import.md#reviewed-opening-folios) separate agreed rates, payments and documented discounts. Local booking concurrency and recovery tests passed with fictional records.
 
+## Online reservations
+
+Try **[Book and pay](https://app.gttruckparking.com/book/preview)** with fictional driver details and simulated payment. The preview never checks the real lot, reserves a space or charges a card. The existing website request form remains available.
+
+Online rates are **$30 daily, $210 weekly and $750 monthly** until changed. The checkout reserves an available, unblocked space for 15 minutes and requires full payment through Square. Online payments carry no extra manual card fee. A monthly booking covers the first month only.
+
+Real checkout defaults to off. Follow the [Square sandbox and launch guide](docs/online-booking.md) before enabling it. Run `npm run test:book` for isolated checkout tests.
+
 ## Monthly parking and leases
 
 Open **Monthly & leases** to search agreements, see balances, review upcoming renewals and end dates, and find overdue payments. The seven-day view includes missed renewals. Closed agreements with balances still appear under **Unpaid**.
@@ -41,7 +49,7 @@ Open **Record payment** when the customer decides how to pay. Cash, Zelle and **
 
 For a **Split payment**, enter the amount before fees on each receipt. Select **Credit card + 5% fee** only on the applicable card receipt. For a $30 stay split evenly, $15 cash stays $15 and $15 on the card adds $0.75. The card receipt is $15.75, the combined total is $30.75 and the balance is zero. Each fee rounds to cents on its own receipt. Reversing cash leaves the card fee unchanged.
 
-GT Parking only records transactions. It does not charge a card or change Square settings. **The 5% rate exceeds [Square’s published surcharge limit](https://squareup.com/help/us/en/article/8596-set-up-and-manage-card-surcharges)** of 3% or the actual processing cost, whichever is lower. Square also excludes split payments from surcharges. Do not apply this fee as a Square surcharge. Use the no-fee choice for debit, prepaid or other ineligible payments.
+The employee payment screen records transactions manually. It does not charge a card or change Square settings. **The 5% rate exceeds [Square’s published surcharge limit](https://squareup.com/help/us/en/article/8596-set-up-and-manage-card-surcharges)** of 3% or the actual processing cost, whichever is lower. Square also excludes split payments from surcharges. Do not apply this fee as a Square surcharge. Use the no-fee choice for debit, prepaid or other ineligible payments.
 
 Confirm the customer agreed and the actual receipt matches the total. The invoice shows the card processing fee separately. Daily close includes the full receipt once. For refunds and corrections, enter the gross amount reversed. The invoice fee decreases proportionally. Older $31 quotes stay unchanged. Review **Edit reservation** before switching a prior quote to the $30 daily rate.
 
@@ -312,7 +320,7 @@ The app uses Next.js, React and TypeScript. Supabase provides PostgreSQL and emp
 
 1. **Pilot with staff.** Confirm marker positions on site and test booking conflicts and role permissions with separate employee accounts.
 2. **Prepare for daily use.** Reconcile the [legacy exports](docs/import.md), rehearse the migration and verify balances before importing approved records.
-3. **Later integrations.** Add automated Square payments, reminders and gate access as business needs evolve.
+3. **Later integrations.** Verify [online reservations](#online-reservations) with Square Sandbox before launch. Review reminders and gate access separately.
 
 ## Private trial employee access
 

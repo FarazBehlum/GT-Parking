@@ -7,7 +7,7 @@
 - R-003. Reuse customers, companies, contacts and vehicles. Keep walk-in details optional beyond the customer name and payment terms.
 - R-004. Track agreed amounts independently of individual receipts. Preserve admin and manager adjustment reasons and employee attribution. Report net cash, balances, occupancy and departures separately.
 - R-005. Restrict database access to approved employees. Keep private exports outside version control. Reconcile source keys before importing.
-- R-006. Keep gate access, reminders and automatic Square collection outside the initial release. Future workers can consume audited events using an idempotent event ID. Reconcile provider references before adding automated receipts.
+- R-006. Keep gate access and reminders outside the initial release. R-096 adds a separate opt-in path for online Square payments. Future workers can consume audited events using an idempotent event ID. Reconcile provider references before adding automated receipts.
 
 - R-007. Provide a separate Availability screen. Only show spaces free for the entire requested stay. Hide new booking actions on assigned map spaces and show arrival and departure dates.
 - R-008. Today opens a walk-in search through today by default. Scheduled arrival accepts reservations starting today or later. Require dates only and hold each space through its departure date unless checked out earlier.
@@ -161,5 +161,7 @@
 - R-094. Calculate a separate [5% card processing fee](../README.md#card-processing-fee) on the entered base payment only when explicitly selected. Show the total and processor warning, require confirmation and save the charge and receipt together. Keep existing quotes, net balances and monthly invoice allocation intact. Reverse fees proportionally with refunds or corrections.
 
 - R-095. For [split payments](../README.md#card-processing-fee), calculate and round the fee only on each receipt marked for the credit fee. Preview the card amount and total, clear confirmation after changes, save all parts together and keep each fee tied to its receipt for adjustments.
+
+- R-096. Offer [online reservations](../README.md#online-reservations) at $30 daily, $210 weekly and $750 monthly until changed. Automatically hold any available unblocked numbered space for the full stay during checkout. Require the full amount up front through Square without a separate manual card fee. Confirm a paid PMS reservation once per verified payment. Route late or mismatched payments to staff review. Keep preview and test payments separate from real bookings.
 
 [Setup](../README.md)

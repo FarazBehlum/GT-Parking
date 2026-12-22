@@ -1,0 +1,50 @@
+# Online booking and Square checkout
+
+[Booking preview](https://app.gttruckparking.com/book/preview) · [Decision](decisions.md#d-078--online-reservations) · [Release review](production.md#release-review)
+
+The preview uses a fictional driver, simulated availability and simulated payment. It never submits customer details. While checkout is disabled, `/book` sends customers back to the [current request form](https://gttruckparking.com/#reserve) and `POST /book/api` returns 503.
+
+## Prices and stay dates
+
+The [online rates](../app/book/options.ts) are final USD amounts in cents. They remain in effect until changed. The database computes the total again from the server's rate table before holding a space. Existing holds retain their quoted amount.
+
+| Plan | Price | Period |
+| --- | ---: | --- |
+| Daily | $30 | Eastern departure date minus arrival date, minimum one day, up to 31 days |
+| Weekly | $210 | One to four weeks, departure seven days after arrival per week |
+| Monthly | $750 | Through the day before the next monthly anniversary, with manual renewal |
+
+A single checkout pays the entire stay. There is no manual 5% fee, split payment or recurring charge. Online customers do not sign in to the employee application or choose a numbered space.
+
+## Isolated sandbox
+
+1. Use a separate Supabase test project with fictional data. Apply the project migrations in order, including the [online checkout migration](../supabase/migrations/20261222001007_online_reservation_checkout.sql). Keep public signups disabled. Use a dedicated test Auth user with a matching disabled employee named `Online reservations`. This identity attributes transactions in reports. Keep it disabled. Do not reuse an employee's account.
+2. Use a dedicated HTTPS test deployment. Point the checkout server at the isolated project with a different URL from the employee app configured on that deployment. Inspect resulting records in the isolated project or in a separate test employee app pointed at that same test project. Configure server-only environment variables at runtime. Keep credentials out of Git, client environment variables, logs and chat. Restart after setting or rotating them.
+3. Configure a Square Sandbox [webhook](https://developer.squareup.com/docs/webhooks/step3validate) for `payment.created` and `payment.updated`. Use the exact notification URL formed by appending `/book/api?webhook` to the HTTPS origin. Preserve the raw request body and query string through the proxy.
+4. Have a private scheduler POST to `/book/api?cleanup` every minute, sending the cron secret as a Bearer token. Monitor failures and nonzero remaining counts. Holds stop blocking inventory at expiry even if the scheduler fails. The job attempts to delete unused Square links, then clears abandoned guest details after one day. A paid order arriving after expiry goes to staff review.
+5. Keep the proxy's client IP header authoritative. Limit request sizes and checkout traffic at the edge, including across app replicas. The application adds a per-process throttle and rejects duplicate pending checkouts by phone or plate.
+
+| Server variable | Value |
+| --- | --- |
+| `GT_BOOKING_MODE` | Leave unset to disable checkout. Use `sandbox` for tests and `production` only at launch. |
+| `GT_BOOKING_ORIGIN` | Exact HTTPS origin of this deployment, without a trailing slash |
+| `GT_BOOKING_SUPABASE_URL` | Isolated project URL in sandbox, same as `NEXT_PUBLIC_SUPABASE_URL` in production |
+| `GT_BOOKING_SUPABASE_KEY` | Server secret key for that project |
+| `GT_BOOKING_ACTOR_ID` | Dedicated disabled employee UUID in that project |
+| `GT_SQUARE_ACCESS_TOKEN` | Square API token for the selected environment with payment read and checkout order permissions |
+| `GT_SQUARE_LOCATION_ID` | Matching Square location |
+| `GT_SQUARE_WEBHOOK_KEY` | Signature key for this exact notification subscription |
+| `GT_BOOKING_CRON_SECRET` | Random secret of at least 24 characters for the scheduler |
+
+## Payment and recovery checks
+
+- Run `npm run test:book` for isolated Postgres and mocked [Square checkout](https://developer.squareup.com/docs/checkout-api/quick-pay-checkout) calls. With `npm run qa:demo` running locally, run `node tests/book-preview.mjs` for mobile and desktop checks.
+- In Sandbox, exercise all three plans, a blocked or sold-out lot, competing desk and web bookings, an abandoned link, failed payment, duplicate notifications, a mismatched amount and a delayed notification. Verify the hold, receipt, folio, shift notes and daily close in the isolated project. Do not use a real card.
+- The browser stores only a random lookup token in tab storage for the return from Square. A redirect cannot confirm payment. The server [retrieves the payment](https://developer.squareup.com/reference/square/payments-api/get-payment) and checks the payment ID, completion, location, order, USD amount and hold. The confirmed stay and Square advance post together. A new guest profile avoids linking strangers to existing customer accounts.
+- If payment is uncertain, check Square and the PMS before taking more money. Review exceptions in shift notes against the Square payment ID. Contact the driver and resolve any rebooking or refund through authorized staff. A PMS correction alone does not issue a Square refund. Reconcile processor refunds and disputes separately.
+
+## Website handoff
+
+Complete the release review, confirm cancellation terms, test webhook delivery and cleanup, then configure production with the matching credentials and migration. Replace the website's $700 monthly estimate and dated promotion with the rates above. Point its main booking button to [Book and pay](https://app.gttruckparking.com/book) only after confirming checkout is enabled. Keep a phone or request-form fallback. The preview URL is for testing only.
+
+To pause new bookings, send website traffic back to the request form and stop new checkout attempts at the proxy while preserving webhook delivery, status checks and cleanup. Reconcile outstanding links and payments before disabling the server configuration.

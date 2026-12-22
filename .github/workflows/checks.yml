@@ -35,3 +35,4 @@ jobs:
           curl --retry 15 --retry-connrefused --retry-delay 2 -fsS http://127.0.0.1:3197/api/demo
           node tests/inspection-report.mjs
           node tests/team.mjs
+          node tests/book-preview.mjs

@@ -1,0 +1,295 @@
+import { createHmac, randomUUID } from "node:crypto";
+import { bookingRequest, settings } from "../.local-book/book/api/service.js";
+import { PGlite } from "@electric-sql/pglite";
+import assert from "node:assert/strict";
+import { readdirSync, readFileSync } from "node:fs";
+const db = new PGlite();
+await db.exec(readFileSync("demo/bootstrap.sql", "utf8"));
+await db.exec(`
+create role service_role;
+create table auth.sessions(id uuid primary key, user_id uuid,created_at timestamptz default now(),aal text,not_after timestamptz);
+create function auth.jwt() returns jsonb language sql as $$ select current_setting('demo.jwt')::jsonb $$;
+insert into auth.sessions(id,user_id,aal) select id,id,'aal1' from auth.users;
+`);
+for (const file of readdirSync("supabase/migrations")
+  .filter((f) => f.endsWith(".sql"))
+  .sort()) {
+  await db.exec(readFileSync("supabase/migrations/" + file, "utf8"));
+  if (file.endsWith("_date_only_stays.sql"))
+    await db.exec(readFileSync("demo/seed.sql", "utf8"));
+}
+
+const actor = randomUUID(),
+  origin = "https://booking.example.com";
+await db.exec(`insert into auth.users(id) values ('${actor}');
+insert into employees(id,name,role) values ('${actor}','Online reservations','disabled');
+update spaces set blocked='Testing' where id<>2;`);
+for (const role of ["anon", "authenticated"]) {
+  await db.exec("set role " + role);
+  await assert.rejects(
+    db.query("select public.online_booking('expired','{}')"),
+    /permission denied/,
+  );
+  await assert.rejects(
+    db.query("select * from gt_internal.online_bookings"),
+    /permission denied/,
+  );
+  await db.exec("reset role");
+}
+const one = async (sql, args = []) => (await db.query(sql, args)).rows[0];
+const env = {
+  GT_BOOKING_MODE: "sandbox",
+  GT_BOOKING_ORIGIN: origin,
+  GT_SQUARE_ACCESS_TOKEN: "test",
+  GT_SQUARE_LOCATION_ID: "test-location",
+  GT_SQUARE_WEBHOOK_KEY: "test-webhook",
+  GT_BOOKING_CRON_SECRET: randomUUID(),
+  GT_BOOKING_ACTOR_ID: actor,
+  GT_BOOKING_SUPABASE_URL: "https://test.example.com",
+  GT_BOOKING_SUPABASE_KEY: "test",
+  NEXT_PUBLIC_SUPABASE_URL: "https://real.example.com",
+};
+const cfg = settings(env);
+assert(cfg);
+assert.equal(settings({}), null);
+assert.equal(settings({ ...env, GT_BOOKING_MODE: "production" }), null);
+assert.equal(
+  settings({ ...env, GT_BOOKING_SUPABASE_URL: env.NEXT_PUBLIC_SUPABASE_URL }),
+  null,
+);
+let payment;
+const links = new Map();
+let failure;
+const send = async (url, opts) => {
+  try {
+    const body = opts.body && JSON.parse(opts.body);
+    if (url === cfg.db + "/rest/v1/rpc/online_booking") {
+      await db.exec("set role service_role");
+      try {
+        return Response.json(
+          (
+            await one("select public.online_booking($1,$2) as result", [
+              body.op,
+              body.p,
+            ])
+          ).result,
+        );
+      } finally {
+        await db.exec("reset role");
+      }
+    }
+    assert(url.startsWith("https://connect.squareupsandbox.com/v2/"));
+    if (opts.method === "POST") {
+      assert.equal(body.checkout_options.allow_tipping, false);
+      assert.equal(
+        body.checkout_options.redirect_url,
+        origin + "/book?return=1",
+      );
+      const id = body.idempotency_key;
+      links.set(id, body.quick_pay.price_money);
+      return Response.json({
+        payment_link: {
+          id,
+          order_id: "order-" + id,
+          url: "https://sandbox.square.link/u/test",
+        },
+      });
+    }
+    if (opts.method === "DELETE")
+      return Response.json({
+        cancelled_order_id: "order-" + url.split("/").pop(),
+      });
+    assert(url.endsWith("/payments/" + payment.id));
+    return Response.json({ payment });
+  } catch (e) {
+    failure = e;
+    throw e;
+  }
+};
+const call = async (data, search = "", headers = {}) => {
+  const response = await bookingRequest(
+    new Request(origin + "/book/api" + search, {
+      method: "POST",
+      headers: { origin, "Content-Type": "application/json", ...headers },
+      body: JSON.stringify(data),
+    }),
+    cfg,
+    send,
+  );
+  if (failure) throw failure;
+  return { status: response.status, ...(await response.json()) };
+};
+const hook = async (id, signed = true) => {
+  const event = {
+    type: "payment.updated",
+    data: { object: { payment: { id } } },
+  };
+  const sig = createHmac("sha256", cfg.signing)
+    .update(origin + "/book/api?webhook" + JSON.stringify(event))
+    .digest("base64");
+  return call(event, "?webhook", {
+    "x-square-hmacsha256-signature": signed ? sig : "bad",
+  });
+};
+const checkout = {
+  op: "checkout",
+  plan: "weekly",
+  arrival: "2035-01-01",
+  departure: "2035-01-15",
+  cents: 42000,
+  token: randomUUID(),
+  name: "Test Driver",
+  phone: "954-555-0123",
+  email: "test@example.com",
+  vehicle: "Bobtail",
+  plate: "TEST-ONLINE",
+  accepted: true,
+};
+const status = async (token) => call({ op: "status", token });
+const pay = async (q, amount = q.cents) => {
+  payment = {
+    id: "payment-" + q.token,
+    order_id: "order-" + q.token,
+    status: "COMPLETED",
+    location_id: cfg.location,
+    total_money: { currency: "USD", amount },
+  };
+  assert.equal((await hook(payment.id)).status, 200);
+  return (await status(q.token)).state;
+};
+assert.equal(
+  (await call(checkout, "", { origin: "https://elsewhere.example.com" }))
+    .status,
+  403,
+);
+assert.equal(
+  (await call({ ...checkout, op: "availability", rates: { weekly: 1 } })).cents,
+  42000,
+);
+assert.equal((await call({ ...checkout, cents: 1 })).status, 409);
+assert.equal((await status(checkout.token)).state, "unknown");
+assert.equal((await call(checkout)).status, 200);
+assert.deepEqual(links.get(checkout.token), { currency: "USD", amount: 42000 });
+assert.equal((await call({ ...checkout, op: "availability" })).state, "full");
+assert.equal(
+  (
+    await call({
+      ...checkout,
+      token: randomUUID(),
+      phone: "9545550199",
+      plate: "TEST-ALT",
+    })
+  ).status,
+  409,
+);
+assert.equal(links.size, 1);
+await assert.rejects(
+  db.query(
+    "insert into rentals(customer,space,arrival,departure,state,terms) values (1,2,'2035-01-04','2035-01-05','reserved','advance')",
+  ),
+  /held during online checkout/,
+);
+assert.equal((await hook("bad", false)).status, 403);
+assert.equal((await status(checkout.token)).state, "pending");
+payment = {
+  id: "wrong",
+  order_id: "order-" + checkout.token,
+  location_id: "another",
+  status: "COMPLETED",
+  total_money: { amount: 42000, currency: "USD" },
+};
+await hook("wrong");
+payment.status = "PENDING";
+payment.location_id = cfg.location;
+await hook("wrong");
+assert.equal((await status(checkout.token)).state, "pending");
+assert.equal(await pay(checkout), "confirmed");
+assert.equal(await pay(checkout), "confirmed");
+const confirmation = await status(checkout.token);
+assert.equal(confirmation.guest, undefined);
+assert.equal(confirmation.space, undefined);
+assert.deepEqual(
+  (
+    await db.query(
+      "select r.state,r.space,r.price::float8,p.amount::float8,p.method,p.is_advance from rentals r join payments p on p.rental=r.id where r.id=$1",
+      [confirmation.rental],
+    )
+  ).rows,
+  [
+    {
+      state: "reserved",
+      space: 2,
+      price: 420,
+      amount: 420,
+      method: "Square",
+      is_advance: true,
+    },
+  ],
+);
+assert.equal((await call({ ...checkout, op: "availability" })).state, "full");
+const month = {
+  ...checkout,
+  token: randomUUID(),
+  plan: "monthly",
+  arrival: "2035-01-31",
+  departure: "2035-02-27",
+  cents: 75000,
+};
+assert.equal((await call(month)).status, 200);
+assert.equal(await pay(month), "confirmed");
+const daily = {
+  ...checkout,
+  token: randomUUID(),
+  plan: "daily",
+  arrival: "2035-03-10",
+  departure: "2035-03-12",
+  cents: 6000,
+};
+assert.equal((await call(daily)).status, 200);
+assert.equal(await pay(daily, 1), "review");
+const expired = { ...daily, token: randomUUID() };
+assert.equal((await call(expired, "", { "x-real-ip": "test-2" })).status, 200);
+await db.query(
+  "update gt_internal.online_bookings set expires=now()-interval '5 min' where token=$1",
+  [expired.token],
+);
+assert.equal((await call({}, "?cleanup")).status, 403);
+assert.equal(
+  (await call({}, "?cleanup", { authorization: "Bearer " + cfg.cron })).removed,
+  1,
+);
+assert.equal((await status(expired.token)).state, "expired");
+assert.equal(await pay(expired), "review");
+const fresh = { ...daily, token: randomUUID() };
+assert.equal((await call(fresh, "", { "x-real-ip": "test-3" })).status, 200);
+assert.equal(await pay(fresh), "confirmed");
+const blocked = {
+  ...daily,
+  token: randomUUID(),
+  arrival: "2035-05-01",
+  departure: "2035-05-03",
+};
+assert.equal((await call(blocked, "", { "x-real-ip": "test-4" })).status, 200);
+await db.exec("update spaces set blocked='Repair' where id=2");
+assert.equal(await pay(blocked), "review");
+assert.equal(await pay(blocked), "review");
+assert.equal(
+  (
+    await one("select count(*)::int as n from desk_items where employee=$1", [
+      actor,
+    ])
+  ).n,
+  3,
+);
+assert.equal(
+  (
+    await one("select count(*)::int as n from payments where employee=$1", [
+      actor,
+    ])
+  ).n,
+  3,
+);
+await db.close();
+console.log(
+  "Online booking rates, permissions, holds, expiry, conflict, payment verification, replay and review passed",
+);

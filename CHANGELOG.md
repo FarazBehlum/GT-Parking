@@ -2,6 +2,7 @@
 
 ## 2026-12-21
 
+- Added a [customer booking preview](README.md#online-reservations) and disabled-by-default Square checkout for daily, weekly and monthly parking. Includes automatic space holds, verified payment posting and staff review for exceptions. See [D-078](docs/decisions.md#d-078--online-reservations).
 - [Split payments](README.md#card-processing-fee) now calculate the 5% processing fee only on receipts marked for it. Staff see the card amount and combined total before saving. See [D-077](docs/decisions.md#d-077--split-payment-card-fees).
 - Replaced the $31 daily card quote with a single $30 daily rate. [Record payment](README.md#card-processing-fee) previews an optional 5% fee, shows the Square limit warning and itemizes the fee on invoices and receipts. See [D-076](docs/decisions.md#d-076--card-fee-at-payment).
 - Added [Backdated check-in](README.md#backdated-check-in) for admins and managers to enter active stays that began before launch, including previous payments and monthly renewals. See [D-075](docs/decisions.md#d-075--backdated-check-in).

@@ -351,8 +351,14 @@ Give admins and managers a separate [Backdated check-in](../README.md#backdated-
 
 Replace the payment-method pricing in [D-007](#d-007--daily-and-monthly-pricing) with one $30 daily quote. Record the actual method when money is received. The optional [5% card processing fee](../README.md#card-processing-fee) uses the amount being paid and rounds to cents once. Keep it separate from parking so it never changes daily overstay rates or monthly renewals. Preserve existing quotes and receipts. Record gross amounts, tie the fee to the receipt and reduce it proportionally on reversal.
 
-The PMS is a manual ledger. The configured percentage exceeds [Square’s published surcharge cap](https://squareup.com/help/us/en/article/8596-set-up-and-manage-card-surcharges). Show that warning at entry. The PMS does not configure or initiate any processor charges.
+The employee payment screen remains a manual ledger. See [D-078](#d-078--online-reservations) for online reservations. The configured percentage exceeds [Square’s published surcharge cap](https://squareup.com/help/us/en/article/8596-set-up-and-manage-card-surcharges). Show that warning at entry. The employee screen does not initiate processor charges.
 
 ## D-077 · Split payment card fees
 
 Extend [D-076](#d-076--card-fee-at-payment) to [split payments](../README.md#card-processing-fee) in the manual ledger. Choose the method on each receipt. Only the explicit credit fee option adds 5% to that receipt’s base. Round each fee separately, post each receipt to its own method and keep the parking balance independent of the fee. A reversal affects only its own receipt. Show the [Square restriction on split payments](https://squareup.com/help/us/en/article/8596-set-up-and-manage-card-surcharges) before confirmation.
+
+## D-078 · Online reservations
+
+Extend [D-076](#d-076--card-fee-at-payment) and [D-077](#d-077--split-payment-card-fees) with a separate [online flow](online-booking.md). The owner selected $30 per day, $210 per week and $750 for the first month, with no scheduled rate change. Keep manual monthly renewal. Take the full parking price at Square checkout without the manual fee. Select from the entire unblocked lot, with a 15-minute hold that also protects against competing desk bookings.
+
+Use a signed notification and a fresh Square payment lookup before recording a reservation and its advance in one transaction. A return to the website alone never confirms a stay. Staff review late and mismatched payments. Keep the public request form until isolated sandbox verification and the release review are complete.

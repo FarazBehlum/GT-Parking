@@ -9,7 +9,8 @@
     "dev": "next dev --webpack",
     "build": "next build --webpack",
     "start": "next start",
-    "test": "node tests/db.mjs && node tests/security.mjs && node tests/trial-auth.mjs && node tests/trial-reporting.mjs"
+    "test:book": "tsc app/book/api/service.ts --target es2022 --module commonjs --skipLibCheck --rootDir app --outDir .local-book && node tests/online-booking.mjs",
+    "test": "node tests/db.mjs && node tests/security.mjs && node tests/trial-auth.mjs && node tests/trial-reporting.mjs && npm run test:book"
   },
   "dependencies": {
     "@electric-sql/pglite": "latest",

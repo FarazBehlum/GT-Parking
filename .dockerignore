@@ -11,3 +11,11 @@ app/**
 !app/*.tsx
 !app/*.css
 app/api/
+!app/book/
+!app/book/*.ts
+!app/book/*.tsx
+!app/book/*.css
+!app/book/api/
+!app/book/api/*.ts
+!app/book/preview/
+!app/book/preview/*.tsx

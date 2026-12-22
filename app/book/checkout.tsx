@@ -1,0 +1,634 @@
+"use client";
+import { useEffect, useState, useRef, FormEvent } from "react";
+import {
+  ArrowRight,
+  ArrowLeft,
+  Phone,
+  MapPin,
+  ShieldCheck,
+  Check,
+  Truck,
+  CalendarDays,
+} from "lucide-react";
+import { formatInTimeZone } from "date-fns-tz";
+import {
+  plans,
+  vehicleTypes,
+  type Plan,
+  onlineRates as rates,
+} from "./options";
+import "./book.css";
+
+const dollars = (c: number) =>
+  (c / 100).toLocaleString("en-US", { style: "currency", currency: "USD" });
+const format = (d: string) =>
+  d
+    ? new Date(d + "T12:00:00Z").toLocaleDateString("en-US", {
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+        timeZone: "UTC",
+      })
+    : "Select a date";
+function plus(d: string, n: number) {
+  if (!d) return "";
+  return new Date(Date.parse(d + "T12:00Z") + n * 86400000)
+    .toISOString()
+    .slice(0, 10);
+}
+function monthEnd(d: string) {
+  if (!d) return "";
+  const [y, m, k] = d.split("-").map(Number);
+  const n = Math.min(k, new Date(Date.UTC(y, m + 1, 0)).getUTCDate());
+  return new Date(Date.UTC(y, m, n - 1)).toISOString().slice(0, 10);
+}
+async function request(data: Record<string, unknown>) {
+  const response = await fetch("/book/api", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(data),
+    cache: "no-store",
+  });
+  const body = await response.json();
+  if (!response.ok)
+    throw Error(
+      body.error || "Please call the office to finish your reservation.",
+    );
+  return body;
+}
+type Stage =
+  | "dates"
+  | "details"
+  | "sample"
+  | "waiting"
+  | "confirmed"
+  | "review"
+  | "expired";
+const key = "gt-online-checkout";
+const confirmedKey = "gt-online-confirmed";
+const contact = "tel:+18645248244";
+
+export default function Checkout({
+  mode,
+}: {
+  mode: "preview" | "sandbox" | "live";
+}) {
+  const preview = mode === "preview";
+  const today = formatInTimeZone(new Date(), "America/New_York", "yyyy-MM-dd");
+  const [stage, setStage] = useState<Stage>("dates");
+  const [plan, setPlan] = useState<Plan>("daily");
+  const [start, setStart] = useState(today);
+  const [last, setLast] = useState(plus(today, 1));
+  const [weeks, setWeeks] = useState(1);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [reference, setReference] = useState("");
+  const [token, setToken] = useState("");
+  const [expires, setExpires] = useState("");
+  const title = useRef<HTMLHeadingElement>(null);
+  const first = useRef(true);
+  const end =
+    plan === "monthly"
+      ? monthEnd(start)
+      : plan === "weekly"
+        ? plus(start, 7 * weeks)
+        : last;
+  const units =
+    plan === "weekly"
+      ? weeks
+      : plan === "monthly"
+        ? 1
+        : Math.max(1, (Date.parse(last) - Date.parse(start)) / 86400000);
+  const [paid, setPaid] = useState<number>();
+  const total = paid ?? rates[plan] * units;
+  const unit = plan === "daily" ? "day" : plan === "weekly" ? "week" : "month";
+  const period = units + " " + unit + (units === 1 ? "" : "s");
+  const bad =
+    !start ||
+    !end ||
+    start < today ||
+    end < start ||
+    !Number.isInteger(units) ||
+    units > 31;
+  const params = { plan, arrival: start, departure: end, cents: total };
+  const headings = {
+    dates: "When are you parking?",
+    details: "Who’s checking in?",
+    sample: "Review your test payment",
+    waiting: "Checking your payment",
+    confirmed: preview ? "Preview complete" : "You’re booked",
+    expired: "Checkout time ended",
+    review: "Please call the office",
+  };
+
+  useEffect(() => {
+    if (preview) return;
+    const returned = new URLSearchParams(location.search).has("return");
+    let code;
+    try {
+      code =
+        sessionStorage.getItem(key) ??
+        (returned ? sessionStorage.getItem(confirmedKey) : null);
+    } catch {
+      setError("Allow browser storage to keep track of your payment.");
+    }
+    if (code) {
+      setToken(code);
+      setStage("waiting");
+    } else if (returned) setStage("review");
+  }, [preview]);
+  useEffect(() => {
+    if (first.current) {
+      first.current = false;
+      return;
+    }
+    title.current?.focus();
+  }, [stage]);
+  useEffect(() => {
+    if (stage !== "waiting" || !token) return;
+    let stopped = false,
+      timer = 0,
+      attempts = 0;
+    async function refresh() {
+      try {
+        const result = await request({ op: "status", token });
+        if (stopped) return;
+        if (result.arrival) {
+          setPlan(result.plan);
+          setStart(result.arrival);
+          setLast(result.departure);
+          setWeeks(
+            Math.max(
+              1,
+              Math.round(
+                (Date.parse(result.departure) - Date.parse(result.arrival)) /
+                  (7 * 86400000),
+              ),
+            ),
+          );
+          setExpires(result.expires);
+        }
+        if (result.state === "confirmed") {
+          setPaid(result.cents);
+          setReference("CNF-" + String(result.rental).padStart(6, "0"));
+          setStage("confirmed");
+          sessionStorage.setItem(confirmedKey, token);
+          sessionStorage.removeItem(key);
+          return;
+        }
+        if (result.state !== "pending") {
+          setStage(result.state === "expired" ? "expired" : "review");
+          sessionStorage.removeItem(key);
+          return;
+        }
+      } catch {
+        /* The payment may still be processing. Never retry the charge here. */
+      }
+      if (!stopped && ++attempts < 60) timer = window.setTimeout(refresh, 3500);
+      else if (!stopped) setStage("review");
+    }
+    void refresh();
+    return () => {
+      stopped = true;
+      clearTimeout(timer);
+    };
+  }, [stage, token]);
+  async function check(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (busy || bad) return;
+    setBusy(true);
+    setError("");
+    try {
+      if (!preview) {
+        const result = await request({ ...params, op: "availability" });
+        if (result.state !== "available")
+          throw Error(
+            "No spaces are available. Choose other dates or call the office.",
+          );
+        if (result.cents !== total)
+          throw Error("The rate changed. Refresh to check the new price.");
+      }
+      setToken(crypto.randomUUID());
+      setStage("details");
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function pay(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (busy) return;
+    if (preview) {
+      setStage("sample");
+      return;
+    }
+    try {
+      sessionStorage.setItem(key, token);
+      sessionStorage.removeItem(key);
+    } catch {
+      setError("Allow browser storage before continuing to checkout.");
+      return;
+    }
+    const fields = Object.fromEntries(new FormData(e.currentTarget));
+    setBusy(true);
+    setError("");
+    try {
+      const result = await request({
+        ...fields,
+        ...params,
+        token,
+        op: "checkout",
+        accepted: fields.terms === "on",
+      });
+      sessionStorage.removeItem(confirmedKey);
+      sessionStorage.setItem(key, token);
+      window.location.assign(result.url);
+    } catch (e) {
+      setError((e as Error).message);
+      setBusy(false);
+    }
+  }
+  function back() {
+    setStage("dates");
+    setError("");
+  }
+  return (
+    <div className="gtBook">
+      <div className="bookTop">
+        <div>
+          <span className="bookBrand">
+            <b>GT</b> Truck Parking
+          </span>
+          <a href={contact}>
+            <Phone size={16} /> (864) 524-8244
+          </a>
+        </div>
+      </div>
+      {mode !== "live" && (
+        <div className="bookDemo">
+          {preview
+            ? "Preview only · Simulated availability. No payment or reservation will be made."
+            : "Square Sandbox · Test data only. No real payments."}
+        </div>
+      )}
+      <div className="bookShell">
+        <div className="bookForm">
+          <div className="bookLocation">
+            <MapPin size={17} /> Pompano Beach, FL
+          </div>
+          <h1 ref={title} tabIndex={-1}>
+            {headings[stage]}
+          </h1>
+          {stage === "dates" && (
+            <form onSubmit={check} onChange={() => setError("")}>
+              <fieldset>
+                <legend>Parking plan</legend>
+                <div className="bookPlans">
+                  {(Object.keys(plans) as Plan[]).map((k) => (
+                    <button
+                      type="button"
+                      aria-pressed={plan === k}
+                      key={k}
+                      onClick={() => {
+                        setPlan(k);
+                        setError("");
+                      }}
+                    >
+                      <strong>{plans[k]}</strong>
+                      <span>{dollars(rates[k])}</span>
+                    </button>
+                  ))}
+                </div>
+              </fieldset>
+              <div className="bookFields">
+                <label>
+                  Arrival
+                  <input
+                    type="date"
+                    min={today}
+                    max="9998-12-01"
+                    required
+                    value={start}
+                    onChange={(e) => {
+                      const n = e.target.value;
+                      setStart(n);
+                      if (n >= last) setLast(plus(n, 1));
+                    }}
+                  />
+                </label>
+                {plan === "daily" ? (
+                  <label>
+                    Departure
+                    <input
+                      type="date"
+                      required
+                      min={start || today}
+                      max={plus(start, 31)}
+                      value={last}
+                      onChange={(e) => setLast(e.target.value)}
+                    />
+                  </label>
+                ) : plan === "weekly" ? (
+                  <label>
+                    Weeks
+                    <select
+                      value={weeks}
+                      onChange={(e) => setWeeks(Number(e.target.value))}
+                    >
+                      {[1, 2, 3, 4].map((n) => (
+                        <option key={n}>{n}</option>
+                      ))}
+                    </select>
+                  </label>
+                ) : (
+                  <label>
+                    Park through
+                    <input readOnly value={format(end)} />
+                  </label>
+                )}
+              </div>
+              <p className="bookHint">
+                {plan === "monthly"
+                  ? "One calendar month, paid upfront. No automatic renewal."
+                  : plan === "weekly"
+                    ? "Each week covers seven days. Departure on " +
+                      format(end) +
+                      "."
+                    : "One day minimum. Your stay follows Eastern time."}{" "}
+                A space is assigned automatically.
+              </p>
+              {bad && (
+                <p role="alert">
+                  Check the dates. Daily stays can be up to 31 days.
+                </p>
+              )}
+              <button className="bookNext" disabled={busy || bad}>
+                {busy ? "Checking…" : "Check availability"}
+                {!bad && (
+                  <span className="bookMobilePrice"> · {dollars(total)}</span>
+                )}
+                <ArrowRight size={19} />
+              </button>
+            </form>
+          )}
+          {stage === "details" && (
+            <form onSubmit={pay}>
+              <p className="bookAvailable">
+                <Check size={18} />
+                {preview ? "Sample space available" : "Space available"} ·{" "}
+                {format(start)} to {format(end)}
+              </p>
+              {preview && (
+                <p>Use these fictional details to try the booking.</p>
+              )}
+              <div className="bookFields">
+                <label>
+                  Full name
+                  <input
+                    readOnly={preview}
+                    defaultValue={preview ? "Alex Driver" : ""}
+                    required
+                    name="name"
+                    autoComplete="name"
+                    maxLength={100}
+                  />
+                </label>
+                <label>
+                  Mobile phone
+                  <input
+                    readOnly={preview}
+                    defaultValue={preview ? "954-555-0142" : ""}
+                    name="phone"
+                    type="tel"
+                    autoComplete="tel"
+                    maxLength={30}
+                    required
+                  />
+                </label>
+              </div>
+              <label>
+                Email address
+                <input
+                  readOnly={preview}
+                  defaultValue={preview ? "alex@example.com" : ""}
+                  name="email"
+                  type="email"
+                  required
+                  autoComplete="email"
+                  maxLength={180}
+                />
+              </label>
+              <div className="bookFields">
+                <label>
+                  Vehicle type
+                  <select required name="vehicle">
+                    {vehicleTypes.map((v) => (
+                      <option key={v}>{v}</option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  License plate
+                  <input
+                    readOnly={preview}
+                    defaultValue={preview ? "DEMO-42" : ""}
+                    name="plate"
+                    required
+                    maxLength={24}
+                  />
+                </label>
+              </div>
+              <input hidden tabIndex={-1} name="website" autoComplete="off" />
+              {!preview && (
+                <p className="bookHint">
+                  We’ll hold your space for 15 minutes while you pay through
+                  Square.
+                </p>
+              )}
+              <label className="bookAgree">
+                <input type="checkbox" required name="terms" />I agree to pay{" "}
+                {dollars(total)} in full. My space is confirmed only after
+                payment is verified.
+              </label>
+              <button className="bookNext" disabled={busy}>
+                {busy
+                  ? "Preparing checkout…"
+                  : preview
+                    ? "Preview checkout"
+                    : "Continue to Square"}
+                <ArrowRight size={19} />
+              </button>
+              <button
+                type="button"
+                className="bookBack"
+                disabled={busy}
+                onClick={back}
+              >
+                <ArrowLeft size={16} />
+                Change dates
+              </button>
+            </form>
+          )}
+          {stage === "sample" && (
+            <>
+              <p>
+                In the live checkout, Square takes payment while GT Parking
+                holds a space for 15 minutes. This preview uses a simulated
+                payment.
+              </p>
+              <button
+                className="bookNext"
+                onClick={() => {
+                  setReference("DEMO-042");
+                  setStage("confirmed");
+                }}
+              >
+                Simulate payment · {dollars(total)}
+                <ArrowRight size={18} />
+              </button>
+              <button className="bookBack" onClick={() => setStage("details")}>
+                <ArrowLeft size={16} />
+                Back to details
+              </button>
+            </>
+          )}
+          {stage === "waiting" && (
+            <p role="status">
+              Waiting for payment confirmation from Square.{" "}
+              {expires &&
+                "The hold ends at " +
+                  formatInTimeZone(expires, "America/New_York", "h:mm a") +
+                  " ET."}{" "}
+              Please don’t pay again.
+            </p>
+          )}
+          {stage === "confirmed" && (
+            <>
+              <p className="bookAvailable">
+                <Check size={20} />
+                {preview ? "Sample confirmation" : "Confirmation"} · {reference}
+              </p>
+              <p>
+                {preview
+                  ? "This example did not reserve a space."
+                  : "Save your confirmation number. Show it at the office when you arrive."}
+              </p>
+              {preview && (
+                <button className="bookNext" onClick={back}>
+                  Try another booking
+                  <ArrowRight size={18} />
+                </button>
+              )}
+            </>
+          )}
+          {(stage === "review" || stage === "expired") && (
+            <>
+              <p>
+                We couldn’t confirm a reservation. If you paid, call the office
+                before making another payment.
+              </p>
+              <a href={contact} className="bookNext">
+                Call (864) 524-8244
+              </a>
+              {stage === "expired" && (
+                <button className="bookBack" onClick={back}>
+                  Start over
+                </button>
+              )}
+            </>
+          )}
+          {error && <p role="alert">{error}</p>}
+        </div>
+        <aside aria-label="Booking summary" className="bookTicket">
+          <div className="bookArt">
+            <svg aria-hidden="true" viewBox="0 0 360 120" fill="none">
+              <path d="M0 107H360" stroke="#6494b8" strokeWidth="2" />
+              <path
+                d="M23 88H339M23 108H128M246 108H337"
+                stroke="#ecaa32"
+                strokeWidth="3"
+              />
+              <path d="M32 20H239V83H32z" fill="#fff" />
+              <path d="M39 26H232V77H39Z" stroke="#c5d3df" />
+              <path d="M251 32H278L300 57L322 63L330 86H251Z" fill="#f9bc46" />
+              <path d="M276 38H260V57H292Z" fill="#15355b" />
+              <path
+                d="M242 87V15H248V87M257 66H269"
+                stroke="#8baccc"
+                strokeWidth="3"
+              />
+              <text
+                x="106"
+                y="67"
+                fill="#0c3769"
+                fontSize="47"
+                fontWeight="950"
+                fontStyle="italic"
+              >
+                GT
+              </text>
+              {[59, 87, 223, 251, 303].map((x) => (
+                <g key={x}>
+                  <circle
+                    cx={x}
+                    cy="94"
+                    r="13"
+                    fill="#0c2441"
+                    stroke="#bfd4e5"
+                    strokeWidth="2"
+                  />
+                  <circle cx={x} cy="94" r="5" fill="#b1c3d6" />
+                </g>
+              ))}
+            </svg>
+            <h2>GT Truck Parking</h2>
+            <p>
+              3120D NW 16th Terrace
+              <br />
+              Pompano Beach, FL 33064
+            </p>
+          </div>
+          {(!bad || stage === "confirmed") &&
+            !(
+              stage === "waiting" ||
+              stage === "review" ||
+              stage === "expired"
+            ) && (
+              <div className="bookBreakdown" aria-live="polite">
+                <div>
+                  <CalendarDays size={18} />
+                  <span>
+                    {format(start)} – {format(end)}
+                  </span>
+                </div>
+                <div>
+                  <Truck size={18} />
+                  <span>
+                    {period} ×{" "}
+                    {dollars(paid === undefined ? rates[plan] : paid / units)}
+                  </span>
+                </div>
+                <div className="bookTotal">
+                  <strong>
+                    {stage === "confirmed"
+                      ? preview
+                        ? "Sample total"
+                        : "Paid"
+                      : "Total due"}
+                  </strong>
+                  <strong>{dollars(total)}</strong>
+                </div>
+                <small>
+                  <ShieldCheck size={16} />{" "}
+                  {preview
+                    ? "Demo checkout · no charge"
+                    : "Payment handled by Square"}
+                </small>
+              </div>
+            )}
+        </aside>
+      </div>
+    </div>
+  );
+}
