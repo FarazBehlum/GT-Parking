@@ -610,7 +610,7 @@ export async function createDocument(
     text(
       priced && due <= 0
         ? "Please retain this copy for your records."
-        : "Cash, Zelle or credit card at the office.",
+        : "Cash, Zelle, wire transfer or credit card.",
       40,
       y + 37,
       10,
@@ -911,7 +911,7 @@ export async function createDocument(
   text(
     priced && due <= 0
       ? "Please retain this copy for your records."
-      : "Cash, Zelle or credit card at the office.",
+      : "Cash, Zelle, wire transfer or credit card.",
     40,
     y + 37,
     10,

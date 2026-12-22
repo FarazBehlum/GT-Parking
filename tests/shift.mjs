@@ -229,7 +229,12 @@ await assert.rejects(reserve(117, "Lease conflict"), /already assigned/);
 assert.equal((await stay(lease)).lease_type, "term");
 await login(2);
 const snapshot = await read();
-const expected = { Cash: 65, Zelle: 615, Square: 61.5 };
+const expected = {
+  Cash: 65,
+  Zelle: 615,
+  "Wire transfer": 0,
+  Square: 61.5,
+};
 for (const [method, total] of Object.entries(expected))
   assert.equal(
     snapshot.payments
@@ -274,6 +279,7 @@ async function reconcile(zelle) {
   assert.deepEqual(report.tenders, {
     Cash: 6500,
     Zelle: zelle * 100,
+    "Wire transfer": 0,
     Square: 6150,
   });
   assert.equal(report.collections.Zelle, 61500);
@@ -290,7 +296,12 @@ async function reconcile(zelle) {
     today,
     today,
   );
-  assert.deepEqual(mixed.collections, { Cash: 10000, Square: 0, Zelle: 0 });
+  assert.deepEqual(mixed.collections, {
+    Cash: 10000,
+    Square: 0,
+    "Wire transfer": 0,
+    Zelle: 0,
+  });
   assert.equal(mixed.tenders.Square, -2000);
   assert.equal(mixed.totals.receipts, 8000);
   assert.equal(report.totals.expenses, 600);

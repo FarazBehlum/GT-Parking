@@ -89,7 +89,7 @@ type Props = {
   query: string;
   render: (p: Payment[]) => ReactNode;
 };
-const methods = ["Cash", "Zelle", "Square"];
+const methods = ["Cash", "Zelle", "Wire transfer", "Square"];
 const latest = (rows: Payment[]) => rows.reduce((n, p) => Math.max(n, p.id), 0);
 const byMethod = (rows: Payment[], method: string) =>
   sum(rows.filter((p) => p.method === method));
@@ -220,10 +220,12 @@ export function PaymentsDesk(props: Props) {
                   </b>
                   {methods.map((m) => (
                     <p key={m}>
-                      {m} · {money(c.counted[m])}
+                      {m} · {money(c.counted[m] ?? 0)}
                       <small>
-                        Expected {money(c.expected[m])} · Difference{" "}
-                        {money(difference(c.counted[m], c.expected[m]))}
+                        Expected {money(c.expected[m] ?? 0)} · Difference{" "}
+                        {money(
+                          difference(c.counted[m] ?? 0, c.expected[m] ?? 0),
+                        )}
                       </small>
                     </p>
                   ))}

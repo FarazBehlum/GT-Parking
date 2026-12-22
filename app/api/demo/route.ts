@@ -254,15 +254,19 @@ async function withDiscounts(pending: Promise<PGlite>) {
   );
   await db.exec(
     readFileSync(
-      process.cwd() +
-        "/supabase/migrations/20261221235835_split_card_fee.sql",
+      process.cwd() + "/supabase/migrations/20261221235835_split_card_fee.sql",
       "utf8",
     ),
   );
   await db.exec(
     readFileSync(
-      process.cwd() +
-        "/supabase/migrations/20261222230000_undo_checkin.sql",
+      process.cwd() + "/supabase/migrations/20261222230000_undo_checkin.sql",
+      "utf8",
+    ),
+  );
+  await db.exec(
+    readFileSync(
+      process.cwd() + "/supabase/migrations/20261222230300_wire_transfer.sql",
       "utf8",
     ),
   );

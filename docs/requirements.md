@@ -178,6 +178,7 @@
 
 - R-103. Let employees [undo an accidental check-in](../README.md#undo-check-in) with a reason and confirmation ([D-086](decisions.md#d-086--undo-check-in)). Restore a reservation with its original arrival and payments. Cancel an unpaid walk-in and reopen its space. Limit staff to the day of entry. Refuse if the stay changed after check-in, and keep both actions in the change log.
 - R-104. Keep processing expired links when earlier cancellations fail. Check each confirmed online booking against one matching Square advance at the full price. See [closing checks](online-booking.md#closing-checks).
+- R-105. Record [wire transfers](../README.md#card-processing-fee) without a fee, alone or in a split payment, including on backdated check-ins ([D-088](decisions.md#d-088--wire-transfers)). Count them separately in Daily close and reports.
 - R-106. Require [staff review of Square refund activity](decisions.md#d-089--square-refund-review) before confirming an affected payment. Preserve existing stays and advances. Verify the original canceled order and location when a link has disappeared. Distinguish unresolved notes from historical reviews.
 
 [Setup](../README.md)

@@ -53,7 +53,7 @@ Select the agreed rate when booking. Daily parking is $30 regardless of the expe
 
 ### Card processing fee
 
-Open **Record payment** when the customer decides how to pay. Cash, Zelle and **Square · no fee / debit** leave the base price unchanged. **Credit card + 5% fee** previews a separate fee on the amount entered. For example, $30.00 plus $1.50 totals $31.50. Changing the method or amount clears confirmation.
+Open **Record payment** when the customer decides how to pay. Cash, Zelle, **Wire transfer** and **Square · no fee / debit** leave the base price unchanged. Record a wire once the bank shows it arrived, and enter its confirmation number under **Reference or note**. **Credit card + 5% fee** previews a separate fee on the amount entered. For example, $30.00 plus $1.50 totals $31.50. Changing the method or amount clears confirmation.
 
 For a **Split payment**, enter the amount before fees on each receipt. Select **Credit card + 5% fee** only on the applicable card receipt. For a $30 stay split evenly, $15 cash stays $15 and $15 on the card adds $0.75. The card receipt is $15.75, the combined total is $30.75 and the balance is zero. Each fee rounds to cents on its own receipt. Reversing cash leaves the card fee unchanged.
 
@@ -204,7 +204,7 @@ The folio shows when the billed window ends. For daily parking, each started 24-
 At **Check out**, review the additional days, amount and resulting balance. Check the box to confirm and complete checkout. The app records the new price and billable days in the change log. Collect any unpaid balance separately. Monthly terms, leases and stays without a daily rate are excluded.
 
 - **Payments → Outstanding** includes unpaid invoices after checkout. Filter monthly charges or overdue balances, select a customer for a printable statement, or open a text or email draft for review. Check filters before printing. Unpriced stays are excluded from totals.
-- **Payments → Daily close** covers all employees on one Eastern calendar day. Compare each employee’s receipts against actual Cash, Zelle and Square collections, net of refunds and corrections. Leave out opening cash and expenses. Explain any difference. Later entries require a recount and retain the prior count.
+- **Payments → Daily close** covers all employees on one Eastern calendar day. Compare each employee’s receipts against actual Cash, Zelle, Wire transfer and Square collections, net of refunds and corrections. Leave out opening cash and expenses. Explain any difference. Later entries require a recount and retain the prior count.
 - The app records money received externally. It never initiates a charge or sends a reminder automatically.
 
 ## Finding a reservation
@@ -328,7 +328,7 @@ Choose **Save changes**, then **Change log** on the profile to review the employ
 
 - **Customers and vehicles.** Search by confirmation number, space, name, phone or plate. Reuse contacts and vehicles for returning customers and companies.
 - **Reservations and stays.** Book a numbered space, check in a walk-in without a fixed departure, extend a stay or move a vehicle while keeping its payment history.
-- **Payments and expenses.** Record cash, Zelle and manual Square receipts against a stay. Track partial payments, balances, expenses and receipts. Admins and managers can record refunds and corrections with a reason.
+- **Payments and expenses.** Record cash, Zelle, wire transfer and manual Square receipts against a stay. Track partial payments, balances, expenses and receipts. Admins and managers can record refunds and corrections with a reason.
 - **Reporting.** Review occupancy, departures and receipts by payment method. Net cash is recorded receipts after adjustments less recorded expenses. Unpaid balances are shown separately.
 
 ## Technology and roadmap

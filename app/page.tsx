@@ -1654,7 +1654,7 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
                       <section>
                         <h2>Cash activity</h2>
                         <dl>
-                          {["Cash", "Zelle", "Square"].map((m) => (
+                          {["Cash", "Zelle", "Wire transfer", "Square"].map((m) => (
                             <div key={m}>
                               <dt>{m}</dt>
                               <dd>

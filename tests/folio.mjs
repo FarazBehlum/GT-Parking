@@ -55,6 +55,7 @@ try {
   await dialog.locator("[name=amount]").fill("10");
   await button("Split payment", dialog).click();
   await dialog.locator("[name=amount1]").fill("5");
+  await dialog.locator("[name=method1]").selectOption("Wire transfer");
   await fits();
   await button("Record payment", dialog).click();
   await dialog.getByText("Balance $15.00", { exact: true }).waitFor();
@@ -79,7 +80,7 @@ try {
   await button("Daily close").click();
   await fits();
   const updated = await api("read");
-  for (const method of ["Cash", "Zelle", "Square"]) {
+  for (const method of ["Cash", "Zelle", "Wire transfer", "Square"]) {
     const cents = updated.payments
       .filter(
         (x) =>

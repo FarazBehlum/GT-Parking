@@ -381,6 +381,7 @@ export function InvoicePayment({ d, r }: { d: Data; r: Rental }) {
             >
               <option>Cash</option>
               <option>Zelle</option>
+              <option>Wire transfer</option>
               <option value="Square">Square · no fee / debit</option>
               {eligible && (
                 <option value="SquareFee">Credit card + 5% fee</option>

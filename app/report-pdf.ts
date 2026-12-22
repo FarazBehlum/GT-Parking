@@ -498,7 +498,7 @@ export async function renderReportPdf(
   );
 
   // ---- Payment methods and open balances, side by side ----
-  ensure(220);
+  ensure(240);
   const colW = (R - M - 28) / 2,
     rightX = M + colW + 28;
   const top = y;

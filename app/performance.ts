@@ -73,7 +73,12 @@ export function performanceReport(data: Snapshot, from: string, to: string) {
   const rentals = new Map(data.rentals.map((r) => [r.id, r]));
   const payments = new Map(data.payments.map((p) => [p.id, p]));
   const paid = new Map<string, number>();
-  const tenders: Record<string, number> = { Cash: 0, Zelle: 0, Square: 0 };
+  const tenders: Record<string, number> = {
+    Cash: 0,
+    Zelle: 0,
+    "Wire transfer": 0,
+    Square: 0,
+  };
   const collections = { ...tenders };
   const balances: {
     rental: number;

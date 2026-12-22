@@ -2,6 +2,7 @@
 
 ## 2026-12-22
 
+- Added **Wire transfer** as a no-fee payment method in Record payment, split payments and backdated check-in, with its own line in Daily close and reports. Invoices now list it as a way to pay. Needs the [wire transfer migration](supabase/migrations/20261222230300_wire_transfer.sql), applied before the app code. Not yet deployed. See [D-088](docs/decisions.md#d-088--wire-transfers).
 - Resolved the [Sandbox payment exceptions](docs/production.md#sandbox-payment-exceptions). Added [refund checks](docs/decisions.md#d-089--square-refund-review), checkout labels and order verification for missing links. Deployed to isolated booking Sandbox on staging. Live payments and confirmation emails remain disabled.
 - Added a read-only [booking audit](tools/booking-audit.sql) and [expired link retries](docs/online-booking.md#closing-checks). Applied and verified in the [isolated booking Sandbox](docs/production.md#sandbox-cleanup-verification). The audit now flags missing review notes and unexpected postings.
 

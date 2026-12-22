@@ -313,6 +313,7 @@ export function PriorWalk({
                 <option value="">Choose method</option>
                 <option>Cash</option>
                 <option>Zelle</option>
+                <option>Wire transfer</option>
                 <option>Square</option>
               </select>
             </label>

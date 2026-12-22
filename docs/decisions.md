@@ -409,6 +409,12 @@ A short pop-up after check-in was rejected because it misses mistakes noticed la
 
 The [cleanup migration](../supabase/migrations/20261222230100_rotate_expired_booking_links.sql) gives each claimed link a five-minute retry delay so 25 unresolved orders cannot block newer links. A retry never extends a hold or proves cancellation. Keep uncertain orders available for payment review.
 
+## D-088 · Wire transfers
+
+Accept **Wire transfer** beside Cash, Zelle and Square. The owner asked for it on 2026-12-22. Treat it like Zelle: staff record it by hand, no fee is added, and refunds keep the same method. Give it its own line in Daily close and reports, extending the separate counts already kept for Zelle and Square. Bank details are not stored in the app or printed on invoices. Online booking still takes Square only.
+
+The [migration](../supabase/migrations/20261222230300_wire_transfer.sql) must be applied before the app code. Pages opened earlier can still close a day that has no wires.
+
 ## D-089 · Square refund review
 
 A refunded Square payment can still appear completed. Route a payment with refund activity to review before creating a stay. After confirmation, preserve the reservation and advance and flag new refund amounts for staff. Never issue money or change a customer balance from the notification alone. See [closing checks](online-booking.md#closing-checks) and the [Sandbox evidence](production.md#sandbox-payment-exceptions).
