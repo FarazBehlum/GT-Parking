@@ -115,11 +115,19 @@ export function parseCredentials(read) {
   }
 }
 
-// No automatic startup, database connection, default HTTP transport or listener.
-export function prepareReceiver({ credentials, db, request }) {
+// No default transport or listener. payment-receiver.mjs supplies both.
+export function prepareReceiver({ credentials, db, request, onOutcome }) {
   const { merchant, location, token, signingKey } = credentials;
   check(typeof db?.transaction === "function");
   const getPayment = squareLookup({ merchant, location, token, request });
-  const reconcile = reconciler({ db, location, getPayment });
+  const process = reconciler({ db, location, getPayment });
+  const reconcile = async (event) => {
+    let outcome = "failed";
+    try {
+      return (outcome = await process(event));
+    } finally {
+      onOutcome?.(event.eventId, outcome);
+    }
+  };
   return receiver({ merchant, location, signingKey, reconcile });
 }

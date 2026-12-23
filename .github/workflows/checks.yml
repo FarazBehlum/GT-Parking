@@ -31,6 +31,8 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run test:shift
+      - name: Run the payment receiver service with fictional credentials
+        run: bash tests/receiver-service.sh
       - run: python3 -m unittest discover tests
       - run: npm run build
       - run: npx playwright install --with-deps chromium

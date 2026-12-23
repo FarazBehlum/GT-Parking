@@ -1,4 +1,4 @@
-// Offline adapter. No token, network client, database connection or deployment entry point.
+// Adapter only. The caller supplies the Square lookup and the database connection.
 const validId = (value) =>
   typeof value === "string" && /^[\w-]{1,128}$/.test(value);
 const tag = "GT Parking online reservation";
@@ -42,7 +42,7 @@ export function reconciler({ db, getPayment, location }) {
     return db.transaction(async (tx) => {
       const completed = p.status === "COMPLETED" && !!p.order_id;
       const { rows } = await tx.query(
-        "select rehearsal_api.record_payment($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) as outcome",
+        "select gt_receiver.record_payment($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) as outcome",
         [
           eventId,
           paymentId,

@@ -16,7 +16,17 @@ insert into auth.sessions(id,user_id,aal) select id,id,'aal1' from auth.users;
   }
 }
 
-export const rehearsalSchema = readFileSync(
-  new URL("./receiver-permissions.sql", import.meta.url),
-  "utf8",
-);
+const receiverFile = (name) =>
+  readFileSync(new URL("../deploy/receiver/" + name, import.meta.url), "utf8");
+export const bookingPrint =
+  "md5(pg_get_functiondef('gt_internal.online_booking(text,jsonb)'::regprocedure))";
+// In real use the operator supplies the fingerprint from the rehearsed backup.
+export const receiverInstall =
+  "begin; select set_config('gt.expected_booking'," +
+  bookingPrint +
+  ",true);" +
+  receiverFile("install.sql") +
+  "commit;";
+export const receiverUninstall =
+  "begin;" + receiverFile("uninstall.sql") + "commit;";
+export const receiverInstallOnly = receiverFile("install.sql");

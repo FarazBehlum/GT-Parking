@@ -3,6 +3,8 @@
 //   node tools/live-backup.mjs verify <folder>  test an existing backup again
 //   node tools/live-backup.mjs rehearse-rate <folder>
 //                                               try the custom daily rate on it
+//   node tools/live-backup.mjs rehearse-receiver <folder>
+//                                               try the payment receiver access on it
 // The hosted database is only read, in read-only statements. The restore
 // test uses a disposable local Postgres. Passwords, sign-in tokens and MFA
 // secrets are left out, so employees set those up again after a recovery.
@@ -12,6 +14,7 @@ import { createRequire } from "node:module";
 import { homedir, tmpdir, userInfo } from "node:os";
 import { join } from "node:path";
 import {
+  appendFileSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -30,7 +33,7 @@ const tools =
   join(homedir(), "AppData", "Local", "GT Parking", "pg-rehearsal");
 assert(!/onedrive/i.test(home), "Keep live backups outside OneDrive");
 
-const ours = "n.nspname in ('public','gt_internal','gt_links')";
+const ours = "n.nspname in ('public','gt_internal','gt_links','gt_receiver')";
 const notExtension = (oid, cls) =>
   `not exists(select from pg_depend d where d.objid=${oid} and d.classid='${cls}'::regclass and d.deptype='e')`;
 const rowsOf = (t, minus = "") =>
@@ -46,7 +49,7 @@ const parts = [
 'extensions',(select jsonb_agg(jsonb_build_object('name',e.extname,'schema',n.nspname)) from pg_extension e join pg_namespace n on n.oid=e.extnamespace),
 'unsupported',(select coalesce(jsonb_agg(c.relname),'[]') from pg_class c join pg_namespace n on n.oid=c.relnamespace where ${ours} and c.relkind in ('m','p','f') and ${notExtension("c.oid", "pg_class")}),
 'types',(select coalesce(jsonb_agg(t.typname),'[]') from pg_type t join pg_namespace n on n.oid=t.typnamespace where ${ours} and t.typtype in ('e','d') and ${notExtension("t.oid", "pg_type")}),
-'sequences',(select coalesce(jsonb_agg(jsonb_build_object('schema',schemaname,'name',sequencename,'type',data_type::text,'last',last_value)),'[]') from pg_sequences where schemaname in ('public','gt_internal','gt_links')),
+'sequences',(select coalesce(jsonb_agg(jsonb_build_object('schema',schemaname,'name',sequencename,'type',data_type::text,'last',last_value)),'[]') from pg_sequences where schemaname in ('public','gt_internal','gt_links','gt_receiver')),
 'prints',${prints}`,
   `'tables',(select jsonb_agg(jsonb_build_object('schema',n.nspname,'name',c.relname,'rls',c.relrowsecurity,'force',c.relforcerowsecurity,
    'columns',(select jsonb_agg(jsonb_build_object('name',a.attname,'type',format_type(a.atttypid,a.atttypmod),'required',a.attnotnull,'identity',a.attidentity,'generated',a.attgenerated,'default',pg_get_expr(ad.adbin,ad.adrelid)) order by a.attnum) from pg_attribute a left join pg_attrdef ad on ad.adrelid=a.attrelid and ad.adnum=a.attnum where a.attrelid=c.oid and a.attnum>0 and not a.attisdropped),
@@ -54,13 +57,17 @@ const parts = [
   `'constraints',(select coalesce(jsonb_agg(jsonb_build_object('table',format('%I.%I',n.nspname,c.relname),'name',k.conname,'type',k.contype,'target',(select fn.nspname||'.'||f.relname from pg_class f join pg_namespace fn on fn.oid=f.relnamespace where f.oid=k.confrelid),'def',pg_get_constraintdef(k.oid))),'[]') from pg_constraint k join pg_class c on c.oid=k.conrelid join pg_namespace n on n.oid=c.relnamespace where ${ours} and k.contype in ('p','u','x','c','f')),
 'indexes',(select coalesce(jsonb_agg(pg_get_indexdef(i.indexrelid)),'[]') from pg_index i join pg_class c on c.oid=i.indrelid join pg_namespace n on n.oid=c.relnamespace where ${ours} and not exists(select from pg_constraint k where k.conindid=i.indexrelid and k.contype in ('p','u','x'))),
 'triggers',(select coalesce(jsonb_agg(pg_get_triggerdef(t.oid)),'[]') from pg_trigger t join pg_class c on c.oid=t.tgrelid join pg_namespace n on n.oid=c.relnamespace where ${ours} and not t.tgisinternal),
-'policies',(select coalesce(jsonb_agg(to_jsonb(p)),'[]') from pg_policies p where schemaname in ('public','gt_internal','gt_links'))`,
+'policies',(select coalesce(jsonb_agg(to_jsonb(p)),'[]') from pg_policies p where schemaname in ('public','gt_internal','gt_links','gt_receiver'))`,
   `'functions',(select coalesce(jsonb_agg(jsonb_build_object('id',p.oid::regprocedure::text,'schema',n.nspname,'def',pg_get_functiondef(p.oid))),'[]') from pg_proc p join pg_namespace n on n.oid=p.pronamespace where ${ours} and p.prokind in ('f','p') and ${notExtension("p.oid", "pg_proc")})`,
   `'views',(select coalesce(jsonb_agg(jsonb_build_object('name',format('%I.%I',n.nspname,c.relname),'options',array_to_string(c.reloptions,','),'def',pg_get_viewdef(c.oid)) order by c.relname),'[]') from pg_class c join pg_namespace n on n.oid=c.relnamespace where c.relkind='v' and ${ours} and ${notExtension("c.oid", "pg_class")}),
 'grants',(select coalesce(jsonb_agg(g),'[]') from (
    select jsonb_build_object('on','table '||format('%I.%I',n.nspname,c.relname),'to',coalesce(r.rolname,'public'),'what',a.privilege_type) g from pg_class c join pg_namespace n on n.oid=c.relnamespace cross join aclexplode(c.relacl) a left join pg_roles r on r.oid=a.grantee where ${ours} and c.relkind in ('r','v')
    union all select jsonb_build_object('on','function '||format('%I.%I(%s)',n.nspname,p.proname,pg_get_function_identity_arguments(p.oid)),'to',coalesce(r.rolname,'public'),'what',a.privilege_type) from pg_proc p join pg_namespace n on n.oid=p.pronamespace cross join aclexplode(coalesce(p.proacl,acldefault('f',p.proowner))) a left join pg_roles r on r.oid=a.grantee where ${ours} and ${notExtension("p.oid", "pg_proc")}
    union all select jsonb_build_object('on','schema '||quote_ident(n.nspname),'to',coalesce(r.rolname,'public'),'what',a.privilege_type) from pg_namespace n cross join aclexplode(n.nspacl) a left join pg_roles r on r.oid=a.grantee where ${ours}) z)`,
+  // Payment receiver access. Roles come back without a password.
+  `'columnGrants',(select coalesce(jsonb_agg(jsonb_build_object('on',format('%I.%I',n.nspname,c.relname),'column',t.attname,'to',coalesce(r.rolname,'public'),'what',a.privilege_type)),'[]') from pg_attribute t join pg_class c on c.oid=t.attrelid join pg_namespace n on n.oid=c.relnamespace cross join aclexplode(t.attacl) a left join pg_roles r on r.oid=a.grantee where ${ours} and not t.attisdropped),
+'roles',(select coalesce(jsonb_agg(jsonb_build_object('name',rolname,'login',rolcanlogin,'limit',rolconnlimit,'config',to_jsonb(rolconfig)) order by rolname),'[]') from pg_roles where rolname in ('gt_receiver_owner','gt_payment_receiver')),
+'receiverOwner',(select pg_get_userbyid(nspowner) from pg_namespace where nspname='gt_receiver')`,
   `'auth',jsonb_build_object(
    'users',${rowsOf("auth.users", "-'encrypted_password'-'confirmation_token'-'recovery_token'-'email_change_token_new'-'email_change_token_current'-'phone_change_token'-'reauthentication_token'")},
    'identities',${rowsOf("auth.identities")},
@@ -195,7 +202,17 @@ async function verify(folder) {
     "The backup file changed",
   );
   const b = JSON.parse(gunzipSync(packed));
-  const { Client } = createRequire(join(tools, "package.json"))("pg");
+  const next = await restore(b, action);
+  // A backup taken after the receiver is installed must restore its access too.
+  if (next) await restore(next, "after-receiver");
+}
+
+async function restore(b, action) {
+  let next;
+  const { Client, Pool } = createRequire(join(tools, "package.json"))("pg");
+  const { certificates, limitedAdministrator } = await import(
+    "../tests/local-cluster.mjs"
+  );
   const bin = join(
     tools,
     "node_modules/@embedded-postgres/windows-x64/native/bin",
@@ -217,7 +234,7 @@ async function verify(folder) {
       "-D",
       data,
       "-U",
-      "postgres",
+      "cluster_admin",
       "-A",
       "scram-sha-256",
       "--pwfile=" + join(work, "pw"),
@@ -226,6 +243,8 @@ async function verify(folder) {
       "UTF8",
       "--no-sync",
     );
+    const tls = certificates(work);
+    appendFileSync(join(data, "postgresql.conf"), tls.settings);
     run(
       "pg_ctl",
       "-D",
@@ -238,6 +257,17 @@ async function verify(folder) {
       "start",
     );
     started = true;
+    // Restore with the hosted administrator's rights, not as a superuser.
+    const superuser = new Client({
+      host: "127.0.0.1",
+      port,
+      user: "cluster_admin",
+      password,
+      database: "postgres",
+    });
+    await superuser.connect();
+    await limitedAdministrator(superuser, password);
+    await superuser.end();
     client = new Client({
       host: "127.0.0.1",
       port,
@@ -252,6 +282,25 @@ async function verify(folder) {
     );
     for (const role of ["anon", "authenticated", "service_role"])
       await go("create role " + role);
+    await go("grant anon, authenticated, service_role to postgres");
+    const roles = b.roles || [];
+    for (const r of roles) {
+      await go(
+        `create role ${q(r.name)} ${r.login ? "login" : "nologin"} noinherit connection limit ${r.limit}`,
+      );
+      for (const setting of r.config || []) {
+        const [, name, value] = /^(\w+)=(.*)$/s.exec(setting);
+        await go(
+          `alter role ${q(r.name)} set ${name} = ${name === "search_path" ? value.replaceAll('"', "'") : client.escapeLiteral(value)}`,
+        );
+      }
+    }
+    if (b.receiverOwner) {
+      await go("create schema gt_receiver");
+      await go(
+        `grant ${q(b.receiverOwner)} to current_user with inherit false, set true`,
+      );
+    }
     // Stand-ins for the parts of Supabase Auth that the app refers to.
     await go(
       "create table auth.users(id uuid primary key); create table auth.sessions(id uuid primary key);",
@@ -328,10 +377,23 @@ async function verify(folder) {
       );
     for (const f of b.functions)
       await go(`revoke all on function ${f.id} from public`);
-    for (const g of b.grants.filter((g) =>
-      ["public", "anon", "authenticated", "service_role"].includes(g.to),
-    ))
+    const known = ["public", "anon", "authenticated", "service_role"].concat(
+      roles.map((r) => r.name),
+    );
+    for (const g of b.grants.filter((g) => known.includes(g.to)))
       await go(`grant ${g.what} on ${g.on} to ${g.to}`);
+    for (const g of (b.columnGrants || []).filter((g) => known.includes(g.to)))
+      await go(`grant ${g.what}(${q(g.column)}) on ${g.on} to ${g.to}`);
+    if (b.receiverOwner) {
+      // The receiver function must keep running as its limited owner.
+      const owner = q(b.receiverOwner);
+      await go("grant usage, create on schema gt_receiver to " + owner);
+      for (const f of b.functions.filter((f) => f.schema === "gt_receiver"))
+        await go(`alter function ${f.id} owner to ${owner}`);
+      for (const t of b.tables.filter((t) => t.schema === "gt_receiver"))
+        await go(`alter table gt_receiver.${q(t.name)} owner to ${owner}`);
+      await go("alter schema gt_receiver owner to " + owner);
+    }
     // Every row of every table must match the fingerprint taken on the live side.
     const restored = (await go(`select ${prints} as p`)).rows[0].p;
     assert.deepEqual(restored, b.prints);
@@ -395,6 +457,22 @@ async function verify(folder) {
       assert.deepEqual((await go(`select ${prints} as p`)).rows[0].p, b.prints);
       console.log("Six booking migrations, permissions and disabled employee passed locally. Rollback verified.");
     }
+    if (["rehearse-receiver", "after-receiver"].includes(action)) {
+      const { rehearseReceiver, checkRestoredReceiver } = await import(
+        "./receiver-rehearsal.mjs"
+      );
+      const tools_ = { go, client, Pool, port, ca: tls.ca, data, prints, ours };
+      if (action === "after-receiver") await checkRestoredReceiver(tools_, b);
+      else {
+        await rehearseReceiver(tools_, b);
+        next = { ...b };
+        for (const part of parts.slice(0, -1))
+          Object.assign(
+            next,
+            (await go(`select jsonb_build_object(${part}) as p`)).rows[0].p,
+          );
+      }
+    }
     if (action === "rehearse-rate") {
       await rehearseRate(go, data, b);
       console.log(
@@ -425,6 +503,7 @@ async function verify(folder) {
       retryDelay: 300,
     });
   }
+  return next;
 }
 
 // Applies the custom daily rate to the disposable restore, then books with it
@@ -528,7 +607,7 @@ async function rehearseRate(go, data, b) {
 const [action, folder] = process.argv.slice(2);
 if (action === undefined) await verify(await backup());
 else {
-  assert(["verify", "rehearse", "rehearse-rate"].includes(action) && folder && process.argv.length === 4,
-    "Use verify, rehearse or rehearse-rate with a <folder>");
+  assert(["verify", "rehearse", "rehearse-rate", "rehearse-receiver"].includes(action) && folder && process.argv.length === 4,
+    "Use verify, rehearse, rehearse-rate or rehearse-receiver with a <folder>");
   await verify(folder);
 }

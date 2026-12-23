@@ -1,0 +1,7 @@
+{
+  "name": "gt-payment-receiver",
+  "private": true,
+  "type": "commonjs",
+  "engines": { "node": ">=22" },
+  "dependencies": { "pg": "8.23.1" }
+}

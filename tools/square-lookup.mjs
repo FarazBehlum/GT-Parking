@@ -56,18 +56,22 @@ export function squareLookup({ merchant, location, token, request }) {
     return body;
   }
 
-  return async (paymentId) => {
+  async function checkLocation(signal) {
+    const { location: site } = await get("locations/" + location, signal);
+    if (
+      site?.id !== location ||
+      site.merchant_id !== merchant ||
+      site.status !== "ACTIVE" ||
+      site.currency !== "USD"
+    )
+      throw invalid();
+  }
+
+  const lookup = async (paymentId) => {
     if (!id(paymentId)) throw invalid();
     try {
       const signal = AbortSignal.timeout(5000);
-      const { location: site } = await get("locations/" + location, signal);
-      if (
-        site?.id !== location ||
-        site.merchant_id !== merchant ||
-        site.status !== "ACTIVE" ||
-        site.currency !== "USD"
-      )
-        throw invalid();
+      await checkLocation(signal);
       const { payment: p } = await get("payments/" + paymentId, signal);
       if (
         p?.id !== paymentId ||
@@ -106,4 +110,13 @@ export function squareLookup({ merchant, location, token, request }) {
       throw invalid();
     }
   };
+  // Startup check. Reads the location only.
+  lookup.checkLocation = async () => {
+    try {
+      await checkLocation(AbortSignal.timeout(5000));
+    } catch {
+      throw invalid();
+    }
+  };
+  return lookup;
 }

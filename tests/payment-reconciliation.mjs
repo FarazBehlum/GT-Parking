@@ -1,6 +1,6 @@
 import { testCredentials } from "./receiver-credentials.mjs";
 import { prepareReceiver } from "../tools/receiver-credentials.mjs";
-import { rehearsalSchema } from "./booking-fixture.mjs";
+import { receiverInstall } from "./booking-fixture.mjs";
 import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
 import { once } from "node:events";
@@ -49,7 +49,7 @@ export async function testReconciliation(source, checkout) {
   const count = async (table) =>
     (await db.query("select count(*)::int n from " + table)).rows[0].n;
   const receipts = () => count("payments");
-  const events = () => count("gt_internal.square_events");
+  const events = () => count("gt_receiver.square_events");
   async function deliver(
     event_id,
     expected = 200,
@@ -81,7 +81,7 @@ export async function testReconciliation(source, checkout) {
     assert.equal(response.status, expected, event_id);
   }
   try {
-    await db.exec(rehearsalSchema);
+    await db.exec(receiverInstall);
     server.listen(0, "127.0.0.1");
     await once(server, "listening");
     const before = await receipts();
@@ -107,13 +107,13 @@ export async function testReconciliation(source, checkout) {
 
     // Force failure after the receipt insert. The whole transaction must roll back.
     await db.exec(
-      "alter table gt_internal.square_events add constraint fail_commit check (outcome <> 'confirmed')",
+      "alter table gt_receiver.square_events add constraint fail_commit check (outcome <> 'confirmed')",
     );
     await deliver("race", 503);
     assert.equal(await receipts(), before);
     assert.equal(await events(), 2);
     await db.exec(
-      "alter table gt_internal.square_events drop constraint fail_commit",
+      "alter table gt_receiver.square_events drop constraint fail_commit",
     );
     await Promise.all(
       ["race", "race", "later", "later"].map((id) => deliver(id)),

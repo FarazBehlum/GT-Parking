@@ -2,7 +2,7 @@
 
 [Square preparation](online-booking.md#square-production-preparation) · [Credential check](production.md#december-23-square-credential-check) · [Production records](production.md)
 
-**Status: draft for owner review, December 23, 2026. No stage is approved. Nothing here has been installed.**
+**Status, December 23, 2026: the owner approved stage 1 and it is built and rehearsed. See the [results](#stage-1-results). Stages 2 and 3 are not approved. Nothing has been installed.**
 
 The payment receiver is a small program that takes Square's payment notices, confirms each payment with Square and records it against the online reservation. This plan installs it switched off from the public. Opening online checkout is a separate decision.
 
@@ -14,7 +14,7 @@ The payment receiver is a small program that takes Square's payment notices, con
 | 2. Database change | Add the receiver's restricted login and two small tables to the staff database. | Adds new items only. No existing record changes. |
 | 3. Install the service | Start the receiver on the server, reachable only from the server itself. | None expected. The staff app is not restarted. |
 
-Each stage needs its own yes. Approval of one does not approve the next. **Recommended now: stage 1 only.**
+Each stage needs its own yes. Approval of one does not approve the next. Stage 1 was approved on December 23.
 
 ## Decision needed before stage 2
 
@@ -22,12 +22,12 @@ Should online bookings use the current staff database or a verified copy? This i
 
 **Recommended: the current staff database.** Online reservations and the front desk must see the same spaces. With two databases, both could sell one space. The staff database already has the [booking changes](production.md#december-23-employee-database-migration) and the [ledger identity](production.md#december-23-ledger-account). The cost is that a fault could affect live records, so the receiver's access is limited to one operation.
 
-## What is missing today
+## What was missing before stage 1
 
-Read-only checks on December 23 found the following.
+Read-only checks on December 23 found the following. Stage 1 addressed the code, permissions and backup gaps.
 
 - The [receiver](../tools/production-receiver.mjs) has no startup code, Square connection or database connection. It cannot be installed as it is.
-- Its database permissions exist only as a [rehearsal file](../tests/receiver-permissions.sql) with rehearsal names. The staff database has none of them.
+- Its database permissions exist only as a rehearsal file with rehearsal names. The staff database has none of them.
 - The rehearsal used a full database administrator. The hosted administrator can create logins but has fewer rights, so the script must be rehearsed again with those limits.
 - The [backup tool](../README.md#live-database-backup) covers three application schemas. It would miss a new one and does not save database logins.
 - The server can reach the staff database directly over IPv6 only. The database accepts encrypted connections.
@@ -39,7 +39,7 @@ Read-only checks on December 23 found the following.
 2. Allow only encrypted database connections with a verified certificate, at most two at a time and with short time limits. Add a pinned PostgreSQL client package.
 3. Log only the time, outcome and event ID. Never log amounts, names, notice contents or secrets.
 4. Add a check-only mode. It confirms the Square location and the database permissions, writes nothing and exits.
-5. Turn the rehearsal file into a reviewed migration with permanent names in a private schema. The receiver login can run one function and read no table.
+5. Turn the rehearsal file into a reviewed script with permanent names in a private schema. The receiver login can run one function and read no table.
 6. Create the login without a password. Stage 3 sets it from the stored value, sending only a one-way SCRAM verifier so the password never appears in a command, log or migration.
 7. Extend the backup tool to the new schema. Document how to recreate the login after a recovery.
 8. Add an alert for a stopped receiver, repeated failures and payments with no matching notice. Agree with the owner where it goes.
@@ -47,12 +47,29 @@ Read-only checks on December 23 found the following.
 
 **Stage 1 passes when** the existing [receiver](../tests/production-receiver.mjs), [booking](../tests/online-booking.mjs) and [simultaneous payment](../tests/postgres-payments.mjs) tests pass against the finished program, the migration and its undo script pass on a disposable restore of a fresh backup under the hosted administrator's limits, every existing row matches before and after, and GitHub checks pass.
 
+### Stage 1 results
+
+Tested on fictional data and on a private restore of a fresh live backup. The live database was only read. The server and Square were not used.
+
+- **Program.** [payment-receiver.mjs](../tools/payment-receiver.mjs) has check, serve and health modes. It refuses to start if a setting, credential, Square or database check fails. The [real Postgres test](../tests/postgres-payments.mjs) covered forged, unknown, duplicate and simultaneous notices, a wrong certificate, a wrong password, a dropped connection, an outage and recovery. Its log held only time, event ID and outcome.
+- **Database.** The [install](../deploy/receiver/install.sql) and [undo](../deploy/receiver/uninstall.sql) scripts ran without superuser rights. On the restored backup every existing row, table, rule and function definition matched after installing, undoing and installing again. The booking function gains one permission, for the receiver's own role. The scripts stay outside the automatic migrations because they create logins.
+- **Undo limits.** The undo script refuses to run once payment history exists. Disable the login instead.
+- **Password.** [scram-verifier.mjs](../tools/scram-verifier.mjs) produces the one-way verifier. Signing in with the real password worked against it.
+- **Backup.** The [backup tool](../README.md#live-database-backup) now covers the receiver's tables, roles and permissions. A copy containing them restored with the same limits and recorded a fictional payment. The login comes back without a password, so set it again after a recovery.
+- **Service.** The [service files](../deploy/receiver/gt-payment-receiver.service) run in the [GitHub checks](../tests/receiver-service.sh) with fictional credentials and no network.
+- **Square token.** A personal access token cannot be narrowed. Square's [scoped tokens](https://developer.squareup.com/docs/build-basics/access-tokens) need an OAuth sign-in and must be [renewed within 30 days](https://developer.squareup.com/docs/oauth-api/refresh-revoke-limit-scope), so a missed renewal would stop payment recording. Square describes personal tokens as suitable for a business using only its own account. Recommendation: keep the current token.
+
+**Still open**
+
+- **Where alerts go.** The five-minute health check detects a stopped, stuck or repeatedly failing receiver, but nothing is sent to anyone yet. The owner needs to choose before the webhook is ever enabled.
+- **Payments with no matching notice.** The booking app's existing [cleanup check](production.md#december-23-missing-payment-alert) leaves a staff note. It must run against the chosen database when online checkout opens. No separate check was added.
+
 ## Stage 2. Database change
 
 1. Take a fresh live backup and wait for **Restore test passed**.
-2. Rehearse the migration and undo script on that exact backup.
+2. Run `node tools/live-backup.mjs rehearse-receiver "<backup folder>"` on that exact backup.
 3. Show the owner the result and get approval for this change.
-4. Apply the migration in one transaction. It cancels itself if the booking function differs from the rehearsed version, or if the lock is not available quickly.
+4. Apply the script in one transaction, with the booking function fingerprint from the rehearsed backup. It cancels itself if the booking function differs from the rehearsed version, or if the lock is not available quickly.
 5. Confirm that existing definitions are unchanged and that the new tables are empty. Staff may be working, so match any changed record to a logged staff action.
 6. Take and verify a second backup that includes the new schema.
 
@@ -62,8 +79,8 @@ The new login has no password at this point, so nothing can sign in with it.
 
 ## Stage 3. Install the service
 
-1. Record the state of the staff app, cleanup timer, wallet test worker and the other website.
-2. Create the system user and install the reviewed release in its own folder.
+1. Agree where alerts go. Record the state of the staff app, cleanup timer, wallet test worker and the other website.
+2. Create the system user, build the reviewed release with [build.sh](../deploy/receiver/build.sh) and install it in its own folder with the database certificate from Supabase.
 3. Set the login's password from the stored encrypted value.
 4. Run check-only mode as the installed service.
 5. Start the receiver on its loopback port. **Do not change nginx.** The public address keeps answering signed notices with 503.
@@ -81,7 +98,7 @@ The new login has no password at this point, so nothing can sign in with it.
 
 ## Remaining risks
 
-- The stored Square token has broad account access. The receiver only reads with it, but anyone who obtained it could do more. Stage 1 checks whether Square offers a narrower token for this use.
+- The stored Square token has broad account access. The receiver only reads with it, but anyone who obtained it could do more. See the [stage 1 results](#stage-1-results) for the alternative.
 - The staff app, the other website and the receiver share one server. An outage would stop all three.
 - The Square account may also take other sales. Once notices are on, the receiver would log their event and payment IDs as unrelated and leave the booking records alone.
 

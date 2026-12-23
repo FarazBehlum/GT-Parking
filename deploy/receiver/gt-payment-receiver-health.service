@@ -1,0 +1,17 @@
+# Not installed. Fails when the receiver is stopped, stuck or repeatedly failing.
+# Add OnFailure= for the owner's chosen alert before the webhook is ever enabled.
+[Unit]
+Description=GT Parking payment receiver health check
+
+[Service]
+Type=oneshot
+User=gt-payment-receiver
+Group=gt-payment-receiver
+WorkingDirectory=/srv/gt-payment-receiver/current
+ExecStart=/usr/bin/node tools/payment-receiver.mjs health
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateNetwork=yes
+CapabilityBoundingSet=

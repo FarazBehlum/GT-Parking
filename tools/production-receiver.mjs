@@ -1,4 +1,4 @@
-// Closed rehearsal only. Never acknowledge an event before durable processing.
+// Never acknowledge an event before durable processing.
 import { createServer } from "node:http";
 import { createHmac, timingSafeEqual } from "node:crypto";
 

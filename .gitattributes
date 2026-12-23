@@ -2,3 +2,4 @@
 # Keep those definitions identical in Git archives and Windows checkouts.
 /supabase/migrations/*.sql text eol=lf
 *.sh text eol=lf
+/deploy/receiver/* text eol=lf

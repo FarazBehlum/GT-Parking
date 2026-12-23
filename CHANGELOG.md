@@ -2,6 +2,8 @@
 
 ## 2026-12-23
 
+- Built and rehearsed the [payment receiver](docs/receiver-installation.md#stage-1-results) with owner approval. Extended the live backup to cover its access. Nothing was installed.
+
 - Drafted the [payment receiver installation plan](docs/receiver-installation.md) for owner review. Nothing was installed.
 
 - Stored the Square Production credentials encrypted on the server and [checked them read-only](docs/production.md#december-23-square-credential-check). The Production webhook stays disabled. No deployment or live payment.

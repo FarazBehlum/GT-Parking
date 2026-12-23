@@ -9,7 +9,7 @@
     "dev": "next dev --webpack",
     "build": "next build --webpack",
     "start": "next start",
-    "test:book": "tsc app/book/api/service.ts --target es2022 --module commonjs --skipLibCheck --rootDir app --outDir .local-book && node tests/square-lookup.mjs && node tests/online-booking.mjs",
+    "test:book": "tsc app/book/api/service.ts --target es2022 --module commonjs --skipLibCheck --rootDir app --outDir .local-book && node tests/square-lookup.mjs && node tests/payment-receiver.mjs && node tests/online-booking.mjs",
     "test": "node tests/db.mjs && node tests/security.mjs && node tests/undo-checkin.mjs && node tests/wire-transfer.mjs && node tests/custom-rate.mjs && node tests/cancellation-letter.mjs && node tests/trial-auth.mjs && node tests/trial-reporting.mjs && npm run test:book"
   },
   "dependencies": {

@@ -1,0 +1,42 @@
+# Not installed. See docs/receiver-installation.md. Credentials and the service
+# user come from the drop-in deploy/receiver-credentials.conf.example. The database
+# host goes in a private drop-in: Environment=GT_RECEIVER_DB_HOST=...
+[Unit]
+Description=GT Parking payment receiver on loopback
+After=network-online.target
+Wants=network-online.target
+StartLimitIntervalSec=0
+
+[Service]
+Type=exec
+WorkingDirectory=/srv/gt-payment-receiver/current
+Environment=NODE_ENV=production GT_RECEIVER_PORT=3202
+Environment=GT_RECEIVER_DB_CA=/etc/gt-payment-receiver/database-ca.crt
+ExecStart=/usr/bin/node tools/payment-receiver.mjs serve
+Restart=on-failure
+RestartSec=30
+TimeoutStopSec=30
+RuntimeDirectory=gt-payment-receiver
+RuntimeDirectoryMode=0700
+CPUQuota=50%
+MemoryHigh=200M
+MemoryMax=300M
+TasksMax=64
+CapabilityBoundingSet=
+PrivateDevices=yes
+ProtectClock=yes
+ProtectControlGroups=yes
+ProtectHostname=yes
+ProtectKernelLogs=yes
+ProtectKernelModules=yes
+ProtectKernelTunables=yes
+LockPersonality=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+SystemCallArchitectures=native
+InaccessiblePaths=-/var/www -/srv/gtparking -/etc/gtparking
+
+[Install]
+WantedBy=multi-user.target
