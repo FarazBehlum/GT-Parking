@@ -2,6 +2,8 @@
 
 ## 2026-12-23
 
+- Released the [custom daily rate](docs/production.md#december-23-custom-rate-release) to the live staff app with owner approval. Verified backups before and after showed no missing records.
+
 - Rehearsed the [custom daily rate update](docs/production.md#december-23-custom-rate-rehearsal) on a restored copy of a fresh live backup. Existing records matched. No hosted changes.
 
 - Added a [custom daily rate](README.md#custom-daily-rate) for walk-ins, reservations, group bookings, backdated check-ins and rate changes. Tested on fictional data only. The hosted staff app still needs its [database update](supabase/migrations/20261223200000_custom_daily_rate.sql), a verified backup and the owner's approval.

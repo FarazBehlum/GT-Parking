@@ -497,4 +497,4 @@ On December 23, 2026 the owner asked for custom parking amounts because demand i
 - Leave existing stays and online prices unchanged.
 - Set no minimum or maximum. Whether to add one is an [open question](roadmap.md#open-questions-before-live-use).
 
-Going live needs a verified backup and the owner's approval under [D-097](#d-097--hosted-staff-app-is-live). Apply the database update before the app.
+The owner approved the [release](production.md#december-23-custom-rate-release) on December 23 under [D-097](#d-097--hosted-staff-app-is-live).

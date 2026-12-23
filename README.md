@@ -69,7 +69,7 @@ When demand is high, choose **Daily · Custom rate** and enter the **Rate per da
 
 The stay keeps its own rate. Date changes, extra days at checkout and customer documents all use it. To change the rate on an existing stay, open **Edit reservation → Agreed rate**, choose **Daily · Custom rate** and give a reason. $30 stays the default and online booking is unchanged. See [D-099](docs/decisions.md#d-099--custom-daily-rate).
 
-**Not live yet.** The hosted staff app needs the [database update](supabase/migrations/20261223200000_custom_daily_rate.sql) first, then the new app version.
+Live since [December 23, 2026](docs/production.md#december-23-custom-rate-release). Refresh the page if the option is missing.
 
 ### Card processing fee
 
@@ -461,7 +461,7 @@ The backup covers the public, gt_internal and gt_links application schemas. Olde
 
 The [employee database already has the six booking migrations](docs/production.md#december-23-employee-database-migration). Use `verify` for current backups. Only on a pre-migration archive, run `node tools/live-backup.mjs rehearse "<backup folder>"` to test the [six booking migrations](docs/production.md#december-23-booking-rehearsal) on the disposable restore. This uses the same private Windows tools as verification. It skips email, checks the original table contents and function permissions, tries a disabled employee with a local sign-in stub and verifies rollback.
 
-Before applying the [custom daily rate](#custom-daily-rate), run `node tools/live-backup.mjs rehearse-rate "<backup folder>"` on a fresh backup. It tries the update and sample bookings on the disposable restore only, then rolls back. If a backup stops with **Records changed during the backup**, run it again.
+The employee database already has the [custom daily rate](#custom-daily-rate). `node tools/live-backup.mjs rehearse-rate "<backup folder>"` was its rehearsal and only works on a backup taken before the update. If a backup stops with **Records changed during the backup**, run it again.
 
 ## Local recovery rehearsal
 

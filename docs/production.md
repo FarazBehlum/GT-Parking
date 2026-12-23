@@ -37,16 +37,23 @@ HTTP redirects to HTTPS. Both / and /book redirect temporarily to the existing [
 
 See [opening requirements](online-booking.md#customer-booking-host). Keep the proxy closed until separately approved. No new database, payment or mail changes were included.
 
+## December 23 custom rate release
+
+With owner approval, the employee database received the [custom daily rate](../supabase/migrations/20261223200000_custom_daily_rate.sql) and the staff app switched to [28c013b](https://github.com/FarazBehlum/GT-Parking/commit/28c013bf563b81bd5ef7321a05b65f1fdba5dd6e). Rollback is bcda7f2, which also works with the updated database. Do not reapply the migration. It was run directly, so Supabase's migration history does not list it.
+
+- A fresh backup passed its restore and the [rehearsal](#december-23-custom-rate-rehearsal) again. The update was set to cancel unless the live function matched that backup and the result matched the rehearsed version.
+- A backup after the update also restored. Only the internal parking function changed. Rules, access and views were the same and no records were missing. Staff kept working, and every edited stay matched a logged staff action.
+- [GitHub checks](https://github.com/FarazBehlum/GT-Parking/actions/runs/51390190393) and the private candidate checks passed before the switch. Afterwards the app, cleanup timer, employee sign-in gate, blocked guest calls and [request form](../tests/public-request.mjs) passed. The other website and wallet worker were not restarted.
+- No signed-in check or test booking ran on the live app. The first staff booking with a custom rate should be checked on its stay and invoice.
+
 ## December 23 custom rate rehearsal
 
-The [custom daily rate](decisions.md#d-099--custom-daily-rate) passed on a disposable local restore of a fresh live backup. **The employee database and hosted app were not changed.**
+The [custom daily rate](decisions.md#d-099--custom-daily-rate) passed on a disposable local restore of a fresh live backup. The rehearsal did not change the employee database or hosted app. The [release](#december-23-custom-rate-release) followed.
 
 - The [backup](../README.md#live-database-backup) passed its checksum and every row matched on restore. Earlier attempts stopped because an employee session updated during the read, and saved nothing.
 - After the [migration](../supabase/migrations/20261223200000_custom_daily_rate.sql), all existing records matched. Only the internal parking function changed, with the same owner and access. Replaying it changed nothing.
 - On the copy, a custom rate booking and a $30 booking saved the right totals, and a wrong total was refused. Rollback restored the original state. Sign-in used local stand-ins, so hosted sign-in was not tested.
 - [GitHub checks](https://github.com/FarazBehlum/GT-Parking/actions/runs/51389198332) passed on 3b3ca91.
-
-Before release, get the owner's approval and take another backup, because staff keep adding records. Repeat the rehearsal on it, apply the migration, then deploy the app.
 
 ## December 23 employee hold limits
 
