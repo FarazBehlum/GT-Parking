@@ -1,0 +1,145 @@
+import assert from "node:assert/strict";
+import { createHmac } from "node:crypto";
+import { once } from "node:events";
+import { PGlite } from "@electric-sql/pglite";
+import { receiver } from "../tools/production-receiver.mjs";
+import {
+  reconciler,
+  rehearsalSchema,
+} from "../tools/payment-reconciliation.mjs";
+
+export async function testReconciliation(source, checkout) {
+  const db = new PGlite({ loadDataDir: await source.dumpDataDir("none") });
+  const location = "test-location";
+  const merchant = "fixture";
+  const signingKey = "local-test";
+  const original = {
+    id: "first",
+    order_id: "order-" + checkout.token,
+    location_id: location,
+    total_money: { amount: checkout.cents, currency: "USD" },
+    status: "COMPLETED",
+    created_at: new Date().toISOString(),
+    note: "GT Parking online reservation",
+  };
+  let current = original;
+  const reconcile = reconciler({
+    db,
+    location,
+    getPayment: async () => current,
+  });
+  const server = receiver({ merchant, signingKey, location, reconcile });
+  const count = async (table) =>
+    (await db.query("select count(*)::int n from " + table)).rows[0].n;
+  const receipts = () => count("payments");
+  const events = () => count("gt_internal.square_events");
+  async function deliver(event_id, expected = 200, id = current.id) {
+    const body = JSON.stringify({
+      event_id,
+      merchant_id: merchant,
+      type: "payment.updated",
+      data: {
+        id,
+        type: "payment",
+        object: { payment: { id, location_id: location } },
+      },
+    });
+    const route = "/book/api?webhook";
+    const signature = createHmac("sha256", signingKey)
+      .update("https://book.gttruckparking.com" + route + body)
+      .digest("base64");
+    const response = await fetch(
+      "http://127.0.0.1:" + server.address().port + route,
+      {
+        method: "POST",
+        body,
+        headers: { "x-square-hmacsha256-signature": signature },
+      },
+    );
+    assert.equal(response.status, expected, event_id);
+  }
+  try {
+    await db.exec(rehearsalSchema);
+    server.listen(0, "127.0.0.1");
+    await once(server, "listening");
+    const before = await receipts();
+    current = { ...original, status: "PENDING" };
+    await deliver("waiting");
+    current = { ...original, order_id: "unattached" };
+    await deliver("race", 503);
+    current = { ...current, note: "", id: "other" };
+    await deliver("outside");
+    current = { ...original, location_id: "wrong" };
+    await deliver("wrong-location", 503);
+    current = original;
+    await deliver("wrong-id", 503, "other");
+    assert.equal(await events(), 2);
+    assert.equal(await receipts(), before);
+
+    // Force failure after the receipt insert. The whole transaction must roll back.
+    await db.exec(
+      "alter table gt_internal.square_events add constraint fail_commit check (outcome <> 'confirmed')",
+    );
+    await deliver("race", 503);
+    assert.equal(await receipts(), before);
+    assert.equal(await events(), 2);
+    await db.exec(
+      "alter table gt_internal.square_events drop constraint fail_commit",
+    );
+    await Promise.all(
+      ["race", "race", "later", "later"].map((id) => deliver(id)),
+    );
+    assert.equal(await events(), 4);
+    assert.equal(await receipts(), before + 1);
+    current = { ...original, id: "extra" };
+    await deliver("race", 503);
+    await deliver("extra1");
+    await deliver("extra2");
+    assert.equal(await count("gt_internal.online_extra_payments"), 1);
+    current = { ...original, refunded_money: { currency: "USD", amount: 100 } };
+    await deliver("refund");
+    await deliver("refund2");
+    assert.equal(
+      await count(
+        "desk_items where note like 'Check Square refund for online payment first%'",
+      ),
+      1,
+    );
+    assert.equal(await receipts(), before + 1);
+    for (const [index, currency, amount] of [
+      [1, "USD", 1],
+      [2, "CAD", checkout.cents],
+    ]) {
+      const order = "order-" + index;
+      await db.query(
+        `
+        insert into gt_internal.online_bookings
+          (token,space,first_day,last_day,plan,cents,guest,actor,order_id,link_id)
+        select gen_random_uuid(),space,first_day+($2::int*30),last_day+($2::int*30),
+          plan,cents,guest,actor,$1,'link-'||$1
+        from gt_internal.online_bookings where order_id=$3`,
+        [order, index, original.order_id],
+      );
+      current = { ...original, order_id: order };
+      await deliver("reused-" + index, 503);
+      current = {
+        ...current,
+        id: "mismatch-" + index,
+        total_money: { currency, amount },
+      };
+      await deliver(current.id);
+      const { rows } = await db.query(
+        "select state, rental from gt_internal.online_bookings where order_id=$1",
+        [order],
+      );
+      assert.deepEqual(rows, [{ state: "review", rental: null }]);
+    }
+    assert.equal(await receipts(), before + 1);
+    console.log(
+      "Signed reconciliation, rollback, retries, duplicate and refund checks passed",
+    );
+  } finally {
+    server.close();
+    await db.close();
+  }
+}

@@ -1,3 +1,4 @@
+import { testReconciliation } from "./payment-reconciliation.mjs";
 import { createHmac, randomUUID } from "node:crypto";
 import {
   bookingRequest,
@@ -414,6 +415,7 @@ for (const state of ["PENDING", "FAILED", "CANCELED"]) {
     0,
   );
 }
+await testReconciliation(db, checkout);
 assert.equal(await pay(checkout), "confirmed");
 assert.equal(await pay(checkout), "confirmed");
 const confirmation = await status(checkout.token);
