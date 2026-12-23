@@ -21,7 +21,7 @@ The December 17 local rehearsal loaded 23 migrations. Two simulated employee ses
 
 Square Developer Console showed one **Disabled** Production subscription for the [booking endpoint](online-booking.md#square-production-preparation) with two events. The console creation form lacked an off switch, so the operator used Square API Explorer with enabled set to false. Square returned HTTP 200 and the reloaded subscription list confirmed the disabled state. The separate Sandbox subscription remained enabled. No production receiver or payment was activated.
 
-The public Apple Pay file still matched Square. Domain registration requires [owner agreement](https://developer.apple.com/terms/apple-pay-web). Keep the webhook disabled pending receiver setup and signature verification. Do not create another subscription or send payment events to the readiness endpoint.
+The public Apple Pay file still matched Square. After the owner accepted the [merchant terms](https://developer.apple.com/terms/apple-pay-web), Square Production showed book.gttruckparking.com as Verified. The subscription still showed Disabled and the public root redirected to the existing reservation form. Keep the webhook disabled pending receiver setup and signature verification. Do not create another subscription or send payment events to the readiness endpoint.
 
 ## December 23 Square setup checks
 
