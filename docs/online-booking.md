@@ -124,6 +124,12 @@ After the [cleanup migration](../supabase/migrations/20261222230100_rotate_expir
 
 If deleting a link returns 404 or only the matching link ID, the server checks the original order ID, location and canceled state before recording cancellation. An open order with a missing link needs investigation. Check every tender and outstanding fulfillment before [updating the Square order](https://developer.squareup.com/docs/orders-api/manage-orders/update-orders). Never cancel a paid order to solve a missing link. See the [Sandbox cases](production.md#sandbox-payment-exceptions).
 
+### Late or missing notices
+
+Apply the [migration](../supabase/migrations/20261222230500_unreported_online_payments.sql) before updating the booking server. If a paid order has no verified notice ten minutes after its hold ended, cleanup leaves one shift note starting **Square shows payment**. No space is confirmed and nothing is posted. Check Square's webhook delivery log first and resend the event if possible. A resent notice can still confirm an on-time payment while the space is free. Otherwise contact the driver, then rebook or refund. Close the note once settled. See [D-095](decisions.md#d-095--late-and-missing-payment-notices).
+
+With Edge installed, run `node tests/checkout-return.mjs` to check the return from Square at phone and desktop widths. It starts its own local server with placeholder settings and contacts neither Square nor a database.
+
 ### Staff screen rehearsal
 
 Use a disposable staff account and the isolated booking project. Leave shared staging pointed at its own staff database. Pick an open Eastern day with only Square advances on reservations still in Reserved status. The check expects one receipt per stay.

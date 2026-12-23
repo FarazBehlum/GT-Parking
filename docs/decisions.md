@@ -450,3 +450,13 @@ Preserve LF line endings for migration files. Several migrations compare functio
 On December 22, 2026 the owner approved isolating GT Parking on the existing server to speed up deployment. This updates the hosting plan in [D-056](#d-056--staging-on-the-shared-host). Use a dedicated service account, separate build process, read-only releases, resource limits and a private scheduler. Keep the other website unchanged. Evaluate capacity, administrator access and the risk of a shared outage before deciding on the production host.
 
 Keep [Sandbox private](#d-091--private-sandbox-checkout). Verify the candidate and the Apple Pay domain file before activation, retain the previous release and confirm the public request form afterward. Hosting approval does not authorize accepting money, sending confirmation emails or importing real records. See [current staging](production.md#current-staging-host).
+
+## D-095 · Late and missing payment notices
+
+Extend [D-083](#d-083--payment-review-fixes-and-hold-release) and [D-089](#d-089--square-refund-review) after a second review on December 22, 2026. Square may have taken money in each of these cases, so none may end without a stay or a staff note.
+
+- A customer who returns from Square after the hold ended keeps seeing **Checking your payment** while the notice is late. The page previously offered **Start over**, which could lead to a second payment. If nothing arrives in about 3.5 minutes, it asks the customer to call the office.
+- A notice that arrives after guest details were cleared goes to staff review. It previously failed on every attempt without telling staff.
+- If cleanup finds a paid Square order with no verified notice ten minutes after the hold ended, it leaves one shift note. It does not confirm a stay or post an advance. The signed notification remains the only way to confirm.
+
+The [migration](../supabase/migrations/20261222230500_unreported_online_payments.sql) must be applied before the app code. Keep the one-day guest retention for now.

@@ -773,6 +773,72 @@ payment = {
 assert.equal((await hook(payment.id)).status, 200);
 payment.note = "GT Parking online reservation";
 assert.equal((await hook(payment.id)).status, 503);
+// Guest details are cleared a day after expiry. A notification that arrives
+// after that cannot create a stay, but staff must still hear about the money.
+const cleared = await held("2036-02-10", "2036-02-12", "test-19");
+await expireHold(cleared.token, 25 * 60);
+missingLinkOrder = {
+  id: "order-" + cleared.token,
+  location_id: cfg.location,
+  state: "OPEN",
+};
+await call({}, "?cleanup", cron);
+missingLinkOrder = undefined;
+assert.equal(
+  await pay(cleared, cleared.cents, { created_at: minutesAgo(26 * 60) }),
+  "review",
+);
+
+// Square took a payment but its notification never arrived. Cleanup leaves one
+// shift note after a grace period and never confirms the stay by itself.
+const unreportedNotes = async () =>
+  (
+    await one(
+      "select count(*)::int as n from desk_items where note like 'Square shows payment %'",
+    )
+  ).n;
+const silent = await held("2036-02-20", "2036-02-22", "test-20");
+missingLinkOrder = {
+  id: "order-" + silent.token,
+  location_id: cfg.location,
+  state: "OPEN",
+};
+const sweepSilent = async (minutes) => {
+  await expireHold(silent.token, minutes);
+  await db.query(
+    "update gt_internal.online_bookings set cleanup_retry_at=null where token=$1",
+    [silent.token],
+  );
+  assert.equal((await call({}, "?cleanup", cron)).status, 200);
+};
+await sweepSilent(20);
+assert.equal(await unreportedNotes(), 0); // Unpaid order
+missingLinkOrder.state = "COMPLETED";
+missingLinkOrder.tenders = [{ id: "tender", payment_id: "payment-silent" }];
+missingLinkOrder.location_id = "other";
+await sweepSilent(20);
+assert.equal(await unreportedNotes(), 0); // Another location
+missingLinkOrder.location_id = cfg.location;
+await sweepSilent(1);
+assert.equal(await unreportedNotes(), 0); // The notification may be on its way
+await sweepSilent(20);
+await sweepSilent(20);
+assert.equal(await unreportedNotes(), 1);
+assert.equal(
+  (
+    await one("select state from gt_internal.online_bookings where token=$1", [
+      silent.token,
+    ])
+  ).state,
+  "pending",
+);
+missingLinkOrder = undefined;
+// The notification can still arrive later and confirm an on-time payment.
+assert.equal(
+  await pay(silent, silent.cents, { created_at: minutesAgo(30) }),
+  "confirmed",
+);
+
 // Reconcile every confirmed booking after duplicate and late notifications.
 const audit = async () =>
   (await db.query(readFileSync("tools/booking-audit.sql", "utf8"))).rows[0];

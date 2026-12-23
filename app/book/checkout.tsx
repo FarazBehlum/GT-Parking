@@ -214,7 +214,10 @@ export default function Checkout({
           sessionStorage.removeItem(linkKey);
           return;
         }
-        if (result.state !== "pending") {
+        // Square returns customers only after payment, so an ended hold means
+        // the notification is late. Keep checking instead of offering a restart.
+        const late = stage === "waiting" && result.state === "expired";
+        if (result.state !== "pending" && !late) {
           setStage(result.state === "expired" ? "expired" : "review");
           sessionStorage.removeItem(key);
           sessionStorage.removeItem(linkKey);

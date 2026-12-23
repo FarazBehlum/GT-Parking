@@ -256,6 +256,20 @@ export async function bookingRequest(
       order.state === "CANCELED"
     );
   };
+  // A paid order can't be cancelled. If its notification never arrived, tell
+  // staff once. Only a verified notification can confirm the stay.
+  const reportPaidOrder = async (item: { order: string }) => {
+    const { order } = await square("orders/" + encodeURIComponent(item.order));
+    const tender = order?.tenders?.[0];
+    const payment = field(tender?.payment_id ?? tender?.id);
+    if (
+      order?.id === item.order &&
+      order.location_id === cfg.location &&
+      order.state !== "CANCELED" &&
+      payment
+    )
+      await db("unreported", { order: item.order, payment });
+  };
   // Each claimed message gets one attempt per run. A failure leaves it queued
   // for a later run. Postmark's invalid-address and inactive-recipient errors
   // are final and go straight to a shift note.
@@ -324,9 +338,15 @@ export async function bookingRequest(
           if (await cancelLink(item)) {
             await db("expire", { order: item.order });
             removed++;
+            continue;
           }
         } catch {
-          /* A payment may have completed. Leave the order for reconciliation. */
+          /* A payment may have completed. Check the order below. */
+        }
+        try {
+          await reportPaidOrder(item);
+        } catch {
+          /* Square or the ledger is unreachable. A later run checks again. */
         }
       }
       await db("expire", {});
