@@ -1,6 +1,8 @@
 // Private backup of the hosted staff database, with a restore test.
 //   node tools/live-backup.mjs                  back up, then test the restore
 //   node tools/live-backup.mjs verify <folder>  test an existing backup again
+//   node tools/live-backup.mjs rehearse-rate <folder>
+//                                               try the custom daily rate on it
 // The hosted database is only read, in read-only statements. The restore
 // test uses a disposable local Postgres. Passwords, sign-in tokens and MFA
 // secrets are left out, so employees set those up again after a recovery.
@@ -393,6 +395,12 @@ async function verify(folder) {
       assert.deepEqual((await go(`select ${prints} as p`)).rows[0].p, b.prints);
       console.log("Six booking migrations, permissions and disabled employee passed locally. Rollback verified.");
     }
+    if (action === "rehearse-rate") {
+      await rehearseRate(go, data, b);
+      console.log(
+        "Custom daily rate rehearsal passed locally. Rollback verified.",
+      );
+    }
     const count = (t) => Number(b.prints["public." + t].split(":")[0]);
     console.log(
       `Restore test passed: ${b.tables.length} tables, ${b.functions.length} functions, ${b.constraints.length - skipped.length} rules, ${b.triggers.length} triggers`,
@@ -419,10 +427,108 @@ async function verify(folder) {
   }
 }
 
+// Applies the custom daily rate to the disposable restore, then books with it
+// as an existing admin. Everything rolls back.
+async function rehearseRate(go, data, b) {
+  const at = (
+    await go(
+      "select host(inet_server_addr()) ip, current_setting('data_directory') directory",
+    )
+  ).rows[0];
+  assert.equal(at.ip, "127.0.0.1");
+  assert.equal(at.directory.replaceAll("\\", "/"), data.replaceAll("\\", "/"));
+  const state = async () =>
+    (
+      await go(
+        `select ${prints} as prints,(select jsonb_object_agg(p.oid::regprocedure::text,jsonb_build_object('def',pg_get_functiondef(p.oid),'acl',p.proacl::text,'owner',p.proowner)) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where ${ours} and ${notExtension("p.oid", "pg_proc")}) as functions`,
+      )
+    ).rows[0];
+  const before = await state();
+  await go("begin");
+  try {
+    const sql = readFileSync(
+      "supabase/migrations/20261223200000_custom_daily_rate.sql",
+      "utf8",
+    );
+    await go(sql);
+    const after = await state();
+    assert.deepEqual(after.prints, b.prints, "Existing records changed");
+    const target = "gt_internal.parking_before_discounts(text,jsonb)";
+    const { def, ...access } = after.functions[target];
+    const { def: old, ...oldAccess } = before.functions[target];
+    assert.notEqual(def, old);
+    assert.deepEqual(access, oldAccess, "Function access changed");
+    assert.deepEqual(
+      { ...after.functions, [target]: 0 },
+      { ...before.functions, [target]: 0 },
+      "Another function changed",
+    );
+    await go(sql);
+    assert.deepEqual(await state(), after, "Replaying changed something");
+
+    // Local stand-ins for a signed-in admin.
+    await go(`alter table auth.sessions add user_id uuid, add created_at timestamptz default now(), add aal text, add not_after timestamptz;
+      create function auth.uid() returns uuid language sql as $$ select current_setting('gt.actor')::uuid $$;
+      create function auth.jwt() returns jsonb language sql as $$ select current_setting('gt.jwt')::jsonb $$;
+      select set_config('gt.actor',(select id::text from public.employees where role='admin' order by id limit 1),true);
+      select set_config('gt.jwt',jsonb_build_object('session_id',current_setting('gt.actor'),'aal','aal2')::text,true);
+      insert into auth.sessions(id,user_id,aal) values(auth.uid(),auth.uid(),'aal2');
+      select public.employee_session('start')`);
+    const call = async (op, p) =>
+      (
+        await go("select public.parking($1,$2::jsonb) v", [
+          op,
+          JSON.stringify(p),
+        ])
+      ).rows[0].v;
+    const { space, today, end } = (
+      await go(`select (select min(id) from public.spaces s where blocked is null and not exists(select from public.rentals where space=s.id and state in ('active','reserved'))) space,
+        (now() at time zone 'America/New_York')::date::text today,
+        ((now() at time zone 'America/New_York')::date+3)::text as end`)
+    ).rows[0];
+    assert(space, "No free space for the rehearsal booking");
+    const booking = (extra) => ({
+      name: "Rehearsal only",
+      space,
+      arrivalDate: today,
+      departureDate: end,
+      terms: "advance",
+      ratePlan: "standard",
+      ...extra,
+    });
+    const check = async (extra, rate) => {
+      await go("savepoint booking");
+      const { rental } = await call("reserve", booking(extra));
+      const r = (
+        await go(
+          "select daily_rate,billed_days,price from public.rentals where id=$1",
+          [rental],
+        )
+      ).rows[0];
+      assert.deepEqual(
+        [+r.daily_rate, r.billed_days, +r.price],
+        [rate, 3, extra.price],
+      );
+      await go("rollback to booking");
+    };
+    await check({ dailyRate: "45.55", price: 136.65 }, 45.55);
+    await check({ price: 90 }, 30);
+    await go("savepoint refused");
+    await assert.rejects(
+      call("reserve", booking({ dailyRate: "45", price: 90 })),
+      /Review the total/,
+    );
+    await go("rollback to refused");
+  } finally {
+    await go("rollback");
+  }
+  assert.deepEqual(await state(), before);
+}
+
 const [action, folder] = process.argv.slice(2);
 if (action === undefined) await verify(await backup());
 else {
-  assert(["verify", "rehearse"].includes(action) && folder && process.argv.length === 4,
-    "Use verify <folder> or rehearse <folder>");
+  assert(["verify", "rehearse", "rehearse-rate"].includes(action) && folder && process.argv.length === 4,
+    "Use verify, rehearse or rehearse-rate with a <folder>");
   await verify(folder);
 }

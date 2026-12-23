@@ -37,6 +37,17 @@ HTTP redirects to HTTPS. Both / and /book redirect temporarily to the existing [
 
 See [opening requirements](online-booking.md#customer-booking-host). Keep the proxy closed until separately approved. No new database, payment or mail changes were included.
 
+## December 23 custom rate rehearsal
+
+The [custom daily rate](decisions.md#d-099--custom-daily-rate) passed on a disposable local restore of a fresh live backup. **The employee database and hosted app were not changed.**
+
+- The [backup](../README.md#live-database-backup) passed its checksum and every row matched on restore. Earlier attempts stopped because an employee session updated during the read, and saved nothing.
+- After the [migration](../supabase/migrations/20261223200000_custom_daily_rate.sql), all existing records matched. Only the internal parking function changed, with the same owner and access. Replaying it changed nothing.
+- On the copy, a custom rate booking and a $30 booking saved the right totals, and a wrong total was refused. Rollback restored the original state. Sign-in used local stand-ins, so hosted sign-in was not tested.
+- [GitHub checks](https://github.com/FarazBehlum/GT-Parking/actions/runs/51389198332) passed on 3b3ca91.
+
+Before release, get the owner's approval and take another backup, because staff keep adding records. Repeat the rehearsal on it, apply the migration, then deploy the app.
+
 ## December 23 employee hold limits
 
 With owner approval, the employee database received [limit_unpaid_online_holds](../supabase/migrations/20261223070918_limit_unpaid_online_holds.sql) as 20261223073141. Booking Test recorded the same source as 20261223072128. Do not replay either change. The employee transaction included checks specific to its verified backup.
