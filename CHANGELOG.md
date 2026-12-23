@@ -2,6 +2,8 @@
 
 ## 2026-12-23
 
+- Verified the Square Production location and associated merchant by read-only API. Rehearsed fictional Linux credentials and corrected the [loader](tools/receiver-credentials.mjs) for systemd access lists. No deployment.
+
 - Cross-checked Square account and location displays. Prepared [encrypted credential handling](docs/online-booking.md#square-production-preparation) and fictional integration tests without installing anything.
 
 - Reviewed hosted booking permissions without changes and prepared [Square payment verification](docs/online-booking.md#square-production-preparation) with simulated responses.
