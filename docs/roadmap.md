@@ -49,7 +49,7 @@ Also added on December 18 at the operator’s request: marking the rest of an in
 Track evidence and open decisions in the [December 22 launch review](production.md#december-22-launch-review). Local recovery and container tests passed. Hosted recovery, cutover approval and the business decisions below remain open.
 
 - Settled by [D-100](decisions.md#d-100--square-secrets-on-the-server): Square secrets stay on the server in encrypted files. Still open: how to back up the whole server without copying them.
-- Should live online booking use the current staff database or a verified copy? The [receiver plan](receiver-installation.md#decision-needed-before-stage-2) recommends the staff database.
+- Settled by [D-101](decisions.md#d-101--online-bookings-use-the-staff-database): live online bookings use the current staff database.
 - Where should payment receiver alerts go? The [health check](receiver-installation.md#stage-1-results) detects a stopped or failing receiver but tells nobody yet. Both must keep every record ([D-097](decisions.md#d-097--hosted-staff-app-is-live)).
 - Settled by [D-096](decisions.md#d-096--online-change-and-refund-terms): cancellation and refund terms for [online parking](online-booking.md), and who handles payment reviews.
 

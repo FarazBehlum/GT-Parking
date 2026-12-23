@@ -508,3 +508,11 @@ On December 23, 2026 the owner chose to keep the Square Production secrets on th
 - Keep provider backups and snapshots of this server off until their effect on the secrets is planned. A disk copy would hold the secrets and their key.
 - After any suspected exposure, replace the secrets.
 - This does not approve a deployment, checkout, the Production webhook or live payments.
+
+## D-101 · Online bookings use the staff database
+
+On December 23, 2026 the owner chose the current staff database for live online bookings, over a separate verified copy. Online reservations and the front desk then share the same spaces, so one space cannot be sold twice from two databases.
+
+- The payment receiver gets one limited login that can only record a payment. See the [installation plan](receiver-installation.md#which-database).
+- Every record stays under [D-097](#d-097--hosted-staff-app-is-live).
+- This does not approve a live database change, checkout, the Production webhook or live payments.

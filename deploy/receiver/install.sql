@@ -114,3 +114,38 @@ revoke all on function gt_receiver.record_payment from public;
 grant usage on schema gt_receiver to gt_payment_receiver;
 grant execute on function gt_receiver.record_payment to gt_payment_receiver;
 reset role;
+
+-- Check the result against this database's own grants. Any surprise cancels it all.
+do $result$
+declare
+  login constant name := 'gt_payment_receiver';
+  reached text;
+begin
+  select string_agg(n.nspname||'.'||c.relname, ',') into reached
+    from pg_class c join pg_namespace n on n.oid=c.relnamespace
+    where n.nspname not in ('pg_catalog','information_schema') and n.nspname !~ '^pg_(toast|temp)'
+    and c.relkind in ('r','p','v','m','f') and has_schema_privilege(login,n.oid,'USAGE')
+    and (has_any_column_privilege(login,c.oid,'SELECT,INSERT,UPDATE,REFERENCES')
+      or has_table_privilege(login,c.oid,'DELETE,TRUNCATE,TRIGGER'));
+  if reached is not null then raise exception 'The receiver login can reach tables'; end if;
+  select string_agg(n.nspname||'.'||p.proname, ',') into reached
+    from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+    where n.nspname not in ('pg_catalog','information_schema') and p.prosecdef
+    and has_schema_privilege(login,n.oid,'USAGE') and has_function_privilege(login,p.oid,'EXECUTE');
+  if reached is distinct from 'gt_receiver.record_payment' then
+    raise exception 'The receiver login can reach another privileged function';
+  end if;
+  if exists(select 1 from pg_auth_members where member=login::text::regrole)
+     or exists(select 1 from pg_roles where rolname in (login,'gt_receiver_owner')
+       and (rolsuper or rolbypassrls or rolcreaterole or rolcreatedb or rolreplication))
+     or has_schema_privilege('anon','gt_receiver','USAGE')
+     or has_schema_privilege('authenticated','gt_receiver','USAGE')
+     or has_schema_privilege('service_role','gt_receiver','USAGE') then
+    raise exception 'Receiver roles have unexpected rights';
+  end if;
+  if md5(pg_get_functiondef('gt_internal.online_booking(text,jsonb)'::regprocedure))
+     is distinct from current_setting('gt.expected_booking') then
+    raise exception 'The booking function changed';
+  end if;
+end
+$result$;

@@ -2,7 +2,7 @@
 
 [Square preparation](online-booking.md#square-production-preparation) · [Credential check](production.md#december-23-square-credential-check) · [Production records](production.md)
 
-**Status, December 23, 2026: the owner approved stage 1 and it is built and rehearsed. See the [results](#stage-1-results). Stages 2 and 3 are not approved. Nothing has been installed.**
+**Status, December 23, 2026: the owner approved stage 1 and it is built and rehearsed. See the [results](#stage-1-results). Stage 2 is [prepared](#stage-2-preparation) and awaits approval of the live change. Stage 3 is not approved. Nothing has been installed.**
 
 The payment receiver is a small program that takes Square's payment notices, confirms each payment with Square and records it against the online reservation. This plan installs it switched off from the public. Opening online checkout is a separate decision.
 
@@ -16,11 +16,9 @@ The payment receiver is a small program that takes Square's payment notices, con
 
 Each stage needs its own yes. Approval of one does not approve the next. Stage 1 was approved on December 23.
 
-## Decision needed before stage 2
+## Which database
 
-Should online bookings use the current staff database or a verified copy? This is an [open question](roadmap.md#open-questions-before-live-use).
-
-**Recommended: the current staff database.** Online reservations and the front desk must see the same spaces. With two databases, both could sell one space. The staff database already has the [booking changes](production.md#december-23-employee-database-migration) and the [ledger identity](production.md#december-23-ledger-account). The cost is that a fault could affect live records, so the receiver's access is limited to one operation.
+**Settled by [D-101](decisions.md#d-101--online-bookings-use-the-staff-database): the current staff database.** Online reservations and the front desk must see the same spaces. With two databases, both could sell one space. The staff database already has the [booking changes](production.md#december-23-employee-database-migration) and the [ledger identity](production.md#december-23-ledger-account). The cost is that a fault could affect live records, so the receiver's access is limited to one operation.
 
 ## What was missing before stage 1
 
@@ -74,6 +72,15 @@ Tested on fictional data and on a private restore of a fresh live backup. The li
 6. Take and verify a second backup that includes the new schema.
 
 The new login has no password at this point, so nothing can sign in with it.
+
+### Stage 2 preparation
+
+Prepared December 23. The live database was only read.
+
+- A fresh backup passed its restore test. The install and undo scripts passed on that restored copy, and the backup tool saved the exact rehearsed text privately beside it.
+- The install script now also checks the finished access on the live database itself. If the new login could reach any table or a second privileged function, the whole change cancels. The rehearsal proved this with a deliberate stray permission.
+- A read-only comparison found the live booking function identical to the rehearsed one, no receiver items present, and both online booking tables still empty.
+- If a migration or a day of staff work comes before the change, repeat the backup, rehearsal and comparison.
 
 **Undo.** Run the undo script to remove the new function, login and tables. If the new tables hold any payment history, keep them and only disable the login. Never restore a backup over the live database.
 

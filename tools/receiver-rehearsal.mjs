@@ -89,6 +89,16 @@ export async function rehearseReceiver(tools, b) {
   assert.deepEqual(await state(), before);
   await go(install);
   assert.deepEqual((await state()).prints, after.prints);
+  // A stray grant to every login must cancel the install.
+  await go(undo);
+  await go(
+    "create view public.stray as select 1 as x; grant select on public.stray to public",
+  );
+  await assert.rejects(go(install), /can reach tables/);
+  await go("rollback");
+  await go("drop view public.stray");
+  assert.deepEqual(await state(), before);
+  await go(install);
   await login(tools, (client) =>
     assert.rejects(client.query("select * from public.customers"), {
       code: "42501",
@@ -98,6 +108,8 @@ export async function rehearseReceiver(tools, b) {
     "Receiver access installed, undone and reinstalled. Existing rows, functions, tables and rules matched. Booking function " +
       expected,
   );
+  // The exact text that passed, for the approved change and its undo.
+  return { "receiver-install.sql": install, "receiver-undo.sql": undo };
 }
 
 export async function checkRestoredReceiver(tools, b) {

@@ -202,13 +202,17 @@ async function verify(folder) {
     "The backup file changed",
   );
   const b = JSON.parse(gunzipSync(packed));
-  const next = await restore(b, action);
+  const rehearsal = await restore(b, action);
   // A backup taken after the receiver is installed must restore its access too.
-  if (next) await restore(next, "after-receiver");
+  if (!rehearsal) return;
+  await restore(rehearsal.next, "after-receiver");
+  for (const [name, sql] of Object.entries(rehearsal.approved))
+    writeFileSync(join(folder, name), sql);
+  console.log("Saved the rehearsed install and undo scripts beside the backup");
 }
 
 async function restore(b, action) {
-  let next;
+  let next, approved;
   const { Client, Pool } = createRequire(join(tools, "package.json"))("pg");
   const { certificates, limitedAdministrator } = await import(
     "../tests/local-cluster.mjs"
@@ -464,7 +468,7 @@ async function restore(b, action) {
       const tools_ = { go, client, Pool, port, ca: tls.ca, data, prints, ours };
       if (action === "after-receiver") await checkRestoredReceiver(tools_, b);
       else {
-        await rehearseReceiver(tools_, b);
+        approved = await rehearseReceiver(tools_, b);
         next = { ...b };
         for (const part of parts.slice(0, -1))
           Object.assign(
@@ -503,7 +507,7 @@ async function restore(b, action) {
       retryDelay: 300,
     });
   }
-  return next;
+  return next && { next, approved };
 }
 
 // Applies the custom daily rate to the disposable restore, then books with it
