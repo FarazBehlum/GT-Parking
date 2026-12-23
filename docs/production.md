@@ -17,6 +17,14 @@
 
 The December 17 local rehearsal loaded 23 migrations. Two simulated employee sessions competed for one space. One booking succeeded, and a cold restore matched spaces, rentals, payments and customers. This covers a disposable PostgreSQL cluster. Hosted sign-in and disaster recovery require separate verification.
 
+## December 23 closed customer hostname
+
+The owner approved DNS, TLS and closed routing for [book.gttruckparking.com](https://book.gttruckparking.com/). All four authoritative nameservers returned the new address. The certificate expires March 23, 2027. The renewal timer was active and a renewal dry run passed. The server uses HTTP webroot validation. Preserve the challenge path when changing redirects.
+
+HTTP redirects to HTTPS. Both / and /book redirect temporarily to the existing [reservation request form](https://gttruckparking.com/#reserve). The API, webhook, cleanup, employee and Sandbox paths returned 404 on the booking host. No production booking process was started. The [private access checks](../tests/private-booking.mjs) and [public form checks](../tests/public-request.mjs) passed without login or submission. The other website remained reachable. The shared nginx configuration passed validation with listener protocol warnings on the other site. Its configuration was left alone.
+
+See [opening requirements](online-booking.md#customer-booking-host). Keep the proxy closed until separately approved. No new database, payment or mail changes were included.
+
 ## December 23 employee hold limits
 
 With owner approval, the employee database received [limit_unpaid_online_holds](../supabase/migrations/20261223070918_limit_unpaid_online_holds.sql) as 20261223073141. Booking Test recorded the same source as 20261223072128. Do not replay either change. The employee transaction included checks specific to its verified backup.
@@ -44,7 +52,7 @@ Booking Test recorded [limit_unpaid_online_holds](../supabase/migrations/2026122
 
 ## December 23 booking host preparation
 
-The [customer host](online-booking.md#customer-booking-host) is prepared in source only. The [unpaid hold caps](online-booking.md#unpaid-hold-limits) were first verified in Booking Test. The new migration passed on a disposable restore of the post-provisioning employee backup. All existing fingerprints matched, the booking function retained its role restrictions and rollback passed. The [employee migration](#december-23-employee-hold-limits) followed separately. Repeat the backup and rehearsal with current records and get owner approval before any employee change or shared release.
+The [customer host](#december-23-closed-customer-hostname) subsequently went online with checkout closed. The [unpaid hold caps](online-booking.md#unpaid-hold-limits) were first verified in Booking Test. The new migration passed on a disposable restore of the post-provisioning employee backup. All existing fingerprints matched, the booking function retained its role restrictions and rollback passed. The [employee migration](#december-23-employee-hold-limits) followed separately. Repeat the backup and rehearsal with current records and get owner approval before any employee change or shared release.
 
 ## December 23 ledger account
 
