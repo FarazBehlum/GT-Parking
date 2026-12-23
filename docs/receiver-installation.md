@@ -56,7 +56,7 @@ Tested on fictional data and on a private restore of a fresh live backup. The li
 - **Undo limits.** The undo script refuses to run once payment history exists. Disable the login instead.
 - **Password.** [scram-verifier.mjs](../tools/scram-verifier.mjs) produces the one-way verifier. Signing in with the real password worked against it.
 - **Backup.** The [backup tool](../README.md#live-database-backup) now covers the receiver's tables, roles and permissions. A copy containing them restored with the same limits and recorded a fictional payment. The login comes back without a password, so set it again after a recovery.
-- **Service.** The [service files](../deploy/receiver/gt-payment-receiver.service) run in the [GitHub checks](../tests/receiver-service.sh) with fictional credentials and no network.
+- **Service.** The [service files](../deploy/receiver/gt-payment-receiver.service) run in the [GitHub checks](../tests/receiver-service.sh) with fictional credentials and no network. The [stage 1 run](https://github.com/FarazBehlum/GT-Parking/actions/runs/51450638273) passed.
 - **Square token.** A personal access token cannot be narrowed. Square's [scoped tokens](https://developer.squareup.com/docs/build-basics/access-tokens) need an OAuth sign-in and must be [renewed within 30 days](https://developer.squareup.com/docs/oauth-api/refresh-revoke-limit-scope), so a missed renewal would stop payment recording. Square describes personal tokens as suitable for a business using only its own account. Recommendation: keep the current token.
 
 **Still open**
