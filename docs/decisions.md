@@ -524,4 +524,4 @@ On December 23, 2026 the owner chose email over a note in the staff app for aler
 - Alerts must work before the Production webhook is enabled. They do not have to exist before the closed service is installed.
 - An alert says only that the receiver needs attention. It carries no payment, customer or booking details.
 - Customer confirmation emails and Postmark stay on hold under [D-082](#d-082--booking-confirmation-emails). This decision does not resume them.
-- The service that sends the alert is still open.
+- The owner chose [Healthchecks.io](receiver-installation.md#alerts) as the outside service that sends the alert. It also notices when the whole server is down.

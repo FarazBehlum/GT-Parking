@@ -59,7 +59,7 @@ Tested on fictional data and on a private restore of a fresh live backup. The li
 
 **Still open**
 
-- **Alerts.** The five-minute health check detects a stopped, stuck or repeatedly failing receiver, but nothing is sent to anyone yet. See [alerts](#alerts).
+- **Alerts.** The five-minute health check detects a stopped, stuck or repeatedly failing receiver, but at that stage nothing was sent. The [alert check-in](#alerts) was added afterwards.
 - **Payments with no matching notice.** The booking app's existing [cleanup check](production.md#december-23-missing-payment-alert) leaves a staff note. It must run against the chosen database when online checkout opens. No separate check was added.
 
 ## Stage 2. Database change
@@ -102,7 +102,8 @@ Prepared December 23. The live database was only read.
 5. Start the receiver on its loopback port. **Do not change nginx.** The public address keeps answering signed notices with 503.
 6. From the server, confirm that unsigned and wrongly signed notices are refused with 403. Send one correctly signed notice with a made-up payment ID. Square should not find it, the receiver should answer 503 and no row should be written.
 7. Restart the receiver once and confirm it recovers. Do not restart the server.
-8. Repeat step 1 and confirm nothing else changed. Confirm the Production subscription is still **Disabled**.
+8. Start the health check and send a [test alert](#alerts).
+9. Repeat step 1 and confirm nothing else changed. Confirm the Production subscription is still **Disabled**.
 
 **Undo.** Stop and disable the service, then disable its database login. The staff app, website and nginx are not involved. Keep the encrypted credentials.
 
@@ -116,9 +117,11 @@ The owner chose [email](decisions.md#d-102--receiver-alerts-by-email). Two ways 
 | If the whole server or its network is down | Still alerts, because the check-ins stop | Cannot send |
 | Setup | One account and one private check-in address | Account, sender approval and domain records. Currently [on hold](decisions.md#d-082--booking-confirmation-emails). |
 
-**Recommended: an outside monitoring service, such as Healthchecks.io.** Its free plan covers [20 checks](https://healthchecks.io/pricing/), it alerts when an expected check-in is [late](https://healthchecks.io/docs/configuring_checks/) and it accepts an explicit [failure signal](https://healthchecks.io/docs/http_api/). Confirm email delivery with a test alert during setup. A check-in would carry no payment or customer details, but the service would see when the server checks in and from which address.
+**Chosen by the owner on December 23: Healthchecks.io.** Its free plan covers [20 checks](https://healthchecks.io/pricing/), it alerts when an expected check-in is [late](https://healthchecks.io/docs/configuring_checks/) and it accepts an explicit [failure signal](https://healthchecks.io/docs/http_api/). Confirm email delivery with a test alert during setup. A check-in would carry no payment or customer details, but the service would see when the server checks in and from which address.
 
-The owner creates any account and enters the private check-in address through the hidden prompt. The health check then needs a small addition, tested like the rest of the receiver.
+The owner creates any account and enters the private check-in address through the hidden prompt. The [health check](../tools/payment-receiver.mjs) now checks in every five minutes, or reports a failure at once. It sends no message text, and never logs the address. It is tested with made-up responses only and is not installed.
+
+Set the check to a period of 5 minutes and a grace time of 10 minutes, with email to the owner. During stage 3, stop the receiver briefly and confirm that the alert and the recovery email both arrive.
 
 ## What this will not prove
 

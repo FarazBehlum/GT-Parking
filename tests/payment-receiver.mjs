@@ -5,6 +5,7 @@ import {
   checkHealth,
   databaseOptions,
   readSettings,
+  reportHealth,
   serve,
 } from "../tools/payment-receiver.mjs";
 import { parseCredentials } from "../tools/receiver-credentials.mjs";
@@ -49,6 +50,53 @@ for (const state of [
 assert.throws(() => checkHealth({ at: 1000, failures: 3 }, 2000), {
   message: "repeated payment failures",
 });
+
+// Alert check-ins: the plain address when healthy, /fail otherwise, never a body.
+const url = "https://hc-ping.com/00000000-0000-4000-8000-000000000000";
+const report = async (state, status = 200, address = url) => {
+  const calls = [];
+  const result = await reportHealth({
+    state,
+    url: address,
+    now: 2000,
+    request: async (target, options) => {
+      assert.equal(options.body, undefined);
+      assert.equal(options.redirect, "error");
+      calls.push(target);
+      if (!status) throw Error("private network detail");
+      return new Response("OK", { status });
+    },
+  }).then(
+    () => "ok",
+    (error) => error.message,
+  );
+  return [result, ...calls];
+};
+const well = { at: 1000, failures: 0 };
+assert.deepEqual(await report(well), ["ok", url]);
+assert.deepEqual(await report(undefined), ["not running", url + "/fail"]);
+assert.deepEqual(await report({ at: 1000, failures: 3 }), [
+  "repeated payment failures",
+  url + "/fail",
+]);
+for (const status of [0, 404, 500]) {
+  assert.deepEqual(await report(well, status), [
+    "alert service unreachable",
+    url,
+  ]);
+  assert.deepEqual(await report(undefined, status), [
+    "not running. Alert not sent",
+    url + "/fail",
+  ]);
+}
+for (const address of [
+  null,
+  "",
+  url + "/fail",
+  url.replace("https", "http"),
+  url.replace("hc-ping.com", "example.com"),
+])
+  assert.deepEqual(await report(well, 200, address), ["alert address"]);
 
 assert.throws(() => verifier("short"));
 assert.throws(() => verifier("x".repeat(40) + "'" + " "));

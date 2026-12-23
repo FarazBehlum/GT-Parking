@@ -2,7 +2,7 @@
 
 ## 2026-12-23
 
-- Recorded [D-102](docs/decisions.md#d-102--receiver-alerts-by-email): payment receiver alerts go by email. Compared [ways to send them](docs/receiver-installation.md#alerts). Nothing was set up.
+- Recorded [D-102](docs/decisions.md#d-102--receiver-alerts-by-email): payment receiver alerts go by email. The [alert check-in](docs/receiver-installation.md#alerts) uses Healthchecks.io and is built but not installed.
 
 - Added the [payment receiver's limited login and two empty tables](docs/receiver-installation.md#stage-2-result) to the live staff database with owner approval. Verified backups before and after showed no changes to customer, rental or payment records.
 

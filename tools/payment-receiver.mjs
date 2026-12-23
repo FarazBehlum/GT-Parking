@@ -1,7 +1,7 @@
 // Payment receiver startup. Runs only as gt-payment-receiver.service.
 //   node tools/payment-receiver.mjs check    confirm Square and database access, write nothing
 //   node tools/payment-receiver.mjs serve    run the same checks, then listen on loopback
-//   node tools/payment-receiver.mjs health   fail if the running receiver is stuck
+//   node tools/payment-receiver.mjs health   tell the alert service whether it is working
 import { readFileSync, renameSync, writeFileSync } from "node:fs";
 import { once } from "node:events";
 import { pathToFileURL } from "node:url";
@@ -170,6 +170,34 @@ export function checkHealth(state, now = Date.now()) {
   need(state.failures < maxFailures, "repeated payment failures");
 }
 
+// Checks in with Healthchecks.io (D-102). It emails the owner when a failure is
+// reported or check-ins stop. Sends no body, payment or customer details.
+export async function reportHealth({ state, url, request, now }) {
+  need(
+    /^https:\/\/hc-ping\.com\/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(
+      url || "",
+    ),
+    "alert address",
+  );
+  let problem;
+  try {
+    checkHealth(state, now);
+  } catch (error) {
+    problem = error.message;
+  }
+  let sent = false;
+  try {
+    const response = await request(url + (problem ? "/fail" : ""), {
+      redirect: "error",
+      signal: AbortSignal.timeout(10000),
+    });
+    sent = response.ok;
+    await response.body?.cancel();
+  } catch {}
+  need(!problem, problem + (sent ? "" : ". Alert not sent"));
+  need(sent, "alert service unreachable");
+}
+
 async function main(mode) {
   need(
     ["check", "serve", "health"].includes(mode),
@@ -180,7 +208,14 @@ async function main(mode) {
     try {
       state = JSON.parse(readFileSync(stateFile, "utf8"));
     } catch {}
-    return checkHealth(state);
+    let url;
+    try {
+      url = readFileSync(
+        process.env.CREDENTIALS_DIRECTORY + "/alert-url",
+        "utf8",
+      ).trim();
+    } catch {}
+    return reportHealth({ state, url, request: fetch });
   }
   const credentials = readCredentials();
   const settings = readSettings(process.env);
@@ -229,7 +264,9 @@ if (import.meta.url === pathToFileURL(process.argv[1] || "").href)
   main(process.argv[2]).catch((error) => {
     // Only this program's own short labels. Library errors may name hosts or values.
     console.error(
-      "Payment receiver stopped: " +
+      (process.argv[2] === "health"
+        ? "Payment receiver problem: "
+        : "Payment receiver stopped: ") +
         (error instanceof StartupError ||
         /^Receiver credentials/.test(error.message)
           ? error.message

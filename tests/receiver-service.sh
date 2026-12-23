@@ -19,11 +19,14 @@ put production-merchant fixture-merchant
 put production-location fixture-location
 put production-token fictional-access-token
 put production-signature fictional-signing-key
+put alert-url https://hc-ping.com/00000000-0000-4000-8000-000000000000
 put receiver-db-password fictional-test-password-000000000
 sudo cp deploy/receiver/$unit*.service deploy/receiver/$unit*.timer /etc/systemd/system/
 sudo cp deploy/receiver-credentials.conf.example /etc/systemd/system/$unit.service.d/credentials.conf
 printf '[Service]\nRestart=no\nIPAddressDeny=any\nEnvironment=GT_RECEIVER_DB_HOST=db.aaaaaaaaaaaaaaaaaaaa.supabase.co\n' |
   sudo tee /etc/systemd/system/$unit.service.d/test.conf >/dev/null
+sudo mkdir -p /etc/systemd/system/$unit-health.service.d
+printf '[Service]\nIPAddressDeny=any\n' | sudo tee /etc/systemd/system/$unit-health.service.d/test.conf >/dev/null
 sudo systemctl daemon-reload
 sudo systemd-analyze verify /etc/systemd/system/$unit.service /etc/systemd/system/$unit-health.service /etc/systemd/system/$unit-health.timer
 sudo systemctl start $unit || true
@@ -36,5 +39,7 @@ log=$(sudo journalctl -u $unit -o cat --no-pager)
 [[ "$log" != *fictional-* && "$log" != *fixture-* ]] || { echo "A credential reached the log"; exit 1; }
 [[ -z "$(ss -ltnH 'sport = :3202')" ]] || { echo "The port opened"; exit 1; }
 if sudo systemctl start $unit-health; then echo "The health check missed a stopped receiver"; exit 1; fi
-[[ "$(sudo journalctl -u $unit-health -o cat --no-pager)" == *"Payment receiver stopped: not running"* ]]
+health=$(sudo journalctl -u $unit-health -o cat --no-pager)
+[[ "$health" == *"Payment receiver problem: not running. Alert not sent"* ]] || { echo "$health"; exit 1; }
+[[ "$health" != *hc-ping* ]] || { echo "The alert address reached the log"; exit 1; }
 echo "Service files, credentials, refusal and health check passed with fictional values"
