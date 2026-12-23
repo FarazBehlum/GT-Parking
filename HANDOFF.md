@@ -18,7 +18,7 @@ Codex and Claude take turns in this folder. Pull `main`, check `git status` and 
 - [December 23 checks](docs/production.md#december-23-booking-rehearsal) passed for the missing-payment migration in Booking Test and six migrations on a local restore. The employee database was not migrated.
 
 **Next, in order**
-1. Keep payments off. The remaining end-to-end Square test requires separate approval for a fresh Sandbox payment and temporarily pausing its Sandbox webhook. Confirm that one shift note appears 10 to 15 minutes after the hold ends. Restore the webhook and record the result. Do not replay payments or restart the wallet worker.
+1. The [one approved Sandbox payment](docs/production.md#december-23-missing-payment-alert) produced the expected alert. The webhook is back on. Keep the expired test exception for review. Do not replay, make another payment or restart the wallet worker. Keep live payments and email off.
 2. Before any employee database migration, repeat the [local rehearsal](README.md#live-database-backup) on a fresh backup. Get separate owner approval. Provision the disabled ledger identity through the approved hosted account process.
 3. Settle the customer booking address. `book.gttruckparking.com` was suggested and is not approved. Limit how many unpaid holds one visitor can create.
 4. With the owner: Square **Production** webhook, Apple Pay domain and keys. Then one real $30 booking, checked in Square and the staff app, and refunded.

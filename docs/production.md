@@ -17,13 +17,21 @@
 
 The December 17 local rehearsal loaded 23 migrations. Two simulated employee sessions competed for one space. One booking succeeded, and a cold restore matched spaces, rentals, payments and customers. This covers a disposable PostgreSQL cluster. Hosted sign-in and disaster recovery require separate verification.
 
+## December 23 missing payment alert
+
+The owner approved one fresh Square Sandbox payment. The test used the Booking Test server API and a fictional daily booking to avoid employee sign-in and live records. It exercised Square Sandbox and the deployed cleanup service on 4ab5be2, without testing the customer browser or a late webhook delivery.
+
+- With the Sandbox subscription paused, Square completed one $30 test payment. The hold expired normally. The early checks left no note. Cleanup recorded one handover alert 12 minutes and 51 seconds after expiry.
+- The Sandbox subscription was restored and verified enabled for both payment.created and payment.updated. No event or payment was replayed. Live payments and mail stayed off.
+- The expired hold occupies no space. No stay or advance was created. Square reported one completed payment, an open order and a missing payment link (HTTP 404). The Sandbox ledger still tracks the expired link for follow-up. The next scheduled retry left exactly one alert and unchanged rental and payment counts. Keep this exception separate from the six confirmed advances. Leave the test record and staff note intact.
+
 ## December 23 application release
 
 The owner approved the application update only. After a fresh [backup and local restore](../README.md#live-database-backup) matched every application row, the existing service switched to [4ab5be2](https://github.com/FarazBehlum/GT-Parking/commit/4ab5be29112b34c29969308e9a19c7e427b8f368). The rollback release is ed1030c. No employee database migration or signed-in staff test ran.
 
 - GitHub checks and private candidate checks passed. The temporary slot reported exit 143 during its intentional stop. The operator cleared that status after checking it had no running process. The main app and cleanup timer were healthy at two subsequent checks. The wallet worker and other site retained their process IDs and restart counts.
 - The logged-out [private check](../tests/private-booking.mjs) verified the employee gate, public redirect, blocked guest calls, rejection of unsigned requests and wallet domain file. The [request form](../tests/public-request.mjs) passed at 375 and 1366 pixels without submission.
-- Booking Test returned availability in a read-only transaction. Before and after, six fictional advances matched $1,170 with no discrepancies or outstanding links. The synthetic missing-notice check passed again and rolled back. No Square payment, replay, webhook change or email was involved. The end-to-end delayed notification test remains pending separate approval.
+- Booking Test returned availability in a read-only transaction. Before and after, six fictional advances matched $1,170 with no discrepancies or outstanding links. The synthetic missing-notice check passed again and rolled back. No Square payment, replay, webhook change or email was involved. The [separately approved Sandbox test](#december-23-missing-payment-alert) followed.
 
 ## December 23 booking rehearsal
 

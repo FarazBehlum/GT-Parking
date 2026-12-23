@@ -2,6 +2,8 @@
 
 ## 2026-12-23
 
+- [Verified the missing-payment alert](docs/production.md#december-23-missing-payment-alert) with one Square Sandbox payment and restored the Sandbox webhook. No stay or advance was posted.
+
 - [Updated the shared application](docs/production.md#december-23-application-release) after a verified backup. The private Sandbox and public request form passed payment-free checks. No employee database migration ran.
 
 - Added a repeatable [local booking rehearsal](README.md#live-database-backup). Applied the missing-notice migration to Booking Test and [verified the alert](docs/production.md#december-23-booking-rehearsal) without a payment or live release.

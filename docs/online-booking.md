@@ -94,7 +94,7 @@ After separate approval to enable confirmation emails, complete these steps befo
 
 ## Payment and recovery checks
 
-The [December 23 Sandbox check](production.md#december-23-booking-rehearsal) verified missing notices at the database level. The [application release](production.md#december-23-application-release) passed payment-free checks. Keep payments off pending separate approval for an end-to-end Sandbox test.
+The [December 23 Sandbox check](production.md#december-23-booking-rehearsal) verified missing notices at the database level. The [application release](production.md#december-23-application-release) passed payment-free checks. The [single approved Sandbox payment](production.md#december-23-missing-payment-alert) triggered the expected staff alert. Leave this test exception in place and do not resend the notice or repeat the payment.
 
 - Run `npm run test:book` for isolated Postgres and mocked [Square checkout](https://developer.squareup.com/docs/checkout-api/quick-pay-checkout) calls. With `npm run qa:demo` running locally, run `node tests/book-preview.mjs` for mobile and desktop checks.
 - In Sandbox, exercise daily and monthly stays, a blocked or sold-out lot, competing desk and web bookings, an abandoned link, failed payment, duplicate notifications, a mismatched amount and a delayed notification. Verify the hold, receipt, folio, shift notes and daily close in the isolated project. Do not use a real card.

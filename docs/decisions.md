@@ -459,7 +459,7 @@ Extend [D-083](#d-083--payment-review-fixes-and-hold-release) and [D-089](#d-089
 - A notice that arrives after guest details were cleared goes to staff review. It previously failed on every attempt without telling staff.
 - If cleanup finds a paid Square order with no verified notice ten minutes after the hold ended, it leaves one shift note. It does not confirm a stay or post an advance. The signed notification remains the only way to confirm.
 
-The [migration](../supabase/migrations/20261222230500_unreported_online_payments.sql) must be applied before the app code. The [December 23 database check](production.md#december-23-booking-rehearsal) passed in Booking Test only among hosted projects. Keep the one-day guest retention for now.
+The [migration](../supabase/migrations/20261222230500_unreported_online_payments.sql) must be applied before the app code. The [December 23 database check](production.md#december-23-booking-rehearsal) passed in Booking Test only among hosted projects. The [hosted Sandbox check](production.md#december-23-missing-payment-alert) confirmed one alert after the grace period. Keep the one-day guest retention for now.
 
 ## D-096 · Online change and refund terms
 
