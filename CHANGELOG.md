@@ -2,6 +2,8 @@
 
 ## 2026-12-23
 
+- Added an offline Square Production receiver rehearsal and [launch checks](docs/online-booking.md#square-production-preparation). No deployment or payment processing.
+
 - Verified the Apple Pay domain in Square Production. Checkout remains closed and the Production webhook remains disabled.
 
 - Created and verified a [disabled Square Production subscription](docs/production.md#december-23-disabled-production-webhook). Checkout stays closed.
