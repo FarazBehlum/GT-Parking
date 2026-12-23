@@ -2,6 +2,8 @@
 
 ## 2026-12-23
 
+- [Updated the shared application](docs/production.md#december-23-application-release) after a verified backup. The private Sandbox and public request form passed payment-free checks. No employee database migration ran.
+
 - Added a repeatable [local booking rehearsal](README.md#live-database-backup). Applied the missing-notice migration to Booking Test and [verified the alert](docs/production.md#december-23-booking-rehearsal) without a payment or live release.
 
 - Added a read-only [live database backup](README.md#live-database-backup) with a local restore test. The first backup matched every row. Rewrote the [handoff](HANDOFF.md#start-here-december-23-2026) as an ordered list for Codex and Claude.

@@ -11,19 +11,18 @@ Codex and Claude take turns in this folder. Pull `main`, check `git status` and 
 - Live payments and confirmation emails stay off. The owner enters keys. Keep them out of chat, Git and logs.
 
 **Done**
-- Code on `main`: [late payment fixes](docs/decisions.md#d-095--late-and-missing-payment-notices), [customer terms](docs/decisions.md#d-096--online-change-and-refund-terms), tax wording, screenshot reminder and the hidden spam-trap field. GitHub checks passed on ffb7f1d. The live server still runs ed1030c.
+- Code on `main`: [late payment fixes](docs/decisions.md#d-095--late-and-missing-payment-notices), [customer terms](docs/decisions.md#d-096--online-change-and-refund-terms), tax wording, screenshot reminder and the hidden spam-trap field. GitHub checks passed on 4ab5be2. The [approved release](docs/production.md#december-23-application-release) is active with ed1030c available for rollback.
 - A live backup was restored locally on December 23 and every row matched.
 - Owner decisions: refund terms, tax included, any staff member handles payment problems with Square access, emails later.
 
-- [December 23 checks](docs/production.md#december-23-booking-rehearsal) passed for the missing-payment migration in Booking Test and six migrations on a local restore. The live system is unchanged.
+- [December 23 checks](docs/production.md#december-23-booking-rehearsal) passed for the missing-payment migration in Booking Test and six migrations on a local restore. The employee database was not migrated.
 
 **Next, in order**
-1. Ask the owner to approve updating the live server to current `main`, at a quiet time after a fresh backup. This needs **no migration on the employee database**. The same server runs the staff app and the private Sandbox checkout, so treat it as a live release and keep the rollback ready.
-2. After an approved release and a separate go-ahead for a fresh test, make a Sandbox payment with the webhook paused. Confirm that one shift note appears 10 to 15 minutes after the hold ends. Restore the webhook and record the result. Do not replay payments or restart the wallet worker.
-3. Before any employee database migration, repeat the [local rehearsal](README.md#live-database-backup) on a fresh backup. Get separate owner approval. Provision the disabled ledger identity through the approved hosted account process.
-4. Settle the customer booking address. `book.gttruckparking.com` was suggested and is not approved. Limit how many unpaid holds one visitor can create.
-5. With the owner: Square **Production** webhook, Apple Pay domain and keys. Then one real $30 booking, checked in Square and the staff app, and refunded.
-6. After the owner's final approval, add the website button with the [Netlify steps](docs/online-booking.md#reserve-space-online-button-on-netlify).
+1. Keep payments off. The remaining end-to-end Square test requires separate approval for a fresh Sandbox payment and temporarily pausing its Sandbox webhook. Confirm that one shift note appears 10 to 15 minutes after the hold ends. Restore the webhook and record the result. Do not replay payments or restart the wallet worker.
+2. Before any employee database migration, repeat the [local rehearsal](README.md#live-database-backup) on a fresh backup. Get separate owner approval. Provision the disabled ledger identity through the approved hosted account process.
+3. Settle the customer booking address. `book.gttruckparking.com` was suggested and is not approved. Limit how many unpaid holds one visitor can create.
+4. With the owner: Square **Production** webhook, Apple Pay domain and keys. Then one real $30 booking, checked in Square and the staff app, and refunded.
+5. After the owner's final approval, add the website button with the [Netlify steps](docs/online-booking.md#reserve-space-online-button-on-netlify).
 
 Also due by **December 29**: stop the iPhone test worker and remove its private files, keeping the Apple Pay verification file.
 

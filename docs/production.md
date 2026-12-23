@@ -17,12 +17,19 @@
 
 The December 17 local rehearsal loaded 23 migrations. Two simulated employee sessions competed for one space. One booking succeeded, and a cold restore matched spaces, rentals, payments and customers. This covers a disposable PostgreSQL cluster. Hosted sign-in and disaster recovery require separate verification.
 
+## December 23 application release
+
+The owner approved the application update only. After a fresh [backup and local restore](../README.md#live-database-backup) matched every application row, the existing service switched to [4ab5be2](https://github.com/FarazBehlum/GT-Parking/commit/4ab5be29112b34c29969308e9a19c7e427b8f368). The rollback release is ed1030c. No employee database migration or signed-in staff test ran.
+
+- GitHub checks and private candidate checks passed. The temporary slot reported exit 143 during its intentional stop. The operator cleared that status after checking it had no running process. The main app and cleanup timer were healthy at two subsequent checks. The wallet worker and other site retained their process IDs and restart counts.
+- The logged-out [private check](../tests/private-booking.mjs) verified the employee gate, public redirect, blocked guest calls, rejection of unsigned requests and wallet domain file. The [request form](../tests/public-request.mjs) passed at 375 and 1366 pixels without submission.
+- Booking Test returned availability in a read-only transaction. Before and after, six fictional advances matched $1,170 with no discrepancies or outstanding links. The synthetic missing-notice check passed again and rolled back. No Square payment, replay, webhook change or email was involved. The end-to-end delayed notification test remains pending separate approval.
+
 ## December 23 booking rehearsal
 
 - The [private restore](../README.md#live-database-backup) matched every application row, function and view. Two snapshots had identical table fingerprints. Separate read-only queries are not a single transaction. The exercise used local Auth stubs. It does not prove hosted sign-in recovery, automatic daily backups or an independent off-device copy.
 - On that disposable restore, checkout, payment review fixes, removal of weekly booking, expired link rotation, refund review and missing notices ran in that order. The email migration stayed out. Existing rows matched after all six. Only service_role among the three tested API roles could execute both booking functions. The disabled ledger employee insert passed and rollback restored the original fingerprints. Use the explicit list in [the tool](../tools/live-backup.mjs). Never push the entire migration history to the employee database.
 - Booking Test recorded [unreported_online_payments](../supabase/migrations/20261222230500_unreported_online_payments.sql) as 20261223060057. A rolled-back synthetic check found no alert after nine minutes, one after eleven and no duplicate on another cleanup check. Rental and payment counts stayed unchanged. Anonymous and signed-in staff roles lacked execute access to the public booking function.
-- The shared app still needs an approved update before the private hosted checkout can exercise this path. No employee migration is needed for that release. Keep the request form, private access and disabled live payments and emails. Repeat backup and restore before requesting release approval. Verify the rollback release and both sites without creating staff records. Keep payment replay and the wallet worker off.
 
 ## December 22 launch review
 
@@ -34,7 +41,7 @@ The December 17 local rehearsal loaded 23 migrations. Two simulated employee ses
 | Operations and access | [Two competing bookings and a cold restore](../README.md#local-recovery-rehearsal) passed locally. | Repeat with fictional data on the chosen hosted platform. Verify independent backups, restored records, operator access, MFA recovery and alert delivery. Complete [security sign-off](#security-sign-off). |
 | Parking records | The fictional import and receipt matching tests passed. | Reconcile current occupied, held and blocked spaces, customer matches, payments and opening balances against the approved export and physical lot. Obtain sign-off before importing. |
 | Live backup | On December 23 a [live backup](../README.md#live-database-backup) was rebuilt locally and every row matched. | Confirm automatic daily backups and an independent private copy. |
-| Policies | Daily and first-month prices are set and include tax. The owner approved the [change and refund terms](decisions.md#d-096--online-change-and-refund-terms), and checkout shows them before payment. Any staff member handles payment exceptions. | Deploy the updated checkout. Give the staff who issue refunds access to Square. |
+| Policies | Daily and first-month prices are set and include tax. The owner approved the [change and refund terms](decisions.md#d-096--online-change-and-refund-terms), and checkout shows them before payment. Any staff member handles payment exceptions. | The updated private checkout is deployed. Give the staff who issue refunds access to Square. |
 | Square and Apple Pay | [Six Sandbox advances](#sandbox-staff-verification) matched $1,170. [Private access and cleanup](#private-sandbox-access) passed. | Verify the intended merchant and location, hosted wallet presentation, notification settings, cleanup, refund and payout reconciliation. Obtain explicit approval before any live transaction or website switch. |
 
 [Confirmation emails](online-booking.md#confirmation-emails) remain a separate owner decision. Checkout supports leaving them disabled. Agree on staff follow-up before accepting paid bookings without email.
