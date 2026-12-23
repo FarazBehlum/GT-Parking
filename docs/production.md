@@ -17,6 +17,21 @@
 
 The December 17 local rehearsal loaded 23 migrations. Two simulated employee sessions competed for one space. One booking succeeded, and a cold restore matched spaces, rentals, payments and customers. This covers a disposable PostgreSQL cluster. Hosted sign-in and disaster recovery require separate verification.
 
+## December 23 Square credential check
+
+The owner entered the Square Production token and signing key through a hidden prompt. All five values the [receiver](online-booking.md#square-production-preparation) needs are now stored encrypted and readable only by the server administrator. No value was displayed or recorded.
+
+**Verified with Square, read-only**
+- The stored token works. Square returned one location, active and in US dollars, matching the Developer Console. Its location ID and merchant ID were then encrypted on the server.
+- The stored signing key matches the one Production subscription. That subscription is still **Disabled**, with the expected address and two payment events. Square's subscription list leaves the signing key out, so compare it with the individual record.
+- The five stored values meet the format rules of the [credential loader](../tools/receiver-credentials.mjs).
+
+**Simulated with fictional data only**
+- The closed receiver, [signed payment reconciliation](../tests/payment-reconciliation.mjs) and [booking tests](../tests/online-booking.mjs) passed.
+- Two [simultaneous payment runs](../tests/postgres-payments.mjs) on disposable PostgreSQL passed.
+
+**Not done.** No receiver service or database login is installed. The receiver has not run with the real credentials, and Square has sent it no event. Nothing was deployed or activated. Installation needs the owner's approval.
+
 ## December 23 credential storage review
 
 This was a read-only review before any Square secret is stored. Nothing was installed, deployed or activated.
@@ -25,7 +40,7 @@ This was a read-only review before any Square secret is stored. Nothing was inst
 - **What the credential files protect.** Encrypted [credential files](online-booking.md#square-production-preparation) are unreadable if copied alone. They do not protect against a copy of the whole disk, because the host key is stored on it too, or against a server administrator.
 - **Who can restore copies.** Hetzner describes [creating a server from a backup or snapshot](https://docs.hetzner.com/cloud/servers/backups-snapshots/faq/). Snapshots outlive the server and can move between projects. The pages reviewed do not say which project roles can restore. A read-only console check with the owner signed in found no snapshots in any of the account's projects, and no backups or API tokens in the server's project. The account access follow-ups were then confirmed, and a second check found no copies.
 - **Recovery plan.** Never depend on the server's copy of a secret. If the server is lost or rebuilt, issue new values and enter them again. If a disk copy or administrator access may be exposed, replace the Square token, signing key and database password, then delete the old copies.
-- **Entry method.** A fictional value passed through the server's built-in encryption tool and back without being saved to a file. The owner can type each value into a hidden system prompt, so no custom script is needed. The full prompt passed a rehearsal with fictional values in temporary memory. It kept the value off the screen, refused a short entry and refused to replace an existing file. No real secret has been entered.
+- **Entry method.** A fictional value passed through the server's built-in encryption tool and back without being saved to a file. The owner can type each value into a hidden system prompt, so no custom script is needed. The full prompt passed a rehearsal with fictional values in temporary memory. It kept the value off the screen, refused a short entry and refused to replace an existing file. The owner later used it for the [real secrets](#december-23-square-credential-check).
 
 The owner chose to [keep the secrets on the server](decisions.md#d-100--square-secrets-on-the-server).
 
