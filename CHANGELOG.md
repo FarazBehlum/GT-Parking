@@ -2,6 +2,8 @@
 
 ## 2026-12-23
 
+- Applied and [verified unpaid hold limits](docs/production.md#december-23-sandbox-hold-verification) in Booking Test only. All fictional test holds rolled back.
+
 - Prepared a [closed customer host and shared unpaid hold limits](docs/production.md#december-23-booking-host-preparation). Rehearsed the migration locally without changing either hosted database.
 
 - Provisioned the [disabled online reservations ledger account](docs/production.md#december-23-ledger-account), verified sign-in denial and checked all existing application records.
