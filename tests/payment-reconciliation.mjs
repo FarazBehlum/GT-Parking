@@ -1,3 +1,4 @@
+import { squareLookup } from "../tools/square-lookup.mjs";
 import { rehearsalSchema } from "./booking-fixture.mjs";
 import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
@@ -20,18 +21,45 @@ export async function testReconciliation(source, checkout) {
     created_at: new Date().toISOString(),
     note: "GT Parking online reservation",
   };
-  let current = original;
+  let current = original,
+    requests = 0,
+    outage = true;
   const reconcile = reconciler({
     db,
     location,
-    getPayment: async () => current,
+    getPayment: squareLookup({
+      merchant,
+      location,
+      token: "fictional",
+      request: async (url) => {
+        requests++;
+        if (outage) return new Response(null, { status: 429 });
+        return Response.json(
+          url.endsWith("/locations/" + location)
+            ? {
+                location: {
+                  id: location,
+                  merchant_id: merchant,
+                  status: "ACTIVE",
+                  currency: "USD",
+                },
+              }
+            : { payment: current },
+        );
+      },
+    }),
   });
   const server = receiver({ merchant, signingKey, location, reconcile });
   const count = async (table) =>
     (await db.query("select count(*)::int n from " + table)).rows[0].n;
   const receipts = () => count("payments");
   const events = () => count("gt_internal.square_events");
-  async function deliver(event_id, expected = 200, id = current.id) {
+  async function deliver(
+    event_id,
+    expected = 200,
+    id = current.id,
+    key = signingKey,
+  ) {
     const body = JSON.stringify({
       event_id,
       merchant_id: merchant,
@@ -43,7 +71,7 @@ export async function testReconciliation(source, checkout) {
       },
     });
     const route = "/book/api?webhook";
-    const signature = createHmac("sha256", signingKey)
+    const signature = createHmac("sha256", key)
       .update("https://book.gttruckparking.com" + route + body)
       .digest("base64");
     const response = await fetch(
@@ -61,6 +89,13 @@ export async function testReconciliation(source, checkout) {
     server.listen(0, "127.0.0.1");
     await once(server, "listening");
     const before = await receipts();
+    await deliver("invalid", 403, current.id, "wrong-key");
+    assert.equal(requests, 0);
+    await deliver("race", 503);
+    assert.equal(requests, 1);
+    assert.equal(await events(), 0);
+    assert.equal(await receipts(), before);
+    outage = false;
     current = { ...original, status: "PENDING" };
     await deliver("waiting");
     current = { ...original, order_id: "unattached" };

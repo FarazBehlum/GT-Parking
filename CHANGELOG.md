@@ -2,6 +2,8 @@
 
 ## 2026-12-23
 
+- Reviewed hosted booking permissions without changes and prepared [Square payment verification](docs/online-booking.md#square-production-preparation) with simulated responses.
+
 - Tested a restricted payment receiver login with independent local PostgreSQL connections. See [permissions and remaining checks](docs/online-booking.md#square-production-preparation).
 
 - Verified simultaneous payment handling on two disposable PostgreSQL clusters using fictional records and independent connections. See [test details](docs/online-booking.md#square-production-preparation).
