@@ -2,6 +2,8 @@
 
 ## 2026-12-23
 
+- [Updated the private app](docs/production.md#december-23-network-limit-release) after a verified backup. Tested network limits in Booking Test only and verified the public request form.
+
 - Applied and [verified unpaid hold limits](docs/production.md#december-23-sandbox-hold-verification) in Booking Test only. All fictional test holds rolled back.
 
 - Prepared a [closed customer host and shared unpaid hold limits](docs/production.md#december-23-booking-host-preparation). Rehearsed the migration locally without changing either hosted database.

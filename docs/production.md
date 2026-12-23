@@ -17,6 +17,14 @@
 
 The December 17 local rehearsal loaded 23 migrations. Two simulated employee sessions competed for one space. One booking succeeded, and a cold restore matched spaces, rentals, payments and customers. This covers a disposable PostgreSQL cluster. Hosted sign-in and disaster recovery require separate verification.
 
+## December 23 network limit release
+
+With owner approval, the shared app switched to [bcda7f2](https://github.com/FarazBehlum/GT-Parking/commit/bcda7f21ab388a59eb356f089b84fc0312f57be6) after a fresh backup, checksum and local restore matched every application row. Rollback is 4ab5be2. No employee migration, customer hostname activation or website change was included.
+
+- GitHub checks and private candidate checks passed. The deployed build contains limited_hold. The proxy sets X-Real-IP from the connection address. The main service and cleanup timer passed after activation. The temporary slot reported 143 on deliberate shutdown and its stopped status was cleared. Other processes retained their PIDs and restart counts.
+- The release code ran locally with simulated employee authentication and fictional network headers. Its tags were passed to the hosted Booking Test operation under the service role before and after deployment. Six of eight holds across four networks succeeded. The third IPv4 hold and third IPv6 /64 hold failed as expected. A mapped IPv4 address counted with its original address. The ten-hold ceiling, retry, cancellation and expiry checks also passed.
+- Tests rolled back. No active holds or tags remained. Booking, rental and payment data matched excluding scheduled cleanup timing and temporary network tags. The existing missing-notice exception remains. No signed-in traffic through the hosted employee proxy or Square checkout was used. Logged-out private access and the public request form passed at phone and desktop widths. Mail and live payments remain disabled.
+
 ## December 23 Sandbox hold verification
 
 Booking Test recorded [limit_unpaid_online_holds](../supabase/migrations/20261223070918_limit_unpaid_online_holds.sql) as 20261223072128. Match the migration by name and content before synchronizing histories. Do not reapply it there.
@@ -24,7 +32,7 @@ Booking Test recorded [limit_unpaid_online_holds](../supabase/migrations/2026122
 - A transaction rehearsal and post-migration checks rejected hold three for one network and hold eleven across networks, even on different dates. The new operation rejected missing network tags. Identical retries preserved expiry. Release and expiry returned capacity and cleanup removed obsolete tags.
 - The service role successfully called both booking operations. Direct table access was denied. Anonymous and employee roles still lack permission to execute the booking function.
 - All fixtures rolled back. No active holds remained. Existing bookings, rentals and payments matched, excluding the scheduled cleanup retry timestamp and the new tag column. The earlier missing-payment exception remains intact. No Square calls, employee database access or deployment were needed.
-- The current private app uses the old operation, so it shares a two-hold fallback across visitors. Verify per-network behavior through the proxy only after an approved app release.
+- Before the [network limit release](#december-23-network-limit-release), the old operation shared a two-hold fallback across visitors.
 
 ## December 23 booking host preparation
 
