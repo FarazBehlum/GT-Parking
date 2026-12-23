@@ -2,6 +2,8 @@
 
 ## 2026-12-23
 
+- Created and verified a [disabled Square Production subscription](docs/production.md#december-23-disabled-production-webhook). Checkout stays closed.
+
 - Prepared [Square webhook reachability and Apple Pay domain verification](docs/production.md#december-23-square-setup-checks) on the closed customer host. Payment notifications are not acknowledged.
 
 - Set up [DNS, TLS and closed routing](docs/production.md#december-23-closed-customer-hostname) for the booking hostname. Verified certificate renewal and the existing request form.
