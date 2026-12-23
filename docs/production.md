@@ -17,13 +17,20 @@
 
 The December 17 local rehearsal loaded 23 migrations. Two simulated employee sessions competed for one space. One booking succeeded, and a cold restore matched spaces, rentals, payments and customers. This covers a disposable PostgreSQL cluster. Hosted sign-in and disaster recovery require separate verification.
 
+## December 23 booking rehearsal
+
+- The [private restore](../README.md#live-database-backup) matched every application row, function and view. Two snapshots had identical table fingerprints. Separate read-only queries are not a single transaction. The exercise used local Auth stubs. It does not prove hosted sign-in recovery, automatic daily backups or an independent off-device copy.
+- On that disposable restore, checkout, payment review fixes, removal of weekly booking, expired link rotation, refund review and missing notices ran in that order. The email migration stayed out. Existing rows matched after all six. Only service_role among the three tested API roles could execute both booking functions. The disabled ledger employee insert passed and rollback restored the original fingerprints. Use the explicit list in [the tool](../tools/live-backup.mjs). Never push the entire migration history to the employee database.
+- Booking Test recorded [unreported_online_payments](../supabase/migrations/20261222230500_unreported_online_payments.sql) as 20261223060057. A rolled-back synthetic check found no alert after nine minutes, one after eleven and no duplicate on another cleanup check. Rental and payment counts stayed unchanged. Anonymous and signed-in staff roles lacked execute access to the public booking function.
+- The shared app still needs an approved update before the private hosted checkout can exercise this path. No employee migration is needed for that release. Keep the request form, private access and disabled live payments and emails. Repeat backup and restore before requesting release approval. Verify the rollback release and both sites without creating staff records. Keep payment replay and the wallet worker off.
+
 ## December 22 launch review
 
 **Paid online bookings remain on hold as of December 22, 2026.** Customers can still [request parking](https://gttruckparking.com/#reserve). The staff-only Sandbox uses fictional inventory. Keep live credentials and email delivery off.
 
 | Area | Verified | Still needed before paid bookings |
 | --- | --- | --- |
-| Server and database | The [release image](../tests/release-image.sh) passed checks in both modes. [Staging runs under its own account](#current-staging-host) with CPU and memory limits. | Keep production separate from staging. Confirm the shared host has capacity under expected load, test recovery and select approved production operators. Use a dedicated production Supabase project. Match actual database definitions to reviewed migrations before cutover. |
+| Server and database | The [release image](../tests/release-image.sh) passed checks in both modes. [Staging runs under its own account](#current-staging-host) with CPU and memory limits. | Keep production separate from staging. Confirm the shared host has capacity under expected load, test recovery and select approved production operators. Follow [D-097](decisions.md#d-097--hosted-staff-app-is-live) when choosing the shared staff and booking database. Match actual database definitions to reviewed migrations before cutover. |
 | Operations and access | [Two competing bookings and a cold restore](../README.md#local-recovery-rehearsal) passed locally. | Repeat with fictional data on the chosen hosted platform. Verify independent backups, restored records, operator access, MFA recovery and alert delivery. Complete [security sign-off](#security-sign-off). |
 | Parking records | The fictional import and receipt matching tests passed. | Reconcile current occupied, held and blocked spaces, customer matches, payments and opening balances against the approved export and physical lot. Obtain sign-off before importing. |
 | Live backup | On December 23 a [live backup](../README.md#live-database-backup) was rebuilt locally and every row matched. | Confirm automatic daily backups and an independent private copy. |

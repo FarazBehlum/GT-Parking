@@ -15,14 +15,15 @@ Codex and Claude take turns in this folder. Pull `main`, check `git status` and 
 - A live backup was restored locally on December 23 and every row matched.
 - Owner decisions: refund terms, tax included, any staff member handles payment problems with Square access, emails later.
 
+- [December 23 checks](docs/production.md#december-23-booking-rehearsal) passed for the missing-payment migration in Booking Test and six migrations on a local restore. The live system is unchanged.
+
 **Next, in order**
-1. Apply [20261222230500](supabase/migrations/20261222230500_unreported_online_payments.sql) to the **booking Sandbox project only**. The older server code keeps working with it.
-2. Ask the owner to approve updating the live server to current `main`, at a quiet time after a fresh backup. This needs **no migration on the employee database**. The same server runs the staff app and the private Sandbox checkout, so treat it as a live release and keep the rollback ready.
-3. Make a Sandbox payment with the webhook paused. Confirm that one shift note appears 10 to 15 minutes after the hold ends. Restore the webhook, resend the event and record the result.
-4. Prepare the employee database for online booking. The December 23 backup shows it has **no online booking tables or functions yet**. Rehearse the online booking migrations in order on a restored copy, leaving out the on-hold [email migration](supabase/migrations/20261222200000_booking_confirmation_emails.sql). Add the disabled `Online reservations` employee there. Apply to live only after owner approval.
-5. Settle the customer booking address. `book.gttruckparking.com` was suggested and is not approved. Limit how many unpaid holds one visitor can create.
-6. With the owner: Square **Production** webhook, Apple Pay domain and keys. Then one real $30 booking, checked in Square and the staff app, and refunded.
-7. After the owner's final approval, add the website button with the [Netlify steps](docs/online-booking.md#reserve-space-online-button-on-netlify).
+1. Ask the owner to approve updating the live server to current `main`, at a quiet time after a fresh backup. This needs **no migration on the employee database**. The same server runs the staff app and the private Sandbox checkout, so treat it as a live release and keep the rollback ready.
+2. After an approved release and a separate go-ahead for a fresh test, make a Sandbox payment with the webhook paused. Confirm that one shift note appears 10 to 15 minutes after the hold ends. Restore the webhook and record the result. Do not replay payments or restart the wallet worker.
+3. Before any employee database migration, repeat the [local rehearsal](README.md#live-database-backup) on a fresh backup. Get separate owner approval. Provision the disabled ledger identity through the approved hosted account process.
+4. Settle the customer booking address. `book.gttruckparking.com` was suggested and is not approved. Limit how many unpaid holds one visitor can create.
+5. With the owner: Square **Production** webhook, Apple Pay domain and keys. Then one real $30 booking, checked in Square and the staff app, and refunded.
+6. After the owner's final approval, add the website button with the [Netlify steps](docs/online-booking.md#reserve-space-online-button-on-netlify).
 
 Also due by **December 29**: stop the iPhone test worker and remove its private files, keeping the Apple Pay verification file.
 

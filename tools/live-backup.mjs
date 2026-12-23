@@ -348,6 +348,46 @@ async function verify(folder) {
           .d,
         v.def,
       );
+    if (action === "rehearse") {
+      const { ip, directory } = (await go(
+        "select host(inet_server_addr()) ip, current_setting('data_directory') directory",
+      )).rows[0];
+      assert.equal(ip, "127.0.0.1");
+      assert.equal(directory.replaceAll("\\", "/"), data.replaceAll("\\", "/"));
+      await go("begin; set local check_function_bodies=on");
+      try {
+        for (const file of [
+          "20261222001007_online_reservation_checkout",
+          "20261222210000_online_payment_review_fixes",
+          "20261222220000_online_booking_without_weekly",
+          "20261222230100_rotate_expired_booking_links",
+          "20261222230200_online_refund_review",
+          "20261222230500_unreported_online_payments",
+        ]) {
+          await go(readFileSync(join("supabase/migrations", file + ".sql"), "utf8"));
+        }
+        const after = (await go(`select ${prints} as p`)).rows[0].p;
+        for (const [table, fingerprint] of Object.entries(b.prints))
+          assert.equal(after[table], fingerprint, table + " changed");
+        for (const role of ["anon", "authenticated", "service_role"]) {
+          for (const schema of ["public", "gt_internal"]) {
+            const result = await go(
+              "select has_function_privilege($1::name,$2::text,'execute') allowed",
+              [role, schema + ".online_booking(text,jsonb)"],
+            );
+            assert.equal(result.rows[0].allowed, role === "service_role");
+          }
+        }
+        await go(`with actor as (
+          insert into auth.users(id) values(gen_random_uuid()) returning id
+        ) insert into public.employees(id,name,role)
+          select id,'Online reservations','disabled' from actor`);
+      } finally {
+        await go("rollback");
+      }
+      assert.deepEqual((await go(`select ${prints} as p`)).rows[0].p, b.prints);
+      console.log("Six booking migrations, permissions and disabled employee passed locally. Rollback verified.");
+    }
     const count = (t) => Number(b.prints["public." + t].split(":")[0]);
     console.log(
       `Restore test passed: ${b.tables.length} tables, ${b.functions.length} functions, ${b.constraints.length - skipped.length} rules, ${b.triggers.length} triggers`,
@@ -375,4 +415,9 @@ async function verify(folder) {
 }
 
 const [action, folder] = process.argv.slice(2);
-await verify(action === "verify" ? folder : await backup());
+if (action === undefined) await verify(await backup());
+else {
+  assert(["verify", "rehearse"].includes(action) && folder && process.argv.length === 4,
+    "Use verify <folder> or rehearse <folder>");
+  await verify(folder);
+}

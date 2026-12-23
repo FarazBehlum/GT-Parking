@@ -447,6 +447,8 @@ Run `node tools/live-backup.mjs` before any change to the [live staff database](
 
 The files hold customer details and are not encrypted. Keep them out of Git, OneDrive and chat. Passwords, sign-in tokens and MFA secrets are left out, so employees would set those up again after a recovery. This does not replace automatic daily backups.
 
+Run `node tools/live-backup.mjs rehearse "<backup folder>"` to test the [six booking migrations](docs/production.md#december-23-booking-rehearsal) on the disposable restore. This uses the same private Windows tools as verification. It skips email, checks the original table contents and function permissions, tries a disabled employee with a local sign-in stub and verifies rollback.
+
 ## Local recovery rehearsal
 
 On Windows x64, install pg@8 and @embedded-postgres/windows-x64@17.12.0-beta.19 with npm in a dedicated scratch directory outside the repo using --ignore-scripts. From the repository run **node tests/rehearsal.mjs "absolute scratch directory"**. Reserve loopback port 55673. The test creates a fresh password-protected cluster and loads all migrations. It races two employee bookings, then tests a competing desk request during an online hold. A simulated payment creates one advance. The cold restore compares spaces, customers, rentals, payments and the booking audit. Each run leaves two fictional data directories under its own run folder. Never supply a live database directory.
