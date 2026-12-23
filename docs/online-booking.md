@@ -57,6 +57,8 @@ A single checkout pays the entire stay. There is no manual 5% fee, split payment
 
 ## Isolated sandbox
 
+The [employee project ledger account](production.md#december-23-ledger-account) is separate from the Booking Test identity. Keep the private Sandbox on its own actor and database.
+
 Set up on 2026-12-22: staging runs checkout in `sandbox` mode against a separate Supabase test project. See the [staging record](production.md#current-staging-host).
 
 1. Use a separate Supabase test project with fictional data. Apply the project migrations in order, including the [online checkout migration](../supabase/migrations/20261222001007_online_reservation_checkout.sql). Keep public signups disabled. Use a dedicated test Auth user with a matching disabled employee named `Online reservations`. This identity attributes transactions in reports. Keep it disabled. Do not reuse an employee's account.

@@ -17,6 +17,14 @@
 
 The December 17 local rehearsal loaded 23 migrations. Two simulated employee sessions competed for one space. One booking succeeded, and a cold restore matched spaces, rentals, payments and customers. This covers a disposable PostgreSQL cluster. Hosted sign-in and disaster recovery require separate verification.
 
+## December 23 ledger account
+
+After separate owner approval, a fresh verified backup and an isolated employee insert rehearsal, the employee project received one dedicated **Online reservations** identity. It is for transaction attribution only. The app role is disabled, the address is unconfirmed and non-deliverable, and Supabase Auth blocks sign-in through 2226. A sign-in attempt using the generated password returned user banned. The password was discarded. The account had no sign-ins, Auth sessions or staff sessions.
+
+All prior application rows matched before and after the employee insert. Existing Auth users, identities and MFA factors also matched. The updated backup passed a local restore. No booking was created. Logged-out checks confirmed private access and the public redirect. Live payments and email remain off.
+
+Keep the identity disabled and preserve it for reporting. Do not invite it, reset its password, promote it or substitute it for the Booking Test actor. For a separately approved future cutover, retrieve the unique disabled employee ID privately from the target project and verify the Auth block again. The existing private checkout still uses Booking Test.
+
 ## December 23 employee database migration
 
 With explicit owner approval, the employee database received the six [rehearsed booking migrations](#december-23-booking-rehearsal) in one transaction. Supabase recorded **20261223070128** as **online_booking_six_reviewed_steps**. It covers these repository versions in order.

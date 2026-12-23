@@ -2,6 +2,8 @@
 
 ## 2026-12-23
 
+- Provisioned the [disabled online reservations ledger account](docs/production.md#december-23-ledger-account), verified sign-in denial and checked all existing application records.
+
 - Applied the [six approved booking migrations](docs/production.md#december-23-employee-database-migration) together. Verified every existing application row and restored the updated backup. Checkout remains private.
 
 - Included shared document functions in the private backup, blocked incomplete rehearsals and [verified the six booking migrations](docs/production.md#december-23-booking-rehearsal) on a fresh local restore.
