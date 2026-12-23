@@ -2,6 +2,8 @@
 
 ## 2026-12-23
 
+- Verified simultaneous payment handling on two disposable PostgreSQL clusters using fictional records and independent connections. See [test details](docs/online-booking.md#square-production-preparation).
+
 - Rehearsed signed payment reconciliation, duplicate protection and rollback using fictional data only. No deployed changes.
 
 - Added an offline Square Production receiver rehearsal and [launch checks](docs/online-booking.md#square-production-preparation). No deployment or payment processing.
