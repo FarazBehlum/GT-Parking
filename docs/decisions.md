@@ -498,3 +498,13 @@ On December 23, 2026 the owner asked for custom parking amounts because demand i
 - Set no minimum or maximum. Whether to add one is an [open question](roadmap.md#open-questions-before-live-use).
 
 The owner approved the [release](production.md#december-23-custom-rate-release) on December 23 under [D-097](#d-097--hosted-staff-app-is-live).
+
+## D-100 · Square secrets on the server
+
+On December 23, 2026 the owner chose to keep the Square Production secrets on the server in encrypted files, over entering them after each restart. The payment service can then restart without help.
+
+- Accept the limits in the [storage review](production.md#december-23-credential-storage-review). A full disk copy or a server administrator could still read them.
+- Finish the account access follow-ups before entering any secret.
+- Keep provider backups and snapshots of this server off until their effect on the secrets is planned. A disk copy would hold the secrets and their key.
+- After any suspected exposure, replace the secrets.
+- This does not approve a deployment, checkout, the Production webhook or live payments.

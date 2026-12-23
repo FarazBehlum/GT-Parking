@@ -25,9 +25,9 @@ This was a read-only review before any Square secret is stored. Nothing was inst
 - **What the credential files protect.** Encrypted [credential files](online-booking.md#square-production-preparation) are unreadable if copied alone. They do not protect against a copy of the whole disk, because the host key is stored on it too, or against a server administrator.
 - **Who can restore copies.** Hetzner describes [creating a server from a backup or snapshot](https://docs.hetzner.com/cloud/servers/backups-snapshots/faq/). Snapshots outlive the server and can move between projects. The pages reviewed do not say which project roles can restore. A read-only console check with the owner signed in found no snapshots in any of the account's projects, and no backups or API tokens in the server's project. Account access follow-ups are in the private operator notes. Finish them before entering secrets, and recheck for copies then.
 - **Recovery plan.** Never depend on the server's copy of a secret. If the server is lost or rebuilt, issue new values and enter them again. If a disk copy or administrator access may be exposed, replace the Square token, signing key and database password, then delete the old copies.
-- **Entry method.** A fictional value passed through the server's built-in encryption tool and back without being saved to a file. The owner can type each value into a hidden system prompt, so no custom script is needed. The prompt itself has not been used yet.
+- **Entry method.** A fictional value passed through the server's built-in encryption tool and back without being saved to a file. The owner can type each value into a hidden system prompt, so no custom script is needed. The full prompt passed a rehearsal with fictional values in temporary memory. It kept the value off the screen, refused a short entry and refused to replace an existing file. No real secret has been entered.
 
-**Open:** the owner has not yet chosen how to [store the secrets](roadmap.md#open-questions-before-live-use).
+The owner chose to [keep the secrets on the server](decisions.md#d-100--square-secrets-on-the-server).
 
 ## December 23 disabled Production webhook
 
