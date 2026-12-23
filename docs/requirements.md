@@ -189,4 +189,6 @@
 - R-113. Show the [change and refund terms](decisions.md#d-096--online-change-and-refund-terms) and the tax-included total before online payment, and require agreement. Ask customers to take a screenshot of their confirmation while emails are on hold.
 - R-114. Protect the [live staff records](decisions.md#d-097--hosted-staff-app-is-live). Never delete or overwrite them, keep tests elsewhere, and verify a backup and the owner's approval before each hosted change. Rehearse booking changes on a [disposable restore](production.md#december-23-booking-rehearsal) and compare all original application records. Show live online reservations in the same staff app.
 
+- R-115. [Limit unpaid holds](online-booking.md#unpaid-hold-limits) across all booking processes. Count retries only once, release capacity after expiry or cancellation and keep the [customer host](online-booking.md#customer-booking-host) separate from employee and Sandbox routes.
+
 [Setup](../README.md)

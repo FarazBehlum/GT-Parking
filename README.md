@@ -8,6 +8,8 @@ GT Truck Parking is an internal web app for the team managing 130 truck parking 
 
 ## Online reservations
 
+The [customer booking host and unpaid hold limits](docs/production.md#december-23-booking-host-preparation) are prepared for review. They have not been deployed.
+
 Customers use the [reservation request form](https://gttruckparking.com/#reserve) for daily and monthly parking. Both checkout links are hidden while payments are in Sandbox. Staff confirm requests separately. Run [the public website check](docs/online-booking.md#reserve-space-online-button-on-netlify) after updates.
 
 The old `/book` link also sends customers to the request form. Employees can sign in to [private Sandbox checkout](docs/online-booking.md#private-sandbox-checkout) for testing with fictional data. Live payments and confirmation emails remain disabled.

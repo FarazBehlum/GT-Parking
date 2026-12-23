@@ -4,6 +4,23 @@
 
 The preview uses a fictional driver, simulated availability and simulated payment. It never submits customer details. While checkout is disabled or in Sandbox, `/book` sends customers back to the [current request form](https://gttruckparking.com/#reserve). Interactive booking requests return 503 when disabled and 403 without employee access in Sandbox.
 
+## Customer booking host
+
+**Prepared only, December 23.** The [nginx template](../deploy/book.conf.template) defaults to closed. DNS, certificates, the running services, the request form and Square settings were left alone. The name had no IPv4 answer at preparation time. Do not advertise the address until the owner approves opening it.
+
+1. After approval, use the existing host. Reserve a dedicated loopback port for the production booking process. Never route this name to the staff or private Sandbox process. Replace BOOKING_PORT in a private copy and keep booking_open at zero. The template assumes direct traffic to nginx. If there is another proxy, configure trusted client addresses first. Incoming client IP headers must be overwritten.
+2. Check the authoritative zone and any existing A, AAAA or CNAME before changing DNS. Prepare a TLS certificate for book.gttruckparking.com using DNS validation. Verify the certificate paths, ensure unknown names cannot reach staff routes, configure an HTTP redirect to the fixed HTTPS host and test nginx syntax. Use a private hostname override before publishing DNS. Changing DNS or reloading the shared proxy requires approval.
+3. While closed, check that / and /book redirect to the existing request form. The booking API, staff routes, Sandbox and preview must be inaccessible. The only file served directly is the separately provisioned wallet domain association. Run [the offline host checks](../tests/booking-host.sh) with Docker on Linux. They use plain HTTP and a dummy upstream so TLS, DNS and the production app still need separate verification.
+4. At an approved opening, use GT_BOOKING_ORIGIN=https://book.gttruckparking.com with /book for customers and /book/api?webhook for Square. Verify return URLs, signed delivery, cleanup and the correct merchant before accepting traffic. Only the customer site may receive this configuration. Keep the staff app private and the current request form available. Do not use the closed template to pause a running checkout with outstanding payments because it blocks notifications too.
+
+## Unpaid hold limits
+
+The proposed defaults are two simultaneous unpaid holds per IPv4 address or IPv6 /64 and ten across the lot, including different dates. Shared networks can group unrelated drivers. Monitor refusals before tightening these limits. The previous phone and plate checks still apply. Matching retries keep the same expiration. A full bucket returns HTTP 429 before a Square link is requested. Checking status and cancelling remain available.
+
+The [migration](../supabase/migrations/20261223070918_limit_unpaid_online_holds.sql) counts unexpired pending rows under the existing lot lock. Confirmation, release or expiry frees capacity. The server derives a keyed network tag from the trusted proxy address using the same private cleanup secret on all instances. The database receives the tag without the address. Cleanup clears stale tags. The limit is shared across processes and survives restarts.
+
+Apply only this new migration in Booking Test first, then verify the updated app separately. The updated service requires the new database operation. Older clients share one fallback bucket while switching. A missing or invalid proxy address blocks new checkout. The [fictional tests](../tests/online-booking.mjs) cover both caps, changing details, equivalent addresses, retries and recovery. Never exercise these limits on employee records.
+
 ## Private Sandbox checkout
 
 Employees can open [the private checkout](https://app.gttruckparking.com/book/sandbox) and use their staging employee login. Complete the usual second factor if prompted. Verify the **Square Sandbox** banner before testing. Use fictional driver details and Square test cards only. Stay in the same tab for the return from Square. Choose **Sign out** when done. Do not share a payment link.

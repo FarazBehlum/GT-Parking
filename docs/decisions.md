@@ -481,3 +481,7 @@ On December 22, 2026 the owner confirmed that employees use the hosted staff app
 - Before each migration or deploy, take and verify a [backup](../README.md#live-database-backup), rehearse on another database and get the owner's approval.
 - Keep testing online payments in the separate booking Sandbox project.
 - Live online bookings must use the same database as the staff app, so reservations appear there. Whether that stays the current project or a verified copy is **open**. Any move must preserve every record and keep the original.
+
+## D-098 · Customer host and unpaid holds
+
+Prepare book.gttruckparking.com on the existing host with checkout closed by default. Keep the request form in place. Extend [D-097](#d-097--hosted-staff-app-is-live) with [shared unpaid hold limits](online-booking.md#unpaid-hold-limits). Two per network and ten in total are proposed starting values pending owner review. Preparation grants no deployment or payment approval.

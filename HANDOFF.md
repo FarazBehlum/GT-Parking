@@ -20,7 +20,7 @@ Codex and Claude take turns in this folder. Pull `main`, check `git status` and 
 **Next, in order**
 1. The [one approved Sandbox payment](docs/production.md#december-23-missing-payment-alert) produced the expected alert. The webhook is back on. Keep the expired test exception for review. Do not replay, make another payment or restart the wallet worker. Keep live payments and email off.
 2. The [six employee database migrations](docs/production.md#december-23-employee-database-migration) are complete. Do not reapply them. The [disabled ledger identity](docs/production.md#december-23-ledger-account) is provisioned and sign-in was denied. Do not recreate or enable it. Keep checkout on Booking Test.
-3. Settle the customer booking address. `book.gttruckparking.com` was suggested and is not approved. Limit how many unpaid holds one visitor can create.
+3. The [booking host and unpaid hold limits](docs/production.md#december-23-booking-host-preparation) are prepared only. Next verify the new migration in Booking Test. No DNS, proxy, employee migration or deployment is approved. Keep the website form unchanged.
 4. With the owner: Square **Production** webhook, Apple Pay domain and keys. Then one real $30 booking, checked in Square and the staff app, and refunded.
 5. After the owner's final approval, add the website button with the [Netlify steps](docs/online-booking.md#reserve-space-online-button-on-netlify).
 

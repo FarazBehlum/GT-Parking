@@ -17,6 +17,10 @@
 
 The December 17 local rehearsal loaded 23 migrations. Two simulated employee sessions competed for one space. One booking succeeded, and a cold restore matched spaces, rentals, payments and customers. This covers a disposable PostgreSQL cluster. Hosted sign-in and disaster recovery require separate verification.
 
+## December 23 booking host preparation
+
+The [customer host](online-booking.md#customer-booking-host) and [unpaid hold caps](online-booking.md#unpaid-hold-limits) are prepared in source only. The new migration passed on a disposable restore of the post-provisioning employee backup. All existing fingerprints matched, the booking function retained its role restrictions and rollback passed. Neither hosted database received this migration. Repeat the backup and rehearsal with current records and get owner approval before any employee change or shared release.
+
 ## December 23 ledger account
 
 After separate owner approval, a fresh verified backup and an isolated employee insert rehearsal, the employee project received one dedicated **Online reservations** identity. It is for transaction attribution only. The app role is disabled, the address is unconfirmed and non-deliverable, and Supabase Auth blocks sign-in through 2226. A sign-in attempt using the generated password returned user banned. The password was discarded. The account had no sign-ins, Auth sessions or staff sessions.
