@@ -2,6 +2,8 @@
 
 ## 2026-12-23
 
+- Applied the approved [employee hold limits](docs/production.md#december-23-employee-hold-limits) and verified unchanged records against restored backups before and after the migration.
+
 - [Updated the private app](docs/production.md#december-23-network-limit-release) after a verified backup. Tested network limits in Booking Test only and verified the public request form.
 
 - Applied and [verified unpaid hold limits](docs/production.md#december-23-sandbox-hold-verification) in Booking Test only. All fictional test holds rolled back.

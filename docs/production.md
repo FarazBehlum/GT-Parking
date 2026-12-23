@@ -17,6 +17,14 @@
 
 The December 17 local rehearsal loaded 23 migrations. Two simulated employee sessions competed for one space. One booking succeeded, and a cold restore matched spaces, rentals, payments and customers. This covers a disposable PostgreSQL cluster. Hosted sign-in and disaster recovery require separate verification.
 
+## December 23 employee hold limits
+
+With owner approval, the employee database received [limit_unpaid_online_holds](../supabase/migrations/20261223070918_limit_unpaid_online_holds.sql) as 20261223073141. Booking Test recorded the same source as 20261223072128. Do not replay either change. The employee transaction included checks specific to its verified backup.
+
+- A fresh backup passed checksum and restore verification. The guarded transaction passed on an isolated copy with rollback. All original row fingerprints matched under lock, after commit and in the restored post-change backup. Sequences and exported Auth data also matched.
+- Only the internal booking function changed among existing functions. Its definition matched Booking Test. The index was valid, the new column was present and execution remained restricted to the service role among API roles. Both online tables remained empty. No live test holds were created.
+- The shared application still uses private Booking Test. Logged-out access checks passed. No app release, DNS change, payment enablement or email activation accompanied the database change.
+
 ## December 23 network limit release
 
 With owner approval, the shared app switched to [bcda7f2](https://github.com/FarazBehlum/GT-Parking/commit/bcda7f21ab388a59eb356f089b84fc0312f57be6) after a fresh backup, checksum and local restore matched every application row. Rollback is 4ab5be2. No employee migration, customer hostname activation or website change was included.
@@ -36,7 +44,7 @@ Booking Test recorded [limit_unpaid_online_holds](../supabase/migrations/2026122
 
 ## December 23 booking host preparation
 
-The [customer host](online-booking.md#customer-booking-host) is prepared in source only. The [unpaid hold caps](online-booking.md#unpaid-hold-limits) are installed in Booking Test only. The new migration passed on a disposable restore of the post-provisioning employee backup. All existing fingerprints matched, the booking function retained its role restrictions and rollback passed. The employee database has not received this migration. Repeat the backup and rehearsal with current records and get owner approval before any employee change or shared release.
+The [customer host](online-booking.md#customer-booking-host) is prepared in source only. The [unpaid hold caps](online-booking.md#unpaid-hold-limits) were first verified in Booking Test. The new migration passed on a disposable restore of the post-provisioning employee backup. All existing fingerprints matched, the booking function retained its role restrictions and rollback passed. The [employee migration](#december-23-employee-hold-limits) followed separately. Repeat the backup and rehearsal with current records and get owner approval before any employee change or shared release.
 
 ## December 23 ledger account
 

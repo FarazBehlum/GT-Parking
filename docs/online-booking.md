@@ -19,7 +19,7 @@ The proposed defaults are two simultaneous unpaid holds per IPv4 address or IPv6
 
 The [migration](../supabase/migrations/20261223070918_limit_unpaid_online_holds.sql) counts unexpired pending rows under the existing lot lock. Confirmation, release or expiry frees capacity. The server derives a keyed network tag from the trusted proxy address using the same private cleanup secret on all instances. The database receives the tag without the address. Cleanup clears stale tags. The limit is shared across processes and survives restarts.
 
-The [Booking Test database checks](production.md#december-23-sandbox-hold-verification) passed. The [shared release](production.md#december-23-network-limit-release) is active with network tags in Sandbox. The updated service requires the new database operation. Older clients share one fallback bucket while switching. A missing or invalid proxy address blocks new checkout. The [fictional tests](../tests/online-booking.mjs) cover both caps, changing details, equivalent addresses, retries and recovery. Never exercise these limits on employee records.
+The [Booking Test database checks](production.md#december-23-sandbox-hold-verification) passed. The [shared release](production.md#december-23-network-limit-release) is active with network tags in Sandbox. The [employee database migration](production.md#december-23-employee-hold-limits) is also complete. Keep checkout on Booking Test. Older clients share one fallback bucket while switching. A missing or invalid proxy address blocks new checkout. The [fictional tests](../tests/online-booking.mjs) cover both caps, changing details, equivalent addresses, retries and recovery. Never exercise these limits on employee records.
 
 ## Private Sandbox checkout
 
