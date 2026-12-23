@@ -31,6 +31,10 @@ server {
         proxy_pass http://127.0.0.1:BOOKING_PORT/book;
     }
     location = /book/api {
+        # Closed setup only. Never acknowledge payment notifications.
+        set $book_check "$booking_open:$args:$request_method:$http_x_square_hmacsha256_signature:$http_transfer_encoding:$content_length";
+        if ($book_check ~ "^0:webhook=?:((GET|HEAD):::0?|POST:::0)$") { return 200 "ready"; }
+        if ($book_check ~ "^0:webhook=?:POST:") { return 503; }
         if ($booking_open = 0) { return 404; }
         if ($args !~ "^(webhook=?)?$") { return 404; }
         limit_req zone=gt_booking_requests burst=25 nodelay;

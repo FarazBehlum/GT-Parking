@@ -26,6 +26,16 @@ for path in /book/sandbox /book/test /book/preview /api/demo /book/api?cleanup /
   test "$(get "$path" '%{http_code}' | tail -c 3)" = 404
 done
 if [ "$1" = 0 ]; then
+  test "$(get /book/api?webhook '')" = ready
+  probe() {
+    curl -sS -o /dev/null -w '%{http_code}' -H 'Host: book.gttruckparking.com' "$@" 'http://127.0.0.1:8080/book/api?webhook'
+  }
+  test "$(probe -I)" = 200
+  test "$(probe -d '')" = 200
+  test "$(probe -d '{}')" = 503
+  test "$(probe -d '' -H 'x-square-hmacsha256-signature: invalid')" = 503
+  test "$(probe -d '{}' -H 'Transfer-Encoding: chunked')" = 503
+  test "$(get '/book/api?webhook&cleanup' '%{http_code}' | tail -c 3)" = 404
   for path in / /book; do
     test "$(get "$path" '%{redirect_url}' | tail -n 1)" = 'https://gttruckparking.com/#reserve'
   done
