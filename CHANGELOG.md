@@ -1,5 +1,9 @@
 # Change log
 
+## 2026-12-23
+
+- Added a read-only [live database backup](README.md#live-database-backup) with a local restore test. The first backup matched every row. Rewrote the [handoff](HANDOFF.md#start-here-december-23-2026) as an ordered list for Codex and Claude.
+
 ## 2026-12-22
 
 - Recorded that the hosted staff app is [live with real records](docs/decisions.md#d-097--hosted-staff-app-is-live). Nothing there may be deleted or used for testing, and every hosted change needs a verified backup and the owner's approval first.

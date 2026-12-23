@@ -478,6 +478,6 @@ Show the terms before payment and require agreement. State that refunds are not 
 On December 22, 2026 the owner confirmed that employees use the hosted staff app for real records and that nothing there may be deleted. This replaces the fictional-data assumption in [D-056](#d-056--staging-on-the-shared-host) and [D-094](#d-094--application-isolation-on-the-existing-server). Older notes that call it staging describe a live system.
 
 - Never delete, reset, reseed or overwrite its records. Create no test records or test accounts there. This includes the signed-in part of [the private checkout check](../tests/private-booking.mjs) and [the staging test](../tests/staging.mjs).
-- Before each migration or deploy, take and verify a backup, rehearse on another database and get the owner's approval.
+- Before each migration or deploy, take and verify a [backup](../README.md#live-database-backup), rehearse on another database and get the owner's approval.
 - Keep testing online payments in the separate booking Sandbox project.
 - Live online bookings must use the same database as the staff app, so reservations appear there. Whether that stays the current project or a verified copy is **open**. Any move must preserve every record and keep the original.

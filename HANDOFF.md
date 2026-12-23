@@ -1,8 +1,32 @@
 # Handoff: online reservations with Square payment
 
-**Stop before touching the hosted staff app.** It holds [real records](docs/decisions.md#d-097--hosted-staff-app-is-live), although notes below call it staging. Delete nothing and add no test accounts or records. Do not deploy or migrate there, including the deploy in the next note, until a backup is verified and the owner approves. The booking Sandbox project is separate and safe for test payments.
+## Start here (December 23, 2026)
 
-**Second payment review, December 22, 2026.** Claude fixed three [late and missing notice gaps](docs/decisions.md#d-095--late-and-missing-payment-notices) with tests. Next for Codex: apply the [migration](supabase/migrations/20261222230500_unreported_online_payments.sql) to the isolated booking Sandbox, then deploy the app. Repeat a Sandbox payment with the webhook paused and confirm the shift note appears. Staging still runs ed1030c. The [launch work](docs/production.md#december-22-launch-review) and owner decisions are unchanged.
+Codex and Claude take turns in this folder. Pull `main`, check `git status` and work on one step at a time. Update this section before stopping.
+
+**Rules**
+- `app.gttruckparking.com` and its employee database are **live with real records** ([D-097](docs/decisions.md#d-097--hosted-staff-app-is-live)). Older notes call them staging. Never delete anything there and never test there.
+- Before each live migration or deploy: run [the live backup](README.md#live-database-backup), see its restore test pass, then get the owner's approval for that change.
+- The **booking Sandbox project** is a separate database for test payments.
+- Live payments and confirmation emails stay off. The owner enters keys. Keep them out of chat, Git and logs.
+
+**Done**
+- Code on `main`: [late payment fixes](docs/decisions.md#d-095--late-and-missing-payment-notices), [customer terms](docs/decisions.md#d-096--online-change-and-refund-terms), tax wording, screenshot reminder and the hidden spam-trap field. GitHub checks passed on ffb7f1d. The live server still runs ed1030c.
+- A live backup was restored locally on December 23 and every row matched.
+- Owner decisions: refund terms, tax included, any staff member handles payment problems with Square access, emails later.
+
+**Next, in order**
+1. Apply [20261222230500](supabase/migrations/20261222230500_unreported_online_payments.sql) to the **booking Sandbox project only**. The older server code keeps working with it.
+2. Ask the owner to approve updating the live server to current `main`, at a quiet time after a fresh backup. This needs **no migration on the employee database**. The same server runs the staff app and the private Sandbox checkout, so treat it as a live release and keep the rollback ready.
+3. Make a Sandbox payment with the webhook paused. Confirm that one shift note appears 10 to 15 minutes after the hold ends. Restore the webhook, resend the event and record the result.
+4. Prepare the employee database for online booking. The December 23 backup shows it has **no online booking tables or functions yet**. Rehearse the online booking migrations in order on a restored copy, leaving out the on-hold [email migration](supabase/migrations/20261222200000_booking_confirmation_emails.sql). Add the disabled `Online reservations` employee there. Apply to live only after owner approval.
+5. Settle the customer booking address. `book.gttruckparking.com` was suggested and is not approved. Limit how many unpaid holds one visitor can create.
+6. With the owner: Square **Production** webhook, Apple Pay domain and keys. Then one real $30 booking, checked in Square and the staff app, and refunded.
+7. After the owner's final approval, add the website button with the [Netlify steps](docs/online-booking.md#reserve-space-online-button-on-netlify).
+
+Also due by **December 29**: stop the iPhone test worker and remove its private files, keeping the Apple Pay verification file.
+
+## Earlier notes
 
 **December 22, 2026.** [Isolated staging](docs/production.md#current-staging-host) runs ed1030c on the existing server. Use the new private release instructions. The former pm2 app and its cleanup cron entry are retired. Keep the separate wallet worker running. The staging [cancellation letter migration](docs/decisions.md#d-092--cancellation-letter) and app are deployed. Reconcile recorded versions and applied SQL before any migration. Keep paid customer bookings and email delivery off pending the [remaining launch work](docs/production.md#december-22-launch-review).
 

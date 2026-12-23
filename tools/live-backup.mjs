@@ -1,0 +1,378 @@
+// Private backup of the hosted staff database, with a restore test.
+//   node tools/live-backup.mjs                  back up, then test the restore
+//   node tools/live-backup.mjs verify <folder>  test an existing backup again
+// The hosted database is only read, in read-only statements. The restore
+// test uses a disposable local Postgres. Passwords, sign-in tokens and MFA
+// secrets are left out, so employees set those up again after a recovery.
+import { execFileSync, spawn } from "node:child_process";
+import { createHash, randomBytes } from "node:crypto";
+import { createRequire } from "node:module";
+import { homedir, tmpdir, userInfo } from "node:os";
+import { join } from "node:path";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { gunzipSync, gzipSync } from "node:zlib";
+import { parseEnv } from "node:util";
+import assert from "node:assert/strict";
+
+const home =
+  process.env.GT_LIVE_BACKUPS || join(homedir(), "GT Parking Live Backups");
+const tools =
+  process.env.GT_PG_TOOLS ||
+  join(homedir(), "AppData", "Local", "GT Parking", "pg-rehearsal");
+assert(!/onedrive/i.test(home), "Keep live backups outside OneDrive");
+
+const ours = "n.nspname in ('public','gt_internal')";
+const notExtension = (oid, cls) =>
+  `not exists(select from pg_depend d where d.objid=${oid} and d.classid='${cls}'::regclass and d.deptype='e')`;
+const rowsOf = (t, minus = "") =>
+  `(select coalesce(jsonb_agg(to_jsonb(row_copy)${minus}),'[]') from ${t} row_copy)`;
+// Row fingerprints use the C collation and UTC so both servers agree.
+const print = (schema, name) =>
+  `(xpath('/row/h/text()',query_to_xml(format('select count(*)||'':''||coalesce(md5(string_agg(r,chr(10) order by r collate "C")),'''') as h from (select to_jsonb(row_copy)::text as r from %I.%I row_copy) q',${schema},${name}),false,true,'')))[1]::text`;
+const prints = `(select jsonb_object_agg(n.nspname||'.'||c.relname, ${print("n.nspname", "c.relname")}) from pg_class c join pg_namespace n on n.oid=c.relnamespace where c.relkind in ('r','p') and ${ours})`;
+// Supabase's query service stalls on one very large statement, so read in
+// parts. Table fingerprints before and after prove nothing changed between.
+const parts = [
+  `'taken',now(),'server',version(),'timezone',current_setting('TimeZone'),
+'extensions',(select jsonb_agg(jsonb_build_object('name',e.extname,'schema',n.nspname)) from pg_extension e join pg_namespace n on n.oid=e.extnamespace),
+'unsupported',(select coalesce(jsonb_agg(c.relname),'[]') from pg_class c join pg_namespace n on n.oid=c.relnamespace where ${ours} and c.relkind in ('m','p','f') and ${notExtension("c.oid", "pg_class")}),
+'types',(select coalesce(jsonb_agg(t.typname),'[]') from pg_type t join pg_namespace n on n.oid=t.typnamespace where ${ours} and t.typtype in ('e','d') and ${notExtension("t.oid", "pg_type")}),
+'sequences',(select coalesce(jsonb_agg(jsonb_build_object('schema',schemaname,'name',sequencename,'type',data_type::text,'last',last_value)),'[]') from pg_sequences where schemaname in ('public','gt_internal')),
+'prints',${prints}`,
+  `'tables',(select jsonb_agg(jsonb_build_object('schema',n.nspname,'name',c.relname,'rls',c.relrowsecurity,'force',c.relforcerowsecurity,
+   'columns',(select jsonb_agg(jsonb_build_object('name',a.attname,'type',format_type(a.atttypid,a.atttypmod),'required',a.attnotnull,'identity',a.attidentity,'generated',a.attgenerated,'default',pg_get_expr(ad.adbin,ad.adrelid)) order by a.attnum) from pg_attribute a left join pg_attrdef ad on ad.adrelid=a.attrelid and ad.adnum=a.attnum where a.attrelid=c.oid and a.attnum>0 and not a.attisdropped),
+   'data',query_to_xml(format('select coalesce(jsonb_agg(to_jsonb(row_copy)),''[]'')::text as d from %I.%I row_copy',n.nspname,c.relname),false,true,'')::text)) from pg_class c join pg_namespace n on n.oid=c.relnamespace where c.relkind='r' and ${ours})`,
+  `'constraints',(select coalesce(jsonb_agg(jsonb_build_object('table',format('%I.%I',n.nspname,c.relname),'name',k.conname,'type',k.contype,'target',(select fn.nspname||'.'||f.relname from pg_class f join pg_namespace fn on fn.oid=f.relnamespace where f.oid=k.confrelid),'def',pg_get_constraintdef(k.oid))),'[]') from pg_constraint k join pg_class c on c.oid=k.conrelid join pg_namespace n on n.oid=c.relnamespace where ${ours} and k.contype in ('p','u','x','c','f')),
+'indexes',(select coalesce(jsonb_agg(pg_get_indexdef(i.indexrelid)),'[]') from pg_index i join pg_class c on c.oid=i.indrelid join pg_namespace n on n.oid=c.relnamespace where ${ours} and not exists(select from pg_constraint k where k.conindid=i.indexrelid and k.contype in ('p','u','x'))),
+'triggers',(select coalesce(jsonb_agg(pg_get_triggerdef(t.oid)),'[]') from pg_trigger t join pg_class c on c.oid=t.tgrelid join pg_namespace n on n.oid=c.relnamespace where ${ours} and not t.tgisinternal),
+'policies',(select coalesce(jsonb_agg(to_jsonb(p)),'[]') from pg_policies p where schemaname in ('public','gt_internal'))`,
+  `'functions',(select coalesce(jsonb_agg(jsonb_build_object('id',p.oid::regprocedure::text,'schema',n.nspname,'def',pg_get_functiondef(p.oid))),'[]') from pg_proc p join pg_namespace n on n.oid=p.pronamespace where ${ours} and p.prokind in ('f','p') and ${notExtension("p.oid", "pg_proc")})`,
+  `'views',(select coalesce(jsonb_agg(jsonb_build_object('name',format('%I.%I',n.nspname,c.relname),'options',array_to_string(c.reloptions,','),'def',pg_get_viewdef(c.oid)) order by c.relname),'[]') from pg_class c join pg_namespace n on n.oid=c.relnamespace where c.relkind='v' and ${ours} and ${notExtension("c.oid", "pg_class")}),
+'grants',(select coalesce(jsonb_agg(g),'[]') from (
+   select jsonb_build_object('on','table '||format('%I.%I',n.nspname,c.relname),'to',coalesce(r.rolname,'public'),'what',a.privilege_type) g from pg_class c join pg_namespace n on n.oid=c.relnamespace cross join aclexplode(c.relacl) a left join pg_roles r on r.oid=a.grantee where ${ours} and c.relkind in ('r','v')
+   union all select jsonb_build_object('on','function '||format('%I.%I(%s)',n.nspname,p.proname,pg_get_function_identity_arguments(p.oid)),'to',coalesce(r.rolname,'public'),'what',a.privilege_type) from pg_proc p join pg_namespace n on n.oid=p.pronamespace cross join aclexplode(coalesce(p.proacl,acldefault('f',p.proowner))) a left join pg_roles r on r.oid=a.grantee where ${ours} and ${notExtension("p.oid", "pg_proc")}
+   union all select jsonb_build_object('on','schema '||quote_ident(n.nspname),'to',coalesce(r.rolname,'public'),'what',a.privilege_type) from pg_namespace n cross join aclexplode(n.nspacl) a left join pg_roles r on r.oid=a.grantee where ${ours}) z)`,
+  `'auth',jsonb_build_object(
+   'users',${rowsOf("auth.users", "-'encrypted_password'-'confirmation_token'-'recovery_token'-'email_change_token_new'-'email_change_token_current'-'phone_change_token'-'reauthentication_token'")},
+   'identities',${rowsOf("auth.identities")},
+   'mfa',${rowsOf("auth.mfa_factors", "-'secret'-'web_authn_credential'-'last_webauthn_challenge_data'")})`,
+];
+
+const digest = (b) => createHash("sha256").update(b).digest("hex");
+
+// --read-only makes Postgres reject any write. The CLI can hang, so stop its
+// whole process tree after 25 seconds.
+function read(ref, file) {
+  return new Promise((resolve, reject) => {
+    const child = spawn(
+      `npx --yes supabase db query --read-only --remote=${ref} -o json -f "${file}"`,
+      { shell: true, windowsHide: true, stdio: ["ignore", "pipe", "pipe"] },
+    );
+    let out = "",
+      problem = "",
+      late = false;
+    child.stdout.setEncoding("utf8").on("data", (d) => (out += d));
+    child.stderr.setEncoding("utf8").on("data", (d) => (problem += d));
+    const timer = setTimeout(() => {
+      late = true;
+      if (process.platform === "win32")
+        execFileSync("taskkill", ["/pid", String(child.pid), "/t", "/f"], {
+          stdio: "ignore",
+        });
+      else child.kill();
+    }, 25000);
+    child.on("error", reject);
+    child.on("close", (code) => {
+      clearTimeout(timer);
+      if (late) reject(Error("timeout"));
+      else if (code)
+        reject(Error(problem.replaceAll(ref, "<live>").slice(-600)));
+      else resolve(out);
+    });
+  });
+}
+
+async function backup() {
+  const url = parseEnv(
+    readFileSync(".env.staging.local", "utf8"),
+  ).NEXT_PUBLIC_SUPABASE_URL;
+  const ref = /^https:\/\/([a-z0-9]{20})\.supabase\.co\/?$/.exec(url)?.[1];
+  assert(ref, "Check the hosted project in .env.staging.local");
+  const work = mkdtempSync(join(tmpdir(), "gt-backup-"));
+  const fetchPart = async (entries, name) => {
+    const file = join(work, name + ".sql");
+    writeFileSync(
+      file,
+      "select jsonb_build_object(" + entries + ")::text as backup",
+    );
+    for (let attempt = 1; ; attempt++)
+      try {
+        const out = await read(ref, file);
+        return JSON.parse(
+          JSON.parse(out.slice(out.indexOf("{"))).rows[0].backup,
+        );
+      } catch (error) {
+        if (error.message !== "timeout" || attempt === 2) throw error;
+        console.log("Part " + name + " did not answer. Trying once more.");
+      }
+  };
+  let b;
+  try {
+    b = await fetchPart(parts[0], "0");
+    for (let i = 1; i < parts.length; i++)
+      Object.assign(b, await fetchPart(parts[i], String(i)));
+    const after = await fetchPart("'prints'," + prints, "after");
+    assert.deepEqual(
+      after.prints,
+      b.prints,
+      "Records changed during the backup. Run it again.",
+    );
+  } finally {
+    rmSync(work, { recursive: true, maxRetries: 5, retryDelay: 300 });
+  }
+  const text = JSON.stringify(b);
+  assert.equal(b.timezone, "UTC");
+  assert.deepEqual(
+    [b.unsupported, b.types],
+    [[], []],
+    "New object types need support here",
+  );
+  const folder = join(home, b.taken.slice(0, 19).replace(/:/g, "-") + "Z");
+  assert(!existsSync(folder), "This backup already exists");
+  if (!existsSync(home)) {
+    mkdirSync(home, { recursive: true });
+    if (process.platform === "win32")
+      execFileSync(
+        "icacls",
+        [
+          home,
+          "/inheritance:r",
+          "/grant:r",
+          userInfo().username + ":(OI)(CI)F",
+          "*S-1-5-18:(OI)(CI)F",
+        ],
+        { stdio: "ignore" },
+      );
+  }
+  mkdirSync(folder);
+  const packed = gzipSync(text);
+  writeFileSync(join(folder, "backup.json.gz"), packed, { flag: "wx" });
+  writeFileSync(join(folder, "sha256.txt"), digest(packed) + "\n", {
+    flag: "wx",
+  });
+  console.log(
+    "Saved " + folder + " (" + Math.ceil(packed.length / 1024) + " KB)",
+  );
+  return folder;
+}
+
+const unxml = (s) =>
+  s
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&apos;/g, "'")
+    .replace(/&#x([0-9a-f]+);/gi, (_, h) =>
+      String.fromCodePoint(parseInt(h, 16)),
+    )
+    .replace(/&amp;/g, "&");
+const q = (s) => '"' + s.replace(/"/g, '""') + '"';
+
+async function verify(folder) {
+  const packed = readFileSync(join(folder, "backup.json.gz"));
+  assert.equal(
+    digest(packed),
+    readFileSync(join(folder, "sha256.txt"), "utf8").trim(),
+    "The backup file changed",
+  );
+  const b = JSON.parse(gunzipSync(packed));
+  const { Client } = createRequire(join(tools, "package.json"))("pg");
+  const bin = join(
+    tools,
+    "node_modules/@embedded-postgres/windows-x64/native/bin",
+  );
+  const work = mkdtempSync(join(tmpdir(), "gt-restore-"));
+  const data = join(work, "data");
+  const password = randomBytes(24).toString("hex");
+  const port = 55674;
+  const run = (cmd, ...args) =>
+    execFileSync(join(bin, cmd + ".exe"), args, {
+      stdio: "ignore",
+      windowsHide: true,
+    });
+  let client, started;
+  try {
+    writeFileSync(join(work, "pw"), password);
+    run(
+      "initdb",
+      "-D",
+      data,
+      "-U",
+      "postgres",
+      "-A",
+      "scram-sha-256",
+      "--pwfile=" + join(work, "pw"),
+      "--locale=C",
+      "-E",
+      "UTF8",
+      "--no-sync",
+    );
+    run(
+      "pg_ctl",
+      "-D",
+      data,
+      "-o",
+      `-p ${port} -h 127.0.0.1`,
+      "-l",
+      join(work, "log"),
+      "-w",
+      "start",
+    );
+    started = true;
+    client = new Client({
+      host: "127.0.0.1",
+      port,
+      user: "postgres",
+      password,
+      database: "postgres",
+    });
+    await client.connect();
+    const go = (sql, args) => client.query(sql, args);
+    await go(
+      "set timezone='UTC'; set check_function_bodies=off; create schema gt_internal; create schema auth; create schema extensions;",
+    );
+    for (const role of ["anon", "authenticated", "service_role"])
+      await go("create role " + role);
+    // Stand-ins for the parts of Supabase Auth that the app refers to.
+    await go(
+      "create table auth.users(id uuid primary key); create table auth.sessions(id uuid primary key);",
+    );
+    await go(
+      "insert into auth.users select (x->>'id')::uuid from jsonb_array_elements($1::jsonb) x",
+      [JSON.stringify(b.auth.users)],
+    );
+    for (const e of b.extensions.filter((e) =>
+      ["btree_gist", "pgcrypto"].includes(e.name),
+    ))
+      await go(`create extension ${q(e.name)} schema ${q(e.schema)}`);
+    await go("set search_path=public,extensions");
+    for (const s of b.sequences)
+      await go(`create sequence ${q(s.schema)}.${q(s.name)} as ${s.type}`);
+    for (const t of b.tables) {
+      const name = q(t.schema) + "." + q(t.name);
+      const columns = t.columns.map((c) => {
+        const value = c.generated
+          ? ` generated always as (${c.default}) stored`
+          : c.identity
+            ? ` generated ${c.identity === "a" ? "always" : "by default"} as identity`
+            : c.default
+              ? " default " + c.default
+              : "";
+        return (
+          q(c.name) + " " + c.type + value + (c.required ? " not null" : "")
+        );
+      });
+      // Identity columns create their own sequence.
+      for (const c of t.columns.filter((c) => c.identity))
+        await go(
+          `drop sequence if exists ${q(t.schema)}.${q(t.name + "_" + c.name + "_seq")}`,
+        );
+      await go(`create table ${name}(${columns.join(",")})`);
+      const rows = unxml(/<d>([\s\S]*)<\/d>/.exec(t.data)[1]);
+      const cols = t.columns
+        .filter((c) => !c.generated)
+        .map((c) => q(c.name))
+        .join(",");
+      await go(
+        `insert into ${name}(${cols}) overriding system value select ${cols} from jsonb_populate_recordset(null::${name},$1::jsonb)`,
+        [rows],
+      );
+      if (t.rls) await go(`alter table ${name} enable row level security`);
+      if (t.force) await go(`alter table ${name} force row level security`);
+    }
+    for (const s of b.sequences)
+      if (s.last !== null)
+        await go("select setval($1::regclass,$2)", [
+          q(s.schema) + "." + q(s.name),
+          s.last,
+        ]);
+    for (const f of b.functions) await go(f.def);
+    const skipped = [];
+    const views = b.views;
+    const order = "pucxf";
+    for (const k of b.constraints.sort(
+      (x, y) => order.indexOf(x.type) - order.indexOf(y.type),
+    )) {
+      if (k.target?.startsWith("auth.") && k.target !== "auth.users")
+        skipped.push(k.name);
+      else
+        await go(`alter table ${k.table} add constraint ${q(k.name)} ${k.def}`);
+    }
+    for (const v of views)
+      await go(
+        `create view ${v.name}${v.options ? ` with (${v.options})` : ""} as ${v.def}`,
+      );
+    for (const sql of [...b.indexes, ...b.triggers]) await go(sql);
+    for (const p of b.policies)
+      await go(
+        `create policy ${q(p.policyname)} on ${q(p.schemaname)}.${q(p.tablename)} as ${p.permissive} for ${p.cmd} to ${String(p.roles).replace(/[{}[\]"]/g, "")}${p.qual ? ` using (${p.qual})` : ""}${p.with_check ? ` with check (${p.with_check})` : ""}`,
+      );
+    for (const f of b.functions)
+      await go(`revoke all on function ${f.id} from public`);
+    for (const g of b.grants.filter((g) =>
+      ["public", "anon", "authenticated", "service_role"].includes(g.to),
+    ))
+      await go(`grant ${g.what} on ${g.on} to ${g.to}`);
+    // Every row of every table must match the fingerprint taken on the live side.
+    const restored = (await go(`select ${prints} as p`)).rows[0].p;
+    assert.deepEqual(restored, b.prints);
+    const defs = (
+      await go(
+        `select jsonb_object_agg(p.oid::regprocedure::text,pg_get_functiondef(p.oid)) as f from pg_proc p join pg_namespace n on n.oid=p.pronamespace where ${ours} and ${notExtension("p.oid", "pg_proc")}`,
+      )
+    ).rows[0].f;
+    assert.deepEqual(
+      defs,
+      Object.fromEntries(b.functions.map((f) => [f.id, f.def])),
+    );
+    for (const v of views)
+      assert.equal(
+        (await go("select pg_get_viewdef($1::regclass) as d", [v.name])).rows[0]
+          .d,
+        v.def,
+      );
+    const count = (t) => Number(b.prints["public." + t].split(":")[0]);
+    console.log(
+      `Restore test passed: ${b.tables.length} tables, ${b.functions.length} functions, ${b.constraints.length - skipped.length} rules, ${b.triggers.length} triggers`,
+    );
+    console.log(
+      ["customers", "rentals", "payments", "events", "spaces"]
+        .map((t) => count(t) + " " + t)
+        .join(", ") + ". Every row matched.",
+    );
+    if (skipped.length)
+      console.log(
+        "Not rebuilt locally (needs Supabase sign-in tables): " +
+          skipped.join(", "),
+      );
+  } finally {
+    await client?.end().catch(() => {});
+    if (started) run("pg_ctl", "-D", data, "-m", "fast", "-w", "stop");
+    rmSync(work, {
+      recursive: true,
+      force: true,
+      maxRetries: 5,
+      retryDelay: 300,
+    });
+  }
+}
+
+const [action, folder] = process.argv.slice(2);
+await verify(action === "verify" ? folder : await backup());

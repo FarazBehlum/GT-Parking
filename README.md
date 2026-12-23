@@ -441,6 +441,12 @@ For a fresh access test, provision disposable accounts for STAFF, MANAGER, ADMIN
 insert into public.employees (id,name,role) values ('REPLACE_WITH_AUTH_UUID','First administrator','admin');
 ```
 
+## Live database backup
+
+Run `node tools/live-backup.mjs` before any change to the [live staff database](docs/decisions.md#d-097--hosted-staff-app-is-live). It needs the Supabase CLI login and the private `.env.staging.local`. It only reads the hosted database. It saves a private copy in **GT Parking Live Backups** in the Windows user folder, rebuilds it in a disposable local Postgres and compares every row. Wait for **Restore test passed**. To test a saved copy again, run `node tools/live-backup.mjs verify "<backup folder>"`. Run one at a time.
+
+The files hold customer details and are not encrypted. Keep them out of Git, OneDrive and chat. Passwords, sign-in tokens and MFA secrets are left out, so employees would set those up again after a recovery. This does not replace automatic daily backups.
+
 ## Local recovery rehearsal
 
 On Windows x64, install pg@8 and @embedded-postgres/windows-x64@17.12.0-beta.19 with npm in a dedicated scratch directory outside the repo using --ignore-scripts. From the repository run **node tests/rehearsal.mjs "absolute scratch directory"**. Reserve loopback port 55673. The test creates a fresh password-protected cluster and loads all migrations. It races two employee bookings, then tests a competing desk request during an online hold. A simulated payment creates one advance. The cold restore compares spaces, customers, rentals, payments and the booking audit. Each run leaves two fictional data directories under its own run folder. Never supply a live database directory.
