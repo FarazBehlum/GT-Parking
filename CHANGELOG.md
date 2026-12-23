@@ -2,6 +2,8 @@
 
 ## 2026-12-23
 
+- Added the [payment receiver's limited login and two empty tables](docs/receiver-installation.md#stage-2-result) to the live staff database with owner approval. Verified backups before and after showed no changes to customer, rental or payment records.
+
 - Prepared the [receiver database change](docs/receiver-installation.md#stage-2-preparation) on a fresh backup. Recorded [D-101](docs/decisions.md#d-101--online-bookings-use-the-staff-database). No live change.
 
 - Built and rehearsed the [payment receiver](docs/receiver-installation.md#stage-1-results) with owner approval. Extended the live backup to cover its access. Nothing was installed.

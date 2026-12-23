@@ -2,7 +2,7 @@
 
 [Square preparation](online-booking.md#square-production-preparation) · [Credential check](production.md#december-23-square-credential-check) · [Production records](production.md)
 
-**Status, December 23, 2026: the owner approved stage 1 and it is built and rehearsed. See the [results](#stage-1-results). Stage 2 is [prepared](#stage-2-preparation) and awaits approval of the live change. Stage 3 is not approved. Nothing has been installed.**
+**Status, December 23, 2026: the owner approved stage 1 and it is built and rehearsed. See the [results](#stage-1-results). Stage 2 is [complete](#stage-2-result) with owner approval. Stage 3 is not approved. No receiver service is installed.**
 
 The payment receiver is a small program that takes Square's payment notices, confirms each payment with Square and records it against the online reservation. This plan installs it switched off from the public. Opening online checkout is a separate decision.
 
@@ -72,6 +72,15 @@ Tested on fictional data and on a private restore of a fresh live backup. The li
 6. Take and verify a second backup that includes the new schema.
 
 The new login has no password at this point, so nothing can sign in with it.
+
+### Stage 2 result
+
+Applied to the staff database on December 23 with owner approval. **Do not apply it again.** It was run directly, so Supabase's migration history does not list it.
+
+- The live comparison was repeated first and still matched the rehearsal. The exact rehearsed text ran as one transaction and its own access check passed.
+- Afterwards the login could reach one privileged function and no tables. No password was set and it had no connections. Both new tables were empty.
+- A second backup, now including the receiver's access, passed its restore test. Every existing function definition and 18 of the 19 existing tables matched the backup taken before the change. The other table holds staff sign-in sessions. One employee's last active time had advanced through normal use shortly before the change was applied.
+- The staff app answered normally and the booking address still redirected to the request form. No app, server, Square, payment or email change was made.
 
 ### Stage 2 preparation
 
