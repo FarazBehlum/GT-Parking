@@ -48,6 +48,7 @@ Also added on December 18 at the operator’s request: marking the rest of an in
 
 Track evidence and open decisions in the [December 22 launch review](production.md#december-22-launch-review). Local recovery and container tests passed. Hosted recovery, cutover approval and the business decisions below remain open.
 
+- Should live online booking use the current staff database or a verified copy? Both must keep every record ([D-097](decisions.md#d-097--hosted-staff-app-is-live)).
 - Settled by [D-096](decisions.md#d-096--online-change-and-refund-terms): cancellation and refund terms for [online parking](online-booking.md), and who handles payment reviews.
 
 - When should customer emails resume? They are on hold. Postmark is the email service and `reservations@gttruckparking.com` the sender ([D-082](decisions.md#d-082--booking-confirmation-emails)), replacing the open service question in [D-061](decisions.md#d-061--one-click-email-in-the-demo). The business domain needs its sender records before live use. Should staff one-click sending move to Postmark too?

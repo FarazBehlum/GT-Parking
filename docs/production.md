@@ -2,6 +2,8 @@
 
 [Setup](../README.md#hosted-staging) · [Migration review](import.md#readiness-dashboard) · [Open decisions](roadmap.md#open-questions-before-live-use)
 
+> **The hosted staff app holds real records.** Older entries below call it staging. Follow [D-097](decisions.md#d-097--hosted-staff-app-is-live) before any change there.
+
 ## Release review
 
 **Keep checkout private.** See the [December 22 launch review](#december-22-launch-review). Use these checkpoints in order. Keep customer records, host details and evidence of access controls private.

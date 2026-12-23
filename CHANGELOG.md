@@ -2,6 +2,7 @@
 
 ## 2026-12-22
 
+- Recorded that the hosted staff app is [live with real records](docs/decisions.md#d-097--hosted-staff-app-is-live). Nothing there may be deleted or used for testing, and every hosted change needs a verified backup and the owner's approval first.
 - Added the owner's [change and refund terms](docs/decisions.md#d-096--online-change-and-refund-terms) to online checkout. Customers agree to them before paying, see that tax is included and are asked to take a screenshot of their confirmation. Hid the spam-trap field, which showed as an empty box and blocked the booking if a customer filled it in. Not deployed yet.
 - Fixed three gaps in [late and missing payment notices](docs/decisions.md#d-095--late-and-missing-payment-notices). A customer who paid just before the hold ended is no longer offered **Start over**. A very late notice goes to staff review instead of failing. Cleanup leaves a shift note when Square shows a payment that was never reported. Needs the [migration](supabase/migrations/20261222230500_unreported_online_payments.sql) before the app code. Not deployed or applied to any hosted database yet.
 - Deployed [isolated staging](docs/production.md#current-staging-host) under a dedicated account on the existing server. Separated build and runtime settings, limited CPU and memory, and moved cleanup to a service timer. Restored the Apple Pay domain file and added it to [release checks](tests/private-booking.mjs). Verified the staff-only checkout, public form and previous release. Live payments and confirmation emails remain disabled.

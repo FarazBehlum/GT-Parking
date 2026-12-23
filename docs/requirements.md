@@ -187,5 +187,6 @@
 - R-111. [Isolate GT Parking on the existing host](decisions.md#d-094--application-isolation-on-the-existing-server). Keep the service separate from the other website, cap resource use and run a single cleanup scheduler. Verify the Apple Pay domain file, private checkout, sign-out and public request path after deployment. Keep a tested previous release available.
 - R-112. [Account for every payment Square takes](decisions.md#d-095--late-and-missing-payment-notices). Never offer a restart to a customer returning from Square while the notice is late. Send a notice received after guest details are cleared to staff review. Leave one shift note when Square shows a paid order without a verified notice.
 - R-113. Show the [change and refund terms](decisions.md#d-096--online-change-and-refund-terms) and the tax-included total before online payment, and require agreement. Ask customers to take a screenshot of their confirmation while emails are on hold.
+- R-114. Protect the [live staff records](decisions.md#d-097--hosted-staff-app-is-live). Never delete or overwrite them, keep tests elsewhere, and verify a backup and the owner's approval before each hosted change. Show live online reservations in the same staff app.
 
 [Setup](../README.md)

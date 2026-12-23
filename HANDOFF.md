@@ -1,5 +1,7 @@
 # Handoff: online reservations with Square payment
 
+**Stop before touching the hosted staff app.** It holds [real records](docs/decisions.md#d-097--hosted-staff-app-is-live), although notes below call it staging. Delete nothing and add no test accounts or records. Do not deploy or migrate there, including the deploy in the next note, until a backup is verified and the owner approves. The booking Sandbox project is separate and safe for test payments.
+
 **Second payment review, December 22, 2026.** Claude fixed three [late and missing notice gaps](docs/decisions.md#d-095--late-and-missing-payment-notices) with tests. Next for Codex: apply the [migration](supabase/migrations/20261222230500_unreported_online_payments.sql) to the isolated booking Sandbox, then deploy the app. Repeat a Sandbox payment with the webhook paused and confirm the shift note appears. Staging still runs ed1030c. The [launch work](docs/production.md#december-22-launch-review) and owner decisions are unchanged.
 
 **December 22, 2026.** [Isolated staging](docs/production.md#current-staging-host) runs ed1030c on the existing server. Use the new private release instructions. The former pm2 app and its cleanup cron entry are retired. Keep the separate wallet worker running. The staging [cancellation letter migration](docs/decisions.md#d-092--cancellation-letter) and app are deployed. Reconcile recorded versions and applied SQL before any migration. Keep paid customer bookings and email delivery off pending the [remaining launch work](docs/production.md#december-22-launch-review).

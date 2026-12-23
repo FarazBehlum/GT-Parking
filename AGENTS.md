@@ -10,4 +10,6 @@ Use UI UX Pro Max for interface work. Review the phone layout, keyboard access, 
 
 Use the official Supabase and Supabase Postgres Best Practices skills for database and employee authentication work. When a task needs unfamiliar expertise, use find-skills to evaluate relevant, reputable options before proceeding.
 
+**Live data.** The hosted staff app and its employee database (called "staging" in older notes) hold real business records. Never delete, reset, reseed, restore over or bulk-edit them, and never use them for test records or test accounts. Before any migration or deploy there, confirm a current verified backup and get the owner's approval. Test on local fictional data or the separate booking Sandbox project. See [D-097](docs/decisions.md#d-097--hosted-staff-app-is-live).
+
 Hosting: private staging runs on a shared server. Read [current staging host](docs/production.md#current-staging-host) before deploy or server work. The address, login, scripts and rollback steps are in `.local-hosting/README.md`, which Git ignores. Do not commit those details, and do not change the other website on that server.
