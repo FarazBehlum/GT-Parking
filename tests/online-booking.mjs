@@ -198,6 +198,7 @@ const send = async (url, opts) => {
   }
 };
 const call = async (data, search = "", headers = {}, config = cfg) => {
+  const ip = headers["x-real-ip"] ?? "192.0.2.1";
   const response = await bookingRequest(
     new Request(origin + "/book/api" + search, {
       method: "POST",
@@ -206,6 +207,7 @@ const call = async (data, search = "", headers = {}, config = cfg) => {
         "Content-Type": "application/json",
         ...(search ? {} : { authorization: employeeAuth }),
         ...headers,
+        "x-real-ip": ip,
       },
       body: JSON.stringify(data),
     }),
@@ -457,7 +459,10 @@ const daily = {
 assert.equal((await call(daily)).status, 200);
 assert.equal(await pay(daily, 1), "review");
 const expired = { ...daily, token: randomUUID() };
-assert.equal((await call(expired, "", { "x-real-ip": "test-2" })).status, 200);
+assert.equal(
+  (await call(expired, "", { "x-real-ip": "192.0.2.2" })).status,
+  200,
+);
 await db.query(
   "update gt_internal.online_bookings set expires=now()-interval '5 min' where token=$1",
   [expired.token],
@@ -509,7 +514,7 @@ assert.equal(mails.length, 2);
 assert.equal((await status(expired.token)).state, "expired");
 assert.equal(await pay(expired), "review");
 const fresh = { ...daily, token: randomUUID() };
-assert.equal((await call(fresh, "", { "x-real-ip": "test-3" })).status, 200);
+assert.equal((await call(fresh, "", { "x-real-ip": "192.0.2.3" })).status, 200);
 assert.equal(await pay(fresh), "confirmed");
 const blocked = {
   ...daily,
@@ -517,7 +522,10 @@ const blocked = {
   arrival: "2035-05-01",
   departure: "2035-05-03",
 };
-assert.equal((await call(blocked, "", { "x-real-ip": "test-4" })).status, 200);
+assert.equal(
+  (await call(blocked, "", { "x-real-ip": "192.0.2.4" })).status,
+  200,
+);
 await db.exec("update spaces set blocked='Repair' where id=2");
 assert.equal(await pay(blocked), "review");
 assert.equal(await pay(blocked), "review");
@@ -548,8 +556,8 @@ const later = async (arrival, departure, ip) => {
   assert.equal(await pay(q), "confirmed");
   return (await status(q.token)).rental;
 };
-const retried = await later("2035-06-01", "2035-06-03", "test-5");
-const bounced = await later("2035-07-01", "2035-07-03", "test-6");
+const retried = await later("2035-06-01", "2035-06-03", "192.0.2.5");
+const bounced = await later("2035-07-01", "2035-07-03", "192.0.2.6");
 const start = mails.length;
 postmark = (n) =>
   n === start + 1
@@ -575,7 +583,7 @@ await db.query(
 );
 assert.equal((await call({}, "?cleanup", cron)).emailed, 1);
 assert.equal((await mailState(retried)).state, "sent");
-const stale = await later("2035-08-01", "2035-08-03", "test-7");
+const stale = await later("2035-08-01", "2035-08-03", "192.0.2.7");
 await db.query(
   "update gt_internal.booking_emails set created=now()-interval '2 days' where rental=$1",
   [stale],
@@ -609,19 +617,19 @@ const held = async (arrival, departure, ip) => {
   assert.equal((await call(q, "", { "x-real-ip": ip })).status, 200);
   return q;
 };
-const onTime = await held("2035-09-01", "2035-09-03", "test-8");
+const onTime = await held("2035-09-01", "2035-09-03", "192.0.2.8");
 await expireHold(onTime.token, 1);
 assert.equal(
   await pay(onTime, onTime.cents, { created_at: minutesAgo(5) }),
   "confirmed",
 );
-const late = await held("2035-09-10", "2035-09-12", "test-9");
+const late = await held("2035-09-10", "2035-09-12", "192.0.2.9");
 await expireHold(late.token, 5);
 assert.equal(
   await pay(late, late.cents, { created_at: minutesAgo(1) }),
   "review",
 );
-const taken = await held("2035-10-01", "2035-10-03", "test-10");
+const taken = await held("2035-10-01", "2035-10-03", "192.0.2.10");
 await expireHold(taken.token, 1);
 await db.exec(
   "insert into rentals(customer,space,arrival,departure,state,terms) values (1,2,'2035-10-02','2035-10-03','reserved','advance')",
@@ -660,25 +668,28 @@ assert.equal(
 
 // Review finding 3: accurate messages for a repeated checkout, and a customer
 // can release their own unpaid hold and start again.
-const again = await held("2035-11-01", "2035-11-03", "test-11");
+const again = await held("2035-11-01", "2035-11-03", "192.0.2.11");
 const twin = await call({ ...again, token: randomUUID() }, "", {
-  "x-real-ip": "test-12",
+  "x-real-ip": "192.0.2.12",
 });
 assert.equal(twin.status, 409);
 assert.equal(twin.state, "duplicate");
 assert.match(twin.error, /already has a checkout in progress/);
 const edited = await call({ ...again, name: "Other Name" }, "", {
-  "x-real-ip": "test-12",
+  "x-real-ip": "192.0.2.12",
 });
 assert.equal(edited.state, "changed");
 assert.equal((await call({ ...again, op: "cancel" })).state, "released");
 assert.equal((await status(again.token)).state, "expired");
 assert.equal((await call({ ...again, op: "cancel" })).state, "expired");
 const restart = { ...again, token: randomUUID() };
-assert.equal((await call(restart, "", { "x-real-ip": "test-13" })).status, 200);
+assert.equal(
+  (await call(restart, "", { "x-real-ip": "192.0.2.13" })).status,
+  200,
+);
 await expireHold(restart.token, 1);
 assert.equal(
-  (await call(restart, "", { "x-real-ip": "test-14" })).state,
+  (await call(restart, "", { "x-real-ip": "192.0.2.14" })).state,
   "expired",
 );
 assert.equal(
@@ -689,7 +700,7 @@ assert.equal((await call({ ...onTime, op: "cancel" })).state, "confirmed");
 assert.equal((await status(onTime.token)).state, "confirmed");
 // A missing link alone cannot establish cancellation. Even a canceled order
 // must match the checkout and location before we release the space.
-const lost = await held("2035-12-01", "2035-12-03", "test-15");
+const lost = await held("2035-12-01", "2035-12-03", "192.0.2.15");
 const cancelLost = () => call({ op: "cancel", token: lost.token });
 missingLinkOrder = {
   id: "order-" + lost.token,
@@ -708,7 +719,7 @@ assert.equal((await cancelLost()).status, 409);
 assert.equal((await status(lost.token)).state, "pending");
 missingLinkOrder.id = "order-" + lost.token;
 assert.equal((await cancelLost()).state, "released");
-const idOnly = await held("2035-12-11", "2035-12-13", "test-18");
+const idOnly = await held("2035-12-11", "2035-12-13", "192.0.2.18");
 const retryDelete = () => call({ op: "cancel", token: idOnly.token });
 missingLinkOrder.id = "order-" + idOnly.token;
 deleteReceipt = { id: "another-link" };
@@ -724,7 +735,7 @@ deleteReceipt = undefined;
 missingLinkOrder = undefined;
 
 // A full or partial refund does not change Square's COMPLETED status.
-const refunded = await held("2036-01-01", "2036-01-03", "test-16");
+const refunded = await held("2036-01-01", "2036-01-03", "192.0.2.16");
 for (const cents of [100, refunded.cents]) {
   assert.equal(
     await pay(refunded, refunded.cents, {
@@ -742,7 +753,7 @@ assert.equal(
   ).rental,
   null,
 );
-const pendingRefund = await held("2036-02-01", "2036-02-03", "test-17");
+const pendingRefund = await held("2036-02-01", "2036-02-03", "192.0.2.17");
 assert.equal(
   await pay(pendingRefund, pendingRefund.cents, { refund_ids: ["pending"] }),
   "review",
@@ -775,7 +786,7 @@ payment.note = "GT Parking online reservation";
 assert.equal((await hook(payment.id)).status, 503);
 // Guest details are cleared a day after expiry. A notification that arrives
 // after that cannot create a stay, but staff must still hear about the money.
-const cleared = await held("2036-02-10", "2036-02-12", "test-19");
+const cleared = await held("2036-02-10", "2036-02-12", "192.0.2.19");
 await expireHold(cleared.token, 25 * 60);
 missingLinkOrder = {
   id: "order-" + cleared.token,
@@ -797,7 +808,7 @@ const unreportedNotes = async () =>
       "select count(*)::int as n from desk_items where note like 'Square shows payment %'",
     )
   ).n;
-const silent = await held("2036-02-20", "2036-02-22", "test-20");
+const silent = await held("2036-02-20", "2036-02-22", "192.0.2.20");
 missingLinkOrder = {
   id: "order-" + silent.token,
   location_id: cfg.location,
@@ -947,7 +958,7 @@ for (const [arrival, departure, cents] of [
     cents,
   };
   assert.equal(
-    (await call(q, "", { "x-real-ip": "close-" + arrival })).status,
+    (await call(q, "", { "x-real-ip": "198.51.100." + links.size })).status,
     200,
   );
   assert.equal(await pay(q), "confirmed");
@@ -990,6 +1001,55 @@ assert.deepEqual(saved[0].expected, amounts);
 assert.deepEqual(saved[0].counted, amounts);
 console.log(
   "Staff close reconciled six online advances at $1,170 and rejected a duplicate",
+);
+// Fictional capacity, independent of the payment fixtures above.
+await db.exec(
+  "reset role; update spaces set blocked=null; update gt_internal.online_bookings set expires=now()-interval '1 minute' where state='pending'",
+);
+const requests = Array.from({ length: 13 }, (_, i) => ({
+  ...checkout,
+  token: randomUUID(),
+  phone: "20255501" + String(i).padStart(2, "0"),
+  plate: "LIMIT" + i,
+  arrival: "2038-06-01",
+  departure: "2038-06-02",
+  cents: 3000,
+  network: randomUUID(),
+}));
+const attempt = (i, ip) => call(requests[i], "", { "x-real-ip": ip });
+assert.equal((await attempt(0, "")).status, 503);
+assert.equal((await attempt(0, "invalid")).status, 503);
+const first = await attempt(0, "2001:db8:1:2::1");
+assert.equal(first.status, 200);
+assert.equal((await attempt(1, "2001:db8:1:2::2")).status, 200);
+assert.equal((await attempt(0, "2001:db8:1:2::1")).expires, first.expires);
+assert.equal((await attempt(2, "2001:0db8:1:2:ffff::3")).status, 429);
+assert(!links.has(requests[2].token));
+await expireHold(requests[0].token, 1);
+assert.equal((await attempt(2, "2001:db8:1:2::3")).status, 200);
+assert.equal((await attempt(3, "203.0.113.1")).status, 200);
+assert.equal((await attempt(4, "::ffff:203.0.113.1")).status, 200);
+assert.equal((await attempt(5, "203.0.113.1")).state, "hold_limit");
+for (let i = 5; i <= 10; i++)
+  assert.equal((await attempt(i, "203.0.113." + i)).status, 200);
+assert.equal((await attempt(11, "203.0.113.11")).state, "hold_limit");
+assert(!links.has(requests[11].token));
+assert.equal(
+  (await call({ op: "cancel", token: requests[1].token })).state,
+  "released",
+);
+assert.equal((await attempt(11, "203.0.113.11")).status, 200);
+await one("select public.online_booking('expire','{}')");
+assert.equal(
+  (
+    await one(
+      "select count(*)::int n from gt_internal.online_bookings where hold_network is not null",
+    )
+  ).n,
+  10,
+);
+console.log(
+  "Unpaid hold caps, retry, expiry, cancellation and network cleanup passed",
 );
 await db.close();
 console.log(

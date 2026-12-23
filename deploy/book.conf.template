@@ -1,0 +1,47 @@
+# Offline template. Install only after approval and TLS provisioning.
+# Include at http level. Keep the upstream on a dedicated loopback port.
+limit_req_zone $binary_remote_addr zone=gt_booking_requests:10m rate=5r/s;
+
+server {
+    listen 443 ssl;
+    server_name book.gttruckparking.com;
+    ssl_certificate /etc/letsencrypt/live/book.gttruckparking.com/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/book.gttruckparking.com/privkey.pem;
+
+    if ($host != book.gttruckparking.com) { return 421; }
+    set $booking_open 0;
+    add_header Cache-Control "private, no-store" always;
+    client_max_body_size 128k;
+    limit_req_status 429;
+    proxy_set_header Host book.gttruckparking.com;
+    proxy_set_header X-Forwarded-Host book.gttruckparking.com;
+    proxy_set_header X-Forwarded-Proto https;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $remote_addr;
+    proxy_set_header Forwarded "";
+    proxy_set_header Cookie "";
+    proxy_set_header Authorization "";
+
+    location = / {
+        if ($booking_open = 0) { return 302 "https://gttruckparking.com/#reserve"; }
+        return 302 https://book.gttruckparking.com/book;
+    }
+    location = /book {
+        if ($booking_open = 0) { return 302 "https://gttruckparking.com/#reserve"; }
+        proxy_pass http://127.0.0.1:BOOKING_PORT/book;
+    }
+    location = /book/api {
+        if ($booking_open = 0) { return 404; }
+        if ($args !~ "^(webhook=?)?$") { return 404; }
+        limit_req zone=gt_booking_requests burst=25 nodelay;
+        proxy_pass http://127.0.0.1:BOOKING_PORT/book/api;
+    }
+    location ^~ /_next/static/ {
+        if ($booking_open = 0) { return 404; }
+        proxy_pass http://127.0.0.1:BOOKING_PORT/_next/static/;
+    }
+    location = /.well-known/apple-developer-merchantid-domain-association {
+        root /srv/book-public;
+    }
+    location / { return 404; }
+}

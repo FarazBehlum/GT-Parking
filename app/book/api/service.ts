@@ -1,3 +1,4 @@
+import { isIP } from "node:net";
 import { createHmac, timingSafeEqual } from "node:crypto";
 
 import { onlineRates, vehicleTypes } from "../options";
@@ -91,7 +92,43 @@ const field = (v: unknown, max = 100) =>
 const uuid =
   /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const day = /^\d{4}-\d\d-\d\d$/;
+// The booking proxy overwrites X-Real-IP with the peer address. Never
+// accept forwarded chains or a caller-supplied network key in the JSON.
+function networkKey(request: Request, secret: string) {
+  const ip = request.headers.get("x-real-ip") || "";
+  const version = isIP(ip);
+  if (!version || ip.includes("%")) return null;
+  let network = ip;
+  if (version === 6) {
+    const canonical = new URL("http://[" + ip + "]").hostname.slice(1, -1);
+    const [left, right] = canonical.split("::");
+    const head = left ? left.split(":") : [];
+    const tail = right ? right.split(":") : [];
+    const parts: string[] = [
+      ...head,
+      ...Array(8 - head.length - tail.length).fill("0"),
+      ...tail,
+    ];
+    // Treat IPv4-mapped addresses as IPv4, and IPv6 privacy addresses as /64.
+    network =
+      parts.slice(0, 6).join(":") === "0:0:0:0:0:ffff"
+        ? parts
+            .slice(6)
+            .flatMap((word) => {
+              const n = parseInt(word, 16);
+              return [n >>> 8, n & 255];
+            })
+            .join(".")
+        : parts.slice(0, 4).join(":") + "::/64";
+  }
+  return createHmac("sha256", secret)
+    .update("parking-hold:" + network)
+    .digest("hex");
+}
+
 const holdErrors = {
+  hold_limit:
+    "Too many unpaid checkouts are open. Finish or cancel an existing checkout, try again in 15 minutes, or call the office.",
   full: "No spaces are left for these dates. Choose other dates or call the office.",
   duplicate:
     "This phone number or plate already has a checkout in progress or a reservation on these dates. Finish that payment, or call the office to change it.",
@@ -461,7 +498,14 @@ export async function bookingRequest(
       q.accepted !== true
     )
       return invalid();
-    const hold = await db("hold", {
+    const network = networkKey(request, cfg.cron);
+    if (!network)
+      return json(
+        { error: "Checkout unavailable. Please call the office." },
+        503,
+      );
+    const hold = await db("limited_hold", {
+      network,
       ...dates,
       actor: cfg.actor,
       token: q.token,
@@ -480,7 +524,7 @@ export async function bookingRequest(
             holdErrors[hold.state as keyof typeof holdErrors] ??
             "Check your dates and price or call the office before paying.",
         },
-        409,
+        hold.state === "hold_limit" ? 429 : 409,
       );
     const { payment_link: link } = await square(
       "online-checkout/payment-links",

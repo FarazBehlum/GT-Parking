@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Run in a clean checkout. The containers have no access to external networks.
 set -euo pipefail
+bash tests/booking-host.sh
 image="gt-parking-check:$$"
 container=""
 cleanup() {
