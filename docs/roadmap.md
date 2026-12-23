@@ -29,7 +29,7 @@ The [staff usability review](staff-review.md) prioritizes clear payment and chec
 Proposed order after the December 18 review:
 
 1. Shift quick wins: the sign-out warning, reopening work after a reload and space quick actions. Done on December 18 ([D-062](decisions.md#d-062--resuming-work-after-a-reload-or-sign-out)).
-2. Move to a separate production server (see the open questions below).
+2. Keep [staging isolated](production.md#current-staging-host) and test a separate production environment under expected load before cutover.
 3. A Needs attention panel on Front desk for overdue trucks, unpaid balances, renewals due and expiring leases, plus consistent tables and status badges.
 4. Keep [Sandbox checkout private](online-booking.md#private-sandbox-checkout). The iPhone Apple Pay test passed and the first review findings were fixed on December 22 ([D-083](decisions.md#d-083--payment-review-fixes-and-hold-release)). The [staff rehearsal](production.md#sandbox-staff-verification) matched six advances totaling $1,170. Recheck outstanding links, refund handling, payouts and the [release review](production.md#release-review) before launch. Automatic [confirmation emails](online-booking.md#confirmation-emails) remain on hold. Review monthly autopay separately.
 5. Company billing with credit limits and statements, one payment across a group’s spaces, an accounting export and carrier details such as USDOT and MC numbers and insurance expiry. Group leases and one invoice per group were added on December 18 ([D-068](decisions.md#d-068--group-leases-and-group-documents)).
@@ -62,4 +62,4 @@ Track evidence and open decisions in the [December 22 launch review](production.
 - Which spaces are between the workshop and office?
 - Will the team enable [leaked-password protection](https://supabase.com/docs/guides/auth/password-security) on a qualifying paid plan before production?
 - Repeat the [local concurrency and recovery rehearsal](../README.md#local-recovery-rehearsal) in an isolated hosted environment. Resolve payment and space exceptions and verify [opening balances](import.md#opening-balances) before importing.
-- Before live use, move to a separate production server with its own system user, Docker or an equivalent runtime limit, and the production Supabase project. Staging currently [shares a server and system user](production.md#current-staging-host) with another website.
+- Staging has [a separate service account and resource limits](production.md#current-staging-host). Before live use, confirm shared-host capacity, administrative access, backup recovery and a separate production Supabase project. Revisit separate hosting if load or recovery checks fail.

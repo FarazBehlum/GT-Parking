@@ -184,5 +184,6 @@
 - R-108. Keep [Sandbox checkout private](decisions.md#d-091--private-sandbox-checkout). Redirect the public booking URL to the request form. Require an active employee session for Sandbox availability, checkout, status and cancellation, including returns from Square. Preserve signed notifications and scheduled cleanup. Report active holds and unresolved expired payment links separately from receipts.
 - R-109. Let staff send a [cancellation letter](../README.md#cancellation-letter) for a cancelled reservation by print, PDF, email draft, text or link ([D-092](decisions.md#d-092--cancellation-letter)). Show the cancellation date and recorded payments. Never show the staff reason.
 - R-110. [Verify the release image and recovery](decisions.md#d-093--release-verification). Check both booking modes, employee access, the document page and absence of the demo API. Demonstrate that a desk booking cannot take a held space and a restored advance still reconciles.
+- R-111. [Isolate GT Parking on the existing host](decisions.md#d-094--application-isolation-on-the-existing-server). Keep the service separate from the other website, cap resource use and run a single cleanup scheduler. Verify the Apple Pay domain file, private checkout, sign-out and public request path after deployment. Keep a tested previous release available.
 
 [Setup](../README.md)

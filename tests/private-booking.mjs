@@ -4,6 +4,19 @@ import { chromium } from "playwright";
 
 const origin = "https://app.gttruckparking.com";
 const api = origin + "/book/api";
+// This file is installed by the operator, outside the public source tree.
+const association = await fetch(
+  origin + "/.well-known/apple-developer-merchantid-domain-association",
+  { redirect: "error", cache: "no-store" },
+);
+assert.equal(association.status, 200);
+const associationBody = await association.text();
+assert(
+  associationBody.trim().length > 100 &&
+    !/<(?:!doctype|html)\b/i.test(associationBody),
+  "Expected the Apple Pay domain file",
+);
+console.log("Apple Pay domain file served without redirects");
 const noStore = (response) =>
   assert.match(response.headers.get("cache-control") || "", /\bno-store\b/);
 for (const suffix of ["", "?return=1"]) {

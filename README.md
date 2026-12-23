@@ -416,7 +416,7 @@ The demo bypasses sign-in only in development and uses an in-memory PGlite datab
 
 ## Hosted staging
 
-See [isolated staging deployment](docs/production.md#isolated-staging-deployment) for builds and rollback, and [current staging host](docs/production.md#current-staging-host) for how staging runs now and how to deploy updates.
+The [current staging service](docs/production.md#current-staging-host) uses its own account and resource limits on the existing server. Follow the private release instructions for builds, activation and rollback. GitHub also checks the [Docker option](docs/production.md#isolated-staging-deployment).
 
 Refreshing the same tab restores an active employee session. Sign in again after closing the tab or after the session expires. Every page asks search engines not to index it. Only hosted administrators require an authenticator app. Managers and staff sign in with email and password. Existing authenticator enrollments remain intact. At first admin sign-in, choose **Set up authenticator**, scan the private code and enter the current six digits. Keep the setup screen private. Sign out before leaving a shared device. An idle session ends after 45 minutes and every session ends within 12 hours, each with a five-minute warning. See [release checks](docs/production.md#access-and-recovery-checks) before enabling access.
 

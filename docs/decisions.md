@@ -444,3 +444,9 @@ Keep the staff reason internal, because it is written for the change log. State 
 Continue [private Sandbox testing](#d-091--private-sandbox-checkout) while the [launch review](production.md#december-22-launch-review) stays open. Test the actual container with checkout disabled and with fictional Sandbox settings. The employee project must match between the client bundle and the server at runtime. Exclude the demo API and all private settings from the build.
 
 Preserve LF line endings for migration files. Several migrations compare function definitions with SQL text and a Windows checkout changed those comparisons. Include a desk request competing with online checkout and an independent check of the restored advance in the [local rehearsal](../tests/rehearsal.mjs). Repeat recovery on the intended hosted platform before launch.
+
+## D-094 · Application isolation on the existing server
+
+On December 22, 2026 the owner approved isolating GT Parking on the existing server to speed up deployment. This updates the hosting plan in [D-056](#d-056--staging-on-the-shared-host). Use a dedicated service account, separate build process, read-only releases, resource limits and a private scheduler. Keep the other website unchanged. Evaluate capacity, administrator access and the risk of a shared outage before deciding on the production host.
+
+Keep [Sandbox private](#d-091--private-sandbox-checkout). Verify the candidate and the Apple Pay domain file before activation, retain the previous release and confirm the public request form afterward. Hosting approval does not authorize accepting money, sending confirmation emails or importing real records. See [current staging](production.md#current-staging-host).

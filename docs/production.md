@@ -21,7 +21,7 @@ The December 17 local rehearsal loaded 23 migrations. Two simulated employee ses
 
 | Area | Verified | Still needed before paid bookings |
 | --- | --- | --- |
-| Server and database | The [release image](../tests/release-image.sh) passed isolated checks with checkout disabled and in private Sandbox mode. | Set up a separate production host and Supabase project. Match the migration history to the reviewed SQL, rebuild with the correct public settings, verify TLS and rehearse rollback. |
+| Server and database | The [release image](../tests/release-image.sh) passed checks in both modes. [Staging runs under its own account](#current-staging-host) with CPU and memory limits. | Keep production separate from staging. Confirm the shared host has capacity under expected load, test recovery and select approved production operators. Use a dedicated production Supabase project. Match actual database definitions to reviewed migrations before cutover. |
 | Operations and access | [Two competing bookings and a cold restore](../README.md#local-recovery-rehearsal) passed locally. | Repeat with fictional data on the chosen hosted platform. Verify independent backups, restored records, operator access, MFA recovery and alert delivery. Complete [security sign-off](#security-sign-off). |
 | Parking records | The fictional import and receipt matching tests passed. | Reconcile current occupied, held and blocked spaces, customer matches, payments and opening balances against the approved export and physical lot. Obtain sign-off before importing. |
 | Policies | Daily and first-month prices are set. | Agree on tax treatment, cancellations, refunds, early departures and who handles payment exceptions. Show approved terms before payment. |
@@ -35,7 +35,7 @@ GitHub Actions built a disposable image and started it without external networki
 
 The Windows rehearsal loaded 41 migrations at 57207db and 42 at 2566cbb, including the cancellation letter in the second run. A second employee waited and was denied a conflicting stay. A separate desk request waited for an online hold and was denied the same space. The unpaid hold counted as zero revenue. A simulated payment posted one $30 advance. Restoring the stopped database reproduced the booking audit, spaces, customers, stays and receipts. These checks used disposable local databases only.
 
-Staging deployed 57207db on December 22 with the updated CSV parser. The public form and private booking checks passed again. The Apple Pay domain file remained available. The staging build did not include the later [cancellation letter](decisions.md#d-092--cancellation-letter). Apply its migration before deploying that feature. The separate production host still needs its own checks.
+Staging deployed 57207db on December 22 with the updated CSV parser. The public form and private booking checks passed again. The Apple Pay domain file remained available. The [cancellation letter](decisions.md#d-092--cancellation-letter) was subsequently migrated and deployed as recorded [below](#current-staging-host).
 
 ## Fictional shift results
 
@@ -92,6 +92,8 @@ Open release questions include the recovery operator, alert recipient, backup ro
 
 ## Isolated staging deployment
 
+For the running service, follow [current staging host](#current-staging-host). The Docker instructions below describe the container option tested in CI.
+
 Confirm the server fingerprint through the operator’s existing session. Check available memory, disk, ports and the active website’s proxy before selecting a free loopback port. Confirm the staging hostname is unused at the authoritative DNS provider. Leave the existing website, its records and its certificates alone.
 
 Build [the image](../Dockerfile) from a clean tested commit outside the shared server. Set only the staging HTTPS origin and publishable key as build arguments. Never supply private keys, trial data or production credentials. Run the test suite separately before packaging. The [build context](../.dockerignore) excludes local data and the demo route.
@@ -110,11 +112,16 @@ Deploy subsequent tested versions alongside the running version on another free 
 
 Activated on 2026-12-17 under [D-056](decisions.md#d-056--staging-on-the-shared-host). The address, server login and copies of the server scripts are in the operator's private notes in `.local-hosting/README.md`, which Git ignores. Never commit them.
 
-- **Runtime.** A Git checkout of `main` on the shared Hetzner server runs `next start` under pm2 on a private loopback port, with a memory cap. The deployment uses staging employee settings and separate server-only Sandbox booking settings. Demo and local trial modes are off. The demo API is removed before each build.
+- **Runtime.** Under [D-094](decisions.md#d-094--application-isolation-on-the-existing-server), GT Parking runs as a dedicated non-login service account with CPU and memory limits. The service uses a read-only release, listens on loopback and checks its private Sandbox configuration at startup. The other website retains its own process. Both sites share a host and an outage could affect both.
 - **Proxy and TLS.** A dedicated nginx site serves a staging subdomain of the business domain and proxies to that port. Certbot added the Let's Encrypt certificate and the HTTP to HTTPS redirect. The certificate renews on its own. Since 2026-12-17 the staging site hides the nginx version in response headers. The other website's nginx site, process and certificate are unchanged.
 - **DNS.** One A record for the staging subdomain sits at the domain's authoritative DNS provider. The main site's records are unchanged.
-- **Updates.** Push a tested commit to `main`, then run the server's deploy script over SSH. It pulls, installs, tests, builds, restarts the staging process and checks the sign-in page, the missing demo API, the security headers and the other website.
-- **Rollback.** Check out the previous commit on the server, rebuild and restart the staging process. Steps are in the private notes.
+- **Updates.** Review the full commit, CI results and migration dependencies. Use the private release helper to build with public client settings in a temporary account, verify the candidate on a second loopback port and activate the approved release. The previous pm2 deployment path is retired. Do not run migrations as part of startup.
+- **Rollback.** Keep the previous read-only release. Activation restores it if the new service fails its checks. Test database compatibility separately. The operator steps are in the private notes.
+- **Cleanup.** A service timer replaces the original cron entry. Verify one scheduler is active, the most recent run succeeded and the [booking audit](../tools/booking-audit.sql) agrees with Square. Keep the separate invitation-only wallet worker on its own lifecycle.
+- **Apple Pay.** The initial isolated release omitted the externally managed verification file. Restored the original to both releases and verified an exact match over HTTPS without a redirect. The release helper now installs and compares it before each switch. The [public check](../tests/private-booking.mjs) also verifies it is reachable.
+- **Verified on December 22, 2026.** The isolated service activated ed1030c. The previous release passed a separate startup and route check on loopback. The other website and the temporary wallet process kept their original process IDs and restart counts. No DNS or proxy changes were required. An employee checked availability at phone and desktop widths. Sign-out revoked access. The temporary login was removed. The [public request form](https://gttruckparking.com/#reserve) remained available. Live payments and confirmation emails stayed off.
+
+### Earlier staging deployments
 - **Verified on activation.** HTTP redirects to HTTPS. The sign-in page loads with the expected security headers. The demo API returns 404. The other website returned HTTP 200 before and after.
 - **Verified on 2026-12-17 after the interface update.** The deploy checks passed. The sign-in card, site icon, robots file and no-index tag are live, the server header omits the version, the demo API returns 404 and the other website returned HTTP 200.
 - **Deployed on 2026-12-18: inspections and report PDF (998bd87).** The deploy checks passed, the new inspection step and **Download PDF** are served, the demo API returns 404 and the other website returned HTTP 200 before and after. Neither feature was tested signed in on staging.
@@ -133,7 +140,7 @@ Activated on 2026-12-17 under [D-056](decisions.md#d-056--staging-on-the-shared-
 - **Applied and deployed on 2026-12-22: Wire transfer (50a23cc).** The [wire transfer migration](../supabase/migrations/20261222230300_wire_transfer.sql) was run on the staging project with the Supabase CLI before the app code, after a rehearsal that rolled back. A check confirmed the new payment method, its Daily close count and unchanged function permissions. It is not in the staging migration history. Running it again is safe. It was not run on the separate booking test project, where online booking takes Square only. CI and the deploy checks passed, the live staff page includes **Wire transfer**, the demo API returns 404 and the other website returned HTTP 200 before and after. Not yet tested signed in on staging.
 - **Applied and deployed on 2026-12-22: Cancellation letter (2566cbb, deployed with e95841f).** The [cancellation letter migration](../supabase/migrations/20261222230400_cancellation_letter.sql) was run on the staging project with the Supabase CLI before the app code, after a rehearsal that rolled back. A check confirmed the new document type, the customer link rule and unchanged function permissions. It is not in the staging migration history. Running it again is safe. CI passed for 2566cbb and the deploy checks passed. The live staff and customer pages include the letter, the demo API returns 404 and the other website returned HTTP 200 before and after. Not yet tested signed in on staging.
 
-Differences from the plan above, kept open in the [roadmap](roadmap.md#open-questions-before-live-use): the app runs from a checkout built on the shared server instead of the Docker image, and it runs under the same system user as the other website. Production needs a separate server.
+The original shared-account deployment described in the dated entries above was replaced by [the isolated service](#current-staging-host). See [remaining launch checks](#december-22-launch-review) before enabling paid reservations.
 
 ### Sandbox cleanup verification
 
