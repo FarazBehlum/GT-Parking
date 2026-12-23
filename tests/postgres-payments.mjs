@@ -1,3 +1,4 @@
+import { bootstrapBookings, rehearsalSchema } from "./booking-fixture.mjs";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { randomBytes, randomUUID } from "node:crypto";
@@ -6,11 +7,8 @@ import { createRequire } from "node:module";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as wait } from "node:timers/promises";
-import { bootstrapBookings } from "./booking-fixture.mjs";
-import {
-  reconciler,
-  rehearsalSchema,
-} from "../tools/payment-reconciliation.mjs";
+
+import { reconciler } from "../tools/payment-reconciliation.mjs";
 
 // Never accept a database URL. Create a new local cluster with a one-time password.
 const tools = join(homedir(), "AppData", "Local", "GT Parking", "pg-rehearsal");
@@ -29,6 +27,72 @@ const run = (name, ...args) =>
     stdio: "ignore",
   });
 let started = false;
+async function checkPermissions(client) {
+  const {
+    rows: [role],
+  } = await client.query(`
+    select session_user as login, current_user as active, rolsuper,rolbypassrls,
+      rolcreaterole,rolcreatedb,rolreplication
+    from pg_roles where rolname=current_user`);
+  assert.deepEqual(role, {
+    login: "rehearsal_receiver",
+    active: "rehearsal_receiver",
+    rolsuper: false,
+    rolbypassrls: false,
+    rolcreaterole: false,
+    rolcreatedb: false,
+    rolreplication: false,
+  });
+  const tables = await client.query(`
+    select c.relname from pg_class c join pg_namespace n on n.oid=c.relnamespace
+    where n.nspname in ('public','gt_internal','auth','rehearsal_api','gt_links')
+    and c.relkind in ('r','p','v','m','f') and has_schema_privilege(n.oid,'USAGE')
+    and (has_any_column_privilege(c.oid,'SELECT,INSERT,UPDATE,REFERENCES')
+         or has_table_privilege(c.oid,'DELETE,TRUNCATE,TRIGGER'))`);
+  assert.deepEqual(tables.rows, []);
+  const routines = await client.query(`
+    select n.nspname||'.'||p.proname as routine from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+    where n.nspname in ('public','gt_internal','auth','rehearsal_api','gt_links')
+    and p.prosecdef and has_schema_privilege(n.oid,'USAGE')
+    and has_function_privilege(p.oid,'EXECUTE') order by 1`);
+  assert.deepEqual(routines.rows, [
+    { routine: "rehearsal_api.record_payment" },
+  ]);
+  const denied = [
+    "set role rehearsal_writer",
+    "set role service_role",
+    "set role postgres",
+    "select * from auth.users",
+    "select * from employees",
+    "select * from customers",
+    "select * from rentals",
+    "select * from payments",
+    "select guest from gt_internal.online_bookings",
+    "select * from gt_internal.square_events",
+    "delete from gt_internal.square_payment_orders where false",
+    "update gt_internal.square_events set outcome='confirmed' where false",
+    "update payments set amount=0 where false",
+    "insert into payments default values",
+    "delete from rentals where false",
+    "update gt_internal.online_bookings set state='confirmed' where false",
+    "select public.online_booking('expire','{}')",
+    "select gt_internal.online_booking('expire','{}')",
+    "create table rehearsal_api.unwanted(id int)",
+    "create table public.unwanted(id int)",
+  ];
+  for (const sql of denied)
+    await assert.rejects(client.query(sql), { code: "42501" }, sql);
+  await assert.rejects(
+    client.query(`select rehearsal_api.record_payment(
+    'bad','bad','expire','COMPLETED','order1',true,42000,'USD',now(),null)`),
+    { code: "22023" },
+  );
+  console.log(
+    denied.length,
+    "permission denials and invalid operation verified",
+  );
+}
+
 const clients = [];
 try {
   writeFileSync(join(dir, "pw"), password);
@@ -58,12 +122,20 @@ try {
     "start",
   );
   started = true;
+  const receiverPassword = randomBytes(32).toString("hex");
   for (let i = 0; i < 3; i++) {
+    if (i === 1) {
+      await bootstrapBookings({ exec: (sql) => clients[0].query(sql) });
+      await clients[0].query(rehearsalSchema);
+      await clients[0].query(
+        "alter role rehearsal_receiver password '" + receiverPassword + "'",
+      );
+    }
     const c = new Client({
       host: "127.0.0.1",
       port,
-      password,
-      user: "postgres",
+      password: i ? receiverPassword : password,
+      user: i ? "rehearsal_receiver" : "postgres",
       database: "postgres",
       ssl: false,
       connectionTimeoutMillis: 5000,
@@ -80,8 +152,18 @@ try {
     (await query("show server_version"))[0].server_version,
     "three independent sessions",
   );
-  await bootstrapBookings({ exec: (sql) => observer.query(sql) });
-  await observer.query(rehearsalSchema);
+  await checkPermissions(a);
+  await checkPermissions(b);
+  for (const role of ["anon", "authenticated", "service_role"]) {
+    await observer.query("set role " + role);
+    await assert.rejects(
+      observer.query(
+        "select rehearsal_api.record_payment('x','x','payment.updated','PENDING',null,false,null,null,null,null)",
+      ),
+      { code: "42501" },
+    );
+    await observer.query("reset role");
+  }
   const actor = randomUUID();
   await query("insert into auth.users(id) values ($1)", [actor]);
   await query(

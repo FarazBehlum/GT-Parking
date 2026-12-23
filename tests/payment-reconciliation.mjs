@@ -1,12 +1,10 @@
+import { rehearsalSchema } from "./booking-fixture.mjs";
 import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
 import { once } from "node:events";
 import { PGlite } from "@electric-sql/pglite";
 import { receiver } from "../tools/production-receiver.mjs";
-import {
-  reconciler,
-  rehearsalSchema,
-} from "../tools/payment-reconciliation.mjs";
+import { reconciler } from "../tools/payment-reconciliation.mjs";
 
 export async function testReconciliation(source, checkout) {
   const db = new PGlite({ loadDataDir: await source.dumpDataDir("none") });

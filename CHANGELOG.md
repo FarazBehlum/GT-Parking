@@ -2,6 +2,8 @@
 
 ## 2026-12-23
 
+- Tested a restricted payment receiver login with independent local PostgreSQL connections. See [permissions and remaining checks](docs/online-booking.md#square-production-preparation).
+
 - Verified simultaneous payment handling on two disposable PostgreSQL clusters using fictional records and independent connections. See [test details](docs/online-booking.md#square-production-preparation).
 
 - Rehearsed signed payment reconciliation, duplicate protection and rollback using fictional data only. No deployed changes.

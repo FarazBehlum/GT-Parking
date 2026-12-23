@@ -15,3 +15,8 @@ insert into auth.sessions(id,user_id,aal) select id,id,'aal1' from auth.users;
       await db.exec(readFileSync("demo/seed.sql", "utf8"));
   }
 }
+
+export const rehearsalSchema = readFileSync(
+  new URL("./receiver-permissions.sql", import.meta.url),
+  "utf8",
+);
