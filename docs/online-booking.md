@@ -10,7 +10,7 @@ The preview uses a fictional driver, simulated availability and simulated paymen
 
 1. Keep the dedicated loopback destination separate from the staff and private Sandbox processes. No production checkout process is running. Keep booking_open at zero. The proxy overwrites incoming client IP headers. Recheck the trusted address chain if another proxy is introduced.
 2. Preserve the HTTP certificate challenge route, fixed HTTPS redirect and automatic renewal. Test nginx syntax and check both existing sites before and after approved changes. Keep the deployed private configuration separate from the generic template.
-3. While closed, check that / and /book redirect to the existing request form. The booking API, staff routes, Sandbox and preview must be inaccessible. The wallet domain association path is reserved for separate setup. Run [the offline host checks](../tests/booking-host.sh) with Docker on Linux. They use plain HTTP and a dummy upstream so they complement the public checks. The production app still needs separate verification.
+3. While closed, check that / and /book redirect to the existing request form. The booking API, staff routes, Sandbox and preview must be inaccessible except for the [Square setup checks](#square-production-preparation). The Apple Pay association file is served directly. Run [the offline host checks](../tests/booking-host.sh) with Docker on Linux. They use plain HTTP and a dummy upstream so they complement the public checks. The production app still needs separate verification.
 4. At an approved opening, use GT_BOOKING_ORIGIN=https://book.gttruckparking.com with /book for customers and /book/api?webhook for Square. Verify return URLs, signed delivery, cleanup and the correct merchant before accepting traffic. Only the customer site may receive this configuration. Keep the staff app private and the current request form available. Do not use the closed template to pause a running checkout with outstanding payments because it blocks notifications too.
 
 ## Unpaid hold limits
@@ -30,6 +30,15 @@ In `sandbox` mode the app checks the employee project configured by `NEXT_PUBLIC
 Sandbox payments return to `/book/sandbox?return=1`. The former public return URL redirects to the request form. Changing a route does not cancel a previously issued Square link. Check [outstanding links](#closing-checks) and keep notifications and cleanup running until those orders settle or expire. The [iPhone wallet test](#iphone-wallet-test) is a separate invitation-only workflow and its page is closed in normal Sandbox mode.
 
 With Edge installed, run [node tests/private-booking.mjs](../tests/private-booking.mjs) against staging during Sandbox testing. It checks both public redirects, employee sign-in, denied guest operations and rejected unsigned requests. For the signed-in check, supply the staging project URL and a disposable staff account using `NEXT_PUBLIC_SUPABASE_URL`, `QA_STAFF_EMAIL` and `QA_STAFF_PASSWORD` in the test process only. It checks phone and desktop availability and verifies sign-out invalidates the session. It creates no hold and sends no payment. Remove the test identity afterward.
+
+## Square Production preparation
+
+The [closed proxy](production.md#december-23-square-setup-checks) serves the [association file](https://book.gttruckparking.com/.well-known/apple-developer-merchantid-domain-association) and answers connectivity probes. This does not enable checkout or process payments.
+
+1. Select the correct application and **Production** in the [Square Developer Console](https://developer.squareup.com/console/en/apps). Confirm the intended merchant and location. Keep all Sandbox subscriptions as they are.
+2. Under **Apple Pay → Web**, the owner can review the [registration requirements and terms](https://developer.squareup.com/docs/web-payments/apple-pay) and register only book.gttruckparking.com. Record the status shown in Square. Hosting a file alone does not confirm registration. The current integration uses Square-hosted checkout. Verify wallet presentation there separately.
+3. Prepare a [webhook subscription](https://developer.squareup.com/docs/webhooks/step2subscribe) for payment.created and payment.updated at exactly `https://book.gttruckparking.com/book/api?webhook`. Keep delivery disabled. If the console cannot save it disabled, leave it unsaved. Do not test delivery against the setup route.
+4. Before enabling delivery, provision an isolated production receiver with the owner and [validate signatures](https://developer.squareup.com/docs/webhooks/step3validate) using the production subscription key, the exact URL and original body. Keep credentials out of Git, chat and the Sandbox runtime. Signed and nonempty POSTs currently return 503 deliberately. Never acknowledge an unprocessed payment. Confirm production routing, unrelated-sale handling, retries and rollback separately before opening checkout.
 
 ## Register the notification URL
 

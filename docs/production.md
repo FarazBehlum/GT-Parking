@@ -17,6 +17,12 @@
 
 The December 17 local rehearsal loaded 23 migrations. Two simulated employee sessions competed for one space. One booking succeeded, and a cold restore matched spaces, rentals, payments and customers. This covers a disposable PostgreSQL cluster. Hosted sign-in and disaster recovery require separate verification.
 
+## December 23 Square setup checks
+
+The [closed booking proxy](../deploy/book.conf.template) serves the current [Square association file](https://developer.squareup.com/reference/square/apple-pay-api/register-domain) at the exact HTTPS path, without a redirect or file extension. The public response matched the source byte for byte. The [setup URL](online-booking.md#square-production-preparation) accepts unsigned GET, HEAD and explicit zero-length POST checks only. A nonempty or signature-bearing POST received 503. Other booking API routes, cleanup and Sandbox remained unavailable on the customer host. The existing form and employee gate passed checks. The separate Sandbox subscription remained enabled and unchanged.
+
+The server is ready for owner-side setup. No production credentials, webhook activation, domain registration, application deployment or payment were part of these checks.
+
 ## December 23 closed customer hostname
 
 The owner approved DNS, TLS and closed routing for [book.gttruckparking.com](https://book.gttruckparking.com/). All four authoritative nameservers returned the new address. The certificate expires March 23, 2027. The renewal timer was active and a renewal dry run passed. The server uses HTTP webroot validation. Preserve the challenge path when changing redirects.
