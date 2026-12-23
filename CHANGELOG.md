@@ -2,6 +2,8 @@
 
 ## 2026-12-23
 
+- Included shared document functions in the private backup, blocked incomplete rehearsals and [verified the six booking migrations](docs/production.md#december-23-booking-rehearsal) on a fresh local restore.
+
 - [Verified the missing-payment alert](docs/production.md#december-23-missing-payment-alert) with one Square Sandbox payment and restored the Sandbox webhook. No stay or advance was posted.
 
 - [Updated the shared application](docs/production.md#december-23-application-release) after a verified backup. The private Sandbox and public request form passed payment-free checks. No employee database migration ran.

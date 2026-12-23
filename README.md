@@ -447,6 +447,8 @@ Run `node tools/live-backup.mjs` before any change to the [live staff database](
 
 The files hold customer details and are not encrypted. Keep them out of Git, OneDrive and chat. Passwords, sign-in tokens and MFA secrets are left out, so employees would set those up again after a recovery. This does not replace automatic daily backups.
 
+The backup covers the public, gt_internal and gt_links application schemas. Older archives may lack the shared document function. Verification warns for those archives and rehearsal requires a fresh copy. Keep the earlier files for recovery history.
+
 Run `node tools/live-backup.mjs rehearse "<backup folder>"` to test the [six booking migrations](docs/production.md#december-23-booking-rehearsal) on the disposable restore. This uses the same private Windows tools as verification. It skips email, checks the original table contents and function permissions, tries a disabled employee with a local sign-in stub and verifies rollback.
 
 ## Local recovery rehearsal

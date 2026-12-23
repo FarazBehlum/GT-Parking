@@ -28,7 +28,7 @@ const tools =
   join(homedir(), "AppData", "Local", "GT Parking", "pg-rehearsal");
 assert(!/onedrive/i.test(home), "Keep live backups outside OneDrive");
 
-const ours = "n.nspname in ('public','gt_internal')";
+const ours = "n.nspname in ('public','gt_internal','gt_links')";
 const notExtension = (oid, cls) =>
   `not exists(select from pg_depend d where d.objid=${oid} and d.classid='${cls}'::regclass and d.deptype='e')`;
 const rowsOf = (t, minus = "") =>
@@ -44,7 +44,7 @@ const parts = [
 'extensions',(select jsonb_agg(jsonb_build_object('name',e.extname,'schema',n.nspname)) from pg_extension e join pg_namespace n on n.oid=e.extnamespace),
 'unsupported',(select coalesce(jsonb_agg(c.relname),'[]') from pg_class c join pg_namespace n on n.oid=c.relnamespace where ${ours} and c.relkind in ('m','p','f') and ${notExtension("c.oid", "pg_class")}),
 'types',(select coalesce(jsonb_agg(t.typname),'[]') from pg_type t join pg_namespace n on n.oid=t.typnamespace where ${ours} and t.typtype in ('e','d') and ${notExtension("t.oid", "pg_type")}),
-'sequences',(select coalesce(jsonb_agg(jsonb_build_object('schema',schemaname,'name',sequencename,'type',data_type::text,'last',last_value)),'[]') from pg_sequences where schemaname in ('public','gt_internal')),
+'sequences',(select coalesce(jsonb_agg(jsonb_build_object('schema',schemaname,'name',sequencename,'type',data_type::text,'last',last_value)),'[]') from pg_sequences where schemaname in ('public','gt_internal','gt_links')),
 'prints',${prints}`,
   `'tables',(select jsonb_agg(jsonb_build_object('schema',n.nspname,'name',c.relname,'rls',c.relrowsecurity,'force',c.relforcerowsecurity,
    'columns',(select jsonb_agg(jsonb_build_object('name',a.attname,'type',format_type(a.atttypid,a.atttypmod),'required',a.attnotnull,'identity',a.attidentity,'generated',a.attgenerated,'default',pg_get_expr(ad.adbin,ad.adrelid)) order by a.attnum) from pg_attribute a left join pg_attrdef ad on ad.adrelid=a.attrelid and ad.adnum=a.attnum where a.attrelid=c.oid and a.attnum>0 and not a.attisdropped),
@@ -52,7 +52,7 @@ const parts = [
   `'constraints',(select coalesce(jsonb_agg(jsonb_build_object('table',format('%I.%I',n.nspname,c.relname),'name',k.conname,'type',k.contype,'target',(select fn.nspname||'.'||f.relname from pg_class f join pg_namespace fn on fn.oid=f.relnamespace where f.oid=k.confrelid),'def',pg_get_constraintdef(k.oid))),'[]') from pg_constraint k join pg_class c on c.oid=k.conrelid join pg_namespace n on n.oid=c.relnamespace where ${ours} and k.contype in ('p','u','x','c','f')),
 'indexes',(select coalesce(jsonb_agg(pg_get_indexdef(i.indexrelid)),'[]') from pg_index i join pg_class c on c.oid=i.indrelid join pg_namespace n on n.oid=c.relnamespace where ${ours} and not exists(select from pg_constraint k where k.conindid=i.indexrelid and k.contype in ('p','u','x'))),
 'triggers',(select coalesce(jsonb_agg(pg_get_triggerdef(t.oid)),'[]') from pg_trigger t join pg_class c on c.oid=t.tgrelid join pg_namespace n on n.oid=c.relnamespace where ${ours} and not t.tgisinternal),
-'policies',(select coalesce(jsonb_agg(to_jsonb(p)),'[]') from pg_policies p where schemaname in ('public','gt_internal'))`,
+'policies',(select coalesce(jsonb_agg(to_jsonb(p)),'[]') from pg_policies p where schemaname in ('public','gt_internal','gt_links'))`,
   `'functions',(select coalesce(jsonb_agg(jsonb_build_object('id',p.oid::regprocedure::text,'schema',n.nspname,'def',pg_get_functiondef(p.oid))),'[]') from pg_proc p join pg_namespace n on n.oid=p.pronamespace where ${ours} and p.prokind in ('f','p') and ${notExtension("p.oid", "pg_proc")})`,
   `'views',(select coalesce(jsonb_agg(jsonb_build_object('name',format('%I.%I',n.nspname,c.relname),'options',array_to_string(c.reloptions,','),'def',pg_get_viewdef(c.oid)) order by c.relname),'[]') from pg_class c join pg_namespace n on n.oid=c.relnamespace where c.relkind='v' and ${ours} and ${notExtension("c.oid", "pg_class")}),
 'grants',(select coalesce(jsonb_agg(g),'[]') from (
@@ -246,7 +246,7 @@ async function verify(folder) {
     await client.connect();
     const go = (sql, args) => client.query(sql, args);
     await go(
-      "set timezone='UTC'; set check_function_bodies=off; create schema gt_internal; create schema auth; create schema extensions;",
+      "set timezone='UTC'; set check_function_bodies=off; create schema gt_internal; create schema gt_links; create schema auth; create schema extensions;",
     );
     for (const role of ["anon", "authenticated", "service_role"])
       await go("create role " + role);
@@ -348,6 +348,11 @@ async function verify(folder) {
           .d,
         v.def,
       );
+    if (!b.functions.some((f) => f.id === "gt_links.document(text)")) {
+      const warning = "Shared document function missing. Take a fresh backup before release.";
+      if (action !== "verify") throw Error(warning);
+      console.warn(warning);
+    }
     if (action === "rehearse") {
       const { ip, directory } = (await go(
         "select host(inet_server_addr()) ip, current_setting('data_directory') directory",
