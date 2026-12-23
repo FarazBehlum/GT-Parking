@@ -51,6 +51,8 @@ The [online rates](../app/book/options.ts) are final USD amounts in cents. They 
 | Daily | $30 | Eastern departure date minus arrival date, minimum one day, up to 31 days |
 | Monthly | $750 | Through the day before the next monthly anniversary, with manual renewal |
 
+Prices include tax. Checkout shows the [change and refund terms](decisions.md#d-096--online-change-and-refund-terms) and requires agreement before payment. Staff decide each refund.
+
 A single checkout pays the entire stay. There is no manual 5% fee, split payment or recurring charge. Online customers do not sign in to the employee application or choose a numbered space.
 
 ## Isolated sandbox

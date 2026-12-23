@@ -439,3 +439,7 @@
   color: var(--blue);
   border: 1px solid #9fb2c9;
 }
+/* The spam trap must stay hidden. A filled-in value rejects the booking. */
+.gtBook input[hidden] {
+  display: none;
+}

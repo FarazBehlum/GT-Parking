@@ -460,3 +460,15 @@ Extend [D-083](#d-083--payment-review-fixes-and-hold-release) and [D-089](#d-089
 - If cleanup finds a paid Square order with no verified notice ten minutes after the hold ended, it leaves one shift note. It does not confirm a stay or post an advance. The signed notification remains the only way to confirm.
 
 The [migration](../supabase/migrations/20261222230500_unreported_online_payments.sql) must be applied before the app code. Keep the one-day guest retention for now.
+
+## D-096 · Online change and refund terms
+
+The owner set these terms on December 22, 2026. They settle the open policy questions in [D-078](#d-078--online-reservations).
+
+- **Cancellations.** Ask customers to cancel at least 24 hours before arrival. This is a recommendation, not a cutoff. Staff decide each refund.
+- **Early departures.** Staff usually refund a driver who leaves early and tells the office. The amount and approval stay at their discretion. Nothing is calculated or refunded automatically.
+- **Tax.** For now, online prices include tax. Do not add tax at checkout.
+- **Payment problems.** Any staff member can handle payment reviews and refunds. A Square refund must be issued in Square and recorded separately in GT Parking.
+- **Confirmation.** Emails stay on hold until the business email is ready ([D-082](#d-082--booking-confirmation-emails)). The confirmation page asks customers to take a screenshot.
+
+Show the terms before payment and require agreement. State that refunds are not guaranteed, so the page promises no more than the policy does.

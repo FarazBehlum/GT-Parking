@@ -91,6 +91,7 @@ try {
       );
       await paid.page.getByText("CNF-000042").waitFor({ timeout: 25000 });
       assert.equal(paid.calls() >= 3, true);
+      await paid.page.getByText(/Take a screenshot of this page now/).waitFor();
       // Leaving Square without paying still ends with the hold.
       const left = await open(width, "/book", () => ({ state: "expired" }));
       await left.page

@@ -83,7 +83,10 @@ try {
     await page.getByLabel("Full name").waitFor();
     await fits();
     assert.equal(await page.getByLabel("Full name").isEditable(), false);
-    await page.getByRole("checkbox").check();
+    assert.equal(await page.locator("input[name=website]").isVisible(), false);
+    await page.getByText(/at least 24 hours before arrival/).waitFor();
+    await page.getByText(/refunds aren’t guaranteed/).waitFor();
+    await page.getByRole("checkbox", { name: /tax included/ }).check();
     await button(/Preview checkout/).press("Enter");
     await page.getByText(/Apple Pay on supported devices/).waitFor();
     await button(/Simulate payment/).click();

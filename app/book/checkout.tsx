@@ -538,14 +538,28 @@ export default function Checkout({
                   Pay on supported devices at Square checkout.
                 </p>
               )}
+              {!wallet && (
+                <p className="bookHint" id="book-terms">
+                  <strong>Changes and refunds.</strong> If your plans change,
+                  please call us at least 24 hours before arrival. If you need
+                  to leave early, let the office know. Staff review each refund
+                  request, and refunds aren’t guaranteed.
+                </p>
+              )}
               <label className="bookAgree">
-                <input type="checkbox" required name="terms" />
+                <input
+                  type="checkbox"
+                  required
+                  name="terms"
+                  aria-describedby={wallet ? undefined : "book-terms"}
+                />
                 {wallet ? (
                   "I understand this is a Sandbox test and no real space will be reserved."
                 ) : (
                   <>
-                    I agree to pay {dollars(total)} in full. My space is
-                    confirmed only after payment is verified.
+                    I agree to pay {dollars(total)} in full, tax included, and
+                    to the change and refund terms above. My space is confirmed
+                    only after payment is verified.
                   </>
                 )}
               </label>
@@ -653,7 +667,7 @@ export default function Checkout({
                   ? "Square verified the test payment. No money was collected and no real parking space was reserved."
                   : preview
                     ? "This example did not reserve a space."
-                    : "Save your confirmation number. Show it at the office when you arrive."}
+                    : "Take a screenshot of this page now. We don’t send a confirmation email. Show your confirmation number at the office when you arrive."}
               </p>
               {sampleDetails && (
                 <button className="bookNext" onClick={back}>
@@ -766,7 +780,7 @@ export default function Checkout({
                     ? "Demo checkout · no charge"
                     : wallet
                       ? "Square Sandbox · no charge"
-                      : "Payment handled by Square"}
+                      : "Tax included · Payment handled by Square"}
                 </small>
               </div>
             )}

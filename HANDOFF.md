@@ -78,7 +78,7 @@ Still to do:
 1. Owner: create the Postmark account and a server, then add the `gttruckparking.com` sender domain. Add Postmark's DKIM and Return-Path records at the DNS provider, plus a DMARC record. New Postmark accounts can only send to their own domain until Postmark approves them, so request approval early.
 2. Apply the migration in the isolated Sandbox project and run cleanup with the test token. Confirm the queued row, the `sent` state and the activity entry.
 3. Before launch, make one real booking to an inbox the owner controls. Check that it arrives, isn't in spam, and that replies reach the office Gmail.
-4. Add the cancellation terms to the email once they're decided.
+4. Add the [cancellation terms](docs/decisions.md#d-096--online-change-and-refund-terms) to the email, and remove the no-email wording from the confirmation page.
 5. If the iPhone test worker is restarted with this code, it will queue emails in its in-memory database but never send them. That's harmless.
 
 ## Review findings
@@ -124,8 +124,8 @@ Found in Claude's review of b4c6479. Findings 1 to 4 are fixed in [D-083](docs/d
 
 ## Open questions
 
-- Cancellation and refund terms shown before payment. Today the checkbox says only "I agree to pay $X in full. My space is confirmed only after payment is verified."
-- Who handles payment reviews and refunds. A refund made only in the PMS doesn't refund Square.
+- **Settled:** cancellation and refund terms, tax and the screenshot reminder ([D-096](docs/decisions.md#d-096--online-change-and-refund-terms)).
+- **Settled:** any staff member handles payment reviews and refunds. A refund made only in the PMS doesn't refund Square. Confirm who has Square access.
 - Confirmation emails are on hold ([D-082](docs/decisions.md#d-082--booking-confirmation-emails)). Postmark and the sender `reservations@gttruckparking.com` are chosen. Still open: when to resume, the cancellation wording in the email, and whether staff one-click sends ([D-061](docs/decisions.md#d-061--one-click-email-in-the-demo), R-077) should move to Postmark next.
 - Monthly autopay. Online monthly bookings currently cover the first month, with manual renewal.
 - Launch timing for online checkout. The site shows $30 daily and $750 for the first month. Leave the request form and phone fallback in place.
