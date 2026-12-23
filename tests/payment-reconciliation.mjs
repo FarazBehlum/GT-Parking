@@ -1,17 +1,15 @@
-import { squareLookup } from "../tools/square-lookup.mjs";
+import { testCredentials } from "./receiver-credentials.mjs";
+import { prepareReceiver } from "../tools/receiver-credentials.mjs";
 import { rehearsalSchema } from "./booking-fixture.mjs";
 import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
 import { once } from "node:events";
 import { PGlite } from "@electric-sql/pglite";
-import { receiver } from "../tools/production-receiver.mjs";
-import { reconciler } from "../tools/payment-reconciliation.mjs";
 
 export async function testReconciliation(source, checkout) {
   const db = new PGlite({ loadDataDir: await source.dumpDataDir("none") });
-  const location = "test-location";
-  const merchant = "fixture";
-  const signingKey = "local-test";
+  const credentials = testCredentials();
+  const { merchant, location, signingKey } = credentials;
   const original = {
     id: "first",
     order_id: "order-" + checkout.token,
@@ -24,32 +22,30 @@ export async function testReconciliation(source, checkout) {
   let current = original,
     requests = 0,
     outage = true;
-  const reconcile = reconciler({
+  const server = prepareReceiver({
     db,
-    location,
-    getPayment: squareLookup({
-      merchant,
-      location,
-      token: "fictional",
-      request: async (url) => {
-        requests++;
-        if (outage) return new Response(null, { status: 429 });
-        return Response.json(
-          url.endsWith("/locations/" + location)
-            ? {
-                location: {
-                  id: location,
-                  merchant_id: merchant,
-                  status: "ACTIVE",
-                  currency: "USD",
-                },
-              }
-            : { payment: current },
-        );
-      },
-    }),
+    credentials,
+    request: async (url, options) => {
+      assert.equal(
+        options.headers.Authorization,
+        "Bearer fictional-access-token",
+      );
+      requests++;
+      if (outage) return new Response(null, { status: 429 });
+      return Response.json(
+        url.endsWith("/locations/" + location)
+          ? {
+              location: {
+                id: location,
+                merchant_id: merchant,
+                status: "ACTIVE",
+                currency: "USD",
+              },
+            }
+          : { payment: current },
+      );
+    },
   });
-  const server = receiver({ merchant, signingKey, location, reconcile });
   const count = async (table) =>
     (await db.query("select count(*)::int n from " + table)).rows[0].n;
   const receipts = () => count("payments");

@@ -2,6 +2,8 @@
 
 ## 2026-12-23
 
+- Cross-checked Square account and location displays. Prepared [encrypted credential handling](docs/online-booking.md#square-production-preparation) and fictional integration tests without installing anything.
+
 - Reviewed hosted booking permissions without changes and prepared [Square payment verification](docs/online-booking.md#square-production-preparation) with simulated responses.
 
 - Tested a restricted payment receiver login with independent local PostgreSQL connections. See [permissions and remaining checks](docs/online-booking.md#square-production-preparation).

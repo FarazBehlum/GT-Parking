@@ -1,3 +1,5 @@
+import { parseCredentials } from "../tools/receiver-credentials.mjs";
+import { fixture } from "./receiver-credentials.mjs";
 import { bootstrapBookings, rehearsalSchema } from "./booking-fixture.mjs";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
@@ -122,7 +124,11 @@ try {
     "start",
   );
   started = true;
-  const receiverPassword = randomBytes(32).toString("hex");
+  const receiverPassword = parseCredentials((name) =>
+    name === "receiver-db-password"
+      ? randomBytes(32).toString("hex")
+      : fixture[name],
+  ).password;
   for (let i = 0; i < 3; i++) {
     if (i === 1) {
       await bootstrapBookings({ exec: (sql) => clients[0].query(sql) });
