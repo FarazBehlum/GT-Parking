@@ -17,6 +17,18 @@
 
 The December 17 local rehearsal loaded 23 migrations. Two simulated employee sessions competed for one space. One booking succeeded, and a cold restore matched spaces, rentals, payments and customers. This covers a disposable PostgreSQL cluster. Hosted sign-in and disaster recovery require separate verification.
 
+## December 23 credential storage review
+
+This was a read-only review before any Square secret is stored. Nothing was installed, deployed or activated.
+
+- **Provider coverage.** Hetzner lists encryption at rest of Cloud data and backups as the [client's responsibility](https://docs.hetzner.com/general/security-and-identify/technical-and-organizational-measures/). Do not rely on the provider to encrypt disks, images or snapshots.
+- **What the credential files protect.** Encrypted [credential files](online-booking.md#square-production-preparation) are unreadable if copied alone. They do not protect against a copy of the whole disk, because the host key is stored on it too, or against a server administrator.
+- **Who can restore copies.** Hetzner describes [creating a server from a backup or snapshot](https://docs.hetzner.com/cloud/servers/backups-snapshots/faq/). Snapshots outlive the server and can move between projects. The pages reviewed do not say which project roles can restore. The project's members, API tokens and existing copies are **not yet checked**. This needs the owner's console sign-in.
+- **Recovery plan.** Never depend on the server's copy of a secret. If the server is lost or rebuilt, issue new values and enter them again. If a disk copy or administrator access may be exposed, replace the Square token, signing key and database password, then delete the old copies.
+- **Entry method.** A fictional value passed through the server's built-in encryption tool and back without being saved to a file. The owner can type each value into a hidden system prompt, so no custom script is needed. The prompt itself has not been used yet.
+
+**Open:** the owner has not yet chosen how to [store the secrets](roadmap.md#open-questions-before-live-use).
+
 ## December 23 disabled Production webhook
 
 Square Developer Console showed one **Disabled** Production subscription for the [booking endpoint](online-booking.md#square-production-preparation) with two events. The console creation form lacked an off switch, so the operator used Square API Explorer with enabled set to false. Square returned HTTP 200 and the reloaded subscription list confirmed the disabled state. The separate Sandbox subscription remained enabled. No production receiver or payment was activated.

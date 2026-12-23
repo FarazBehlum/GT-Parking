@@ -48,6 +48,7 @@ Also added on December 18 at the operator’s request: marking the rest of an in
 
 Track evidence and open decisions in the [December 22 launch review](production.md#december-22-launch-review). Local recovery and container tests passed. Hosted recovery, cutover approval and the business decisions below remain open.
 
+- Should the Square secrets stay on the server in encrypted files, or be entered again after each restart so disk copies never hold them? See the [storage review](production.md#december-23-credential-storage-review).
 - Should live online booking use the current staff database or a verified copy? Both must keep every record ([D-097](decisions.md#d-097--hosted-staff-app-is-live)).
 - Settled by [D-096](decisions.md#d-096--online-change-and-refund-terms): cancellation and refund terms for [online parking](online-booking.md), and who handles payment reviews.
 
