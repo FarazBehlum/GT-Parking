@@ -1572,6 +1572,10 @@ button.accountRow:hover {
   padding: 0;
   margin: 0;
 }
+.groupFields input:not([type="checkbox"]),
+.groupFields select {
+  min-height: 44px;
+}
 .groupGrid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(46px, 1fr));

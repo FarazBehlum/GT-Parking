@@ -3,6 +3,7 @@ import { useState } from "react";
 import {
   calendarDays,
   dailyRate,
+  dailyTotal,
   day,
   ledger,
   money,
@@ -71,12 +72,13 @@ export function ReservationFields({ d, stay }: { d: Data; stay: Rental }) {
       day(original.rate_start || original.checked_in || original.arrival),
       outDate(original),
     );
-  const daily = plan === "standard" ? dailyRate : 0;
+  const custom = plan === "custom";
+  const daily = custom ? Number(price) : plan === "standard" ? dailyRate : 0;
   const total =
     plan === "keep"
       ? original.price
       : daily
-        ? days * daily
+        ? dailyTotal(days, daily)
         : price
           ? Number(price)
           : null;
@@ -158,17 +160,18 @@ export function ReservationFields({ d, stay }: { d: Data; stay: Rental }) {
       <fieldset className="stayPrice">
         <legend>Charges</legend>
         {original.months?.length ? (
-          <>
-            <input type="hidden" name="ratePlan" value="keep" />
-            <small>
-              Confirmed invoices stay fixed. Change the rate at renewal.
-            </small>
-          </>
+          <small>
+            Confirmed invoices stay fixed. Change the rate at renewal.
+          </small>
         ) : null}
+        <input
+          type="hidden"
+          name="ratePlan"
+          value={custom ? "standard" : plan}
+        />
         <label>
           Agreed rate
           <select
-            name="ratePlan"
             disabled={!!original.months?.length}
             value={plan}
             onChange={(e) => {
@@ -183,6 +186,9 @@ export function ReservationFields({ d, stay }: { d: Data; stay: Rental }) {
             <option disabled={!days} value="standard">
               Daily · {money(dailyRate)}
             </option>
+            <option disabled={!days} value="custom">
+              Daily · Custom rate
+            </option>
             <option value="monthly">Monthly · Custom amount</option>
             <option value="fixed">Fixed total</option>
           </select>
@@ -190,13 +196,30 @@ export function ReservationFields({ d, stay }: { d: Data; stay: Rental }) {
         {!days && <small>Set a departure date to use daily rates.</small>}
         {plan !== "keep" && (
           <>
-            {daily ? (
-              <>
-                <small>
-                  {days} × {money(daily)}
-                </small>
-                <input name="price" type="hidden" value={total ?? ""} />
-              </>
+            {custom && (
+              <label>
+                Rate per day ($) *
+                <input
+                  required
+                  type="number"
+                  name="dailyRate"
+                  step="0.01"
+                  min="0.01"
+                  inputMode="decimal"
+                  value={price}
+                  onChange={(e) => setPrice(e.target.value)}
+                />
+              </label>
+            )}
+            {custom || daily ? (
+              daily > 0 && (
+                <>
+                  <small>
+                    {days} × {money(daily)}
+                  </small>
+                  <input name="price" type="hidden" value={total ?? ""} />
+                </>
+              )
             ) : (
               <label>
                 {plan === "monthly" ? "Monthly amount" : "Fixed total"} ($) *

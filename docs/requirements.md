@@ -191,4 +191,6 @@
 
 - R-115. [Limit unpaid holds](online-booking.md#unpaid-hold-limits) across all booking processes. Count retries only once, release capacity after expiry or cancellation and keep the [customer host](online-booking.md#customer-booking-host) separate from employee and Sandbox routes.
 
+- R-116. Let any approved employee agree a [custom amount per day](decisions.md#d-099--custom-daily-rate) on new, group, backdated and later-priced daily stays, or on an existing stay with a reason. Show the days, rate and total before saving. Use the stay's own rate for date changes, extra days and customer documents. Keep $30 as the default and leave online prices unchanged.
+
 [Setup](../README.md)

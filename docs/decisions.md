@@ -485,3 +485,16 @@ On December 22, 2026 the owner confirmed that employees use the hosted staff app
 ## D-098 · Customer host and unpaid holds
 
 Prepare book.gttruckparking.com on the existing host with checkout closed by default. Keep the request form in place. Extend [D-097](#d-097--hosted-staff-app-is-live) with [shared unpaid hold limits](online-booking.md#unpaid-hold-limits). Two per network and ten in total are proposed starting values pending owner review. Preparation grants no deployment or payment approval.
+
+## D-099 · Custom daily rate
+
+On December 23, 2026 the owner asked for custom parking amounts because demand is high, and chose an amount **per day** over one total for the stay. This extends [D-076](#d-076--card-fee-at-payment), which set a single $30 quote for new daily stays.
+
+- Keep $30 as the default and add [Daily · Custom rate](../README.md#custom-daily-rate) wherever staff price a daily stay.
+- Save it as a normal daily stay with its own rate, so date changes, extra days, invoices and reports need no separate rules.
+- Let any approved employee set it, as with other agreed rates. Only a change to an existing stay needs a reason.
+- Let the database check the rate and total. A request without a custom rate still costs $30, so open pages and online booking are unaffected. An app update that reaches staff before the database update is refused, never mispriced.
+- Leave existing stays and online prices unchanged.
+- Set no minimum or maximum. Whether to add one is an [open question](roadmap.md#open-questions-before-live-use).
+
+Going live needs a verified backup and the owner's approval under [D-097](#d-097--hosted-staff-app-is-live). Apply the database update before the app.

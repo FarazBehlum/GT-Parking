@@ -2,6 +2,8 @@
 
 ## 2026-12-23
 
+- Added a [custom daily rate](README.md#custom-daily-rate) for walk-ins, reservations, group bookings, backdated check-ins and rate changes. Tested on fictional data only. The hosted staff app still needs its [database update](supabase/migrations/20261223200000_custom_daily_rate.sql), a verified backup and the owner's approval.
+
 - Verified encrypted credential delivery with five fictional values in a temporary Linux service. The [receiver](docs/online-booking.md#square-production-preparation) remains undeployed.
 
 - Verified the Square Production location and associated merchant by read-only API. Rehearsed fictional Linux credentials and corrected the [loader](tools/receiver-credentials.mjs) for systemd access lists. No deployment.

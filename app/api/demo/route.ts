@@ -277,6 +277,13 @@ async function withDiscounts(pending: Promise<PGlite>) {
       "utf8",
     ),
   );
+  await db.exec(
+    readFileSync(
+      process.cwd() +
+        "/supabase/migrations/20261223200000_custom_daily_rate.sql",
+      "utf8",
+    ),
+  );
   return db;
 }
 let ready: Promise<PGlite> | undefined;

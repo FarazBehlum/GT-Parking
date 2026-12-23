@@ -61,7 +61,15 @@ Before a company check-in, select an authorized driver or confirm a new one with
 
 ## Rates and printing
 
-Select the agreed rate when booking. Daily parking is $30 regardless of the expected payment method. Count the calendar days between arrival and departure with a one-day minimum. Monday to Tuesday and Monday to Monday each cost one day. Monday to Wednesday costs two. Monthly stays start with one negotiated amount. Staff confirm each additional month. For a walk-in with no expected departure, choose **Set price later** and price the stay before checkout.
+Select the agreed rate when booking. Daily parking is $30 regardless of the expected payment method, unless staff agree a [custom daily rate](#custom-daily-rate). Count the calendar days between arrival and departure with a one-day minimum. Monday to Tuesday and Monday to Monday each cost one day. Monday to Wednesday costs two. Monthly stays start with one negotiated amount. Staff confirm each additional month. For a walk-in with no expected departure, choose **Set price later** and price the stay before checkout.
+
+### Custom daily rate
+
+When demand is high, choose **Daily · Custom rate** and enter the **Rate per day**. The form shows the days, rate and total before saving. For example, 3 days × $45.00 is $135.00. It is available for walk-ins, reservations, group bookings (one rate for every space), backdated check-ins and when setting a price later. Any approved employee can use it, and new bookings need no reason.
+
+The stay keeps its own rate. Date changes, extra days at checkout and customer documents all use it. To change the rate on an existing stay, open **Edit reservation → Agreed rate**, choose **Daily · Custom rate** and give a reason. $30 stays the default and online booking is unchanged. See [D-099](docs/decisions.md#d-099--custom-daily-rate).
+
+**Not live yet.** The hosted staff app needs the [database update](supabase/migrations/20261223200000_custom_daily_rate.sql) first, then the new app version.
 
 ### Card processing fee
 
@@ -235,7 +243,7 @@ Select a booking bar to open the stay. To book, select an open day, then a later
 
 Open **Stays**, choose a reservation and select **Edit dates**. Change arrival, departure or both. Review availability, charges, payments and the new balance, then choose **Save dates**. **Back to stay** discards the draft. Reopen **Invoices & receipts** to prepare a revised confirmation.
 
-For a parked truck, change only the departure date. Closed and cancelled stays keep their history. Daily stays use the original daily rate. Monthly and fixed quotes keep the agreed total. If the revised price falls below net payments, review the payments before shortening the stay.
+For a parked truck, change only the departure date. Closed and cancelled stays keep their history. Daily stays use their own agreed daily rate. Monthly and fixed quotes keep the agreed total. If the revised price falls below net payments, review the payments before shortening the stay.
 
 Choose **Edit reservation** to select the correct customer and vehicle, update notes or payment terms, or change the rate. Every employee with access can change the agreed rate with a reason. Check the new balance. Reassigning a stay also reassigns its existing payment history. Use **Customers → Edit profile** or **Edit vehicle** for corrections that should appear on all linked stays.
 

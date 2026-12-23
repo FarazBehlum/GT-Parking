@@ -5,6 +5,7 @@ import {
   call,
   calendarDays,
   dailyRate,
+  dailyTotal,
   day,
   endOfStay,
   ledger,
@@ -37,18 +38,20 @@ export function GroupBooking({
   const [units, setUnits] = useState<Record<number, number>>({});
   const [plan, setPlan] = useState("standard"),
     [monthly, setMonthly] = useState(""),
+    [customRate, setCustomRate] = useState(""),
     [leaseTotal, setLeaseTotal] = useState("");
   const [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [saved, setSaved] = useState<number[]>([]);
   const days = calendarDays(arrival, departure);
   const lease = plan === "lease";
+  const custom = plan === "custom";
   const price =
     plan === "monthly"
       ? Number(monthly)
       : lease
         ? Number(leaseTotal)
-        : days * dailyRate;
+        : dailyTotal(days, custom ? Number(customRate) : dailyRate);
   const { fits } = ledger(d);
   const start = days
     ? Math.max(Date.now(), Date.parse(stamp(arrival + "T00:00")))
@@ -120,7 +123,8 @@ export function GroupBooking({
                 bookingName: String(data.get("bookingName")).trim(),
                 arrivalDate: arrival,
                 departureDate: departure,
-                ratePlan: plan,
+                ratePlan: custom ? "standard" : plan,
+                ...(custom && { dailyRate: customRate }),
                 price,
                 terms:
                   plan === "monthly" ? "advance" : String(data.get("terms")),
@@ -234,6 +238,7 @@ export function GroupBooking({
               Rate per space
               <select value={plan} onChange={(e) => setPlan(e.target.value)}>
                 <option value="standard">Daily · {money(dailyRate)}</option>
+                <option value="custom">Daily · Custom rate</option>
                 <option value="monthly">Monthly agreement</option>
                 <option value="lease">Fixed-term lease</option>
               </select>
@@ -257,6 +262,20 @@ export function GroupBooking({
                   through the departure date, including days a truck is away.
                 </small>
               </>
+            )}
+            {custom && (
+              <label>
+                Rate per day for each space ($)
+                <input
+                  required
+                  type="number"
+                  min="0.01"
+                  step="0.01"
+                  inputMode="decimal"
+                  value={customRate}
+                  onChange={(e) => setCustomRate(e.target.value)}
+                />
+              </label>
             )}
             {plan === "monthly" && (
               <label>
@@ -297,6 +316,9 @@ export function GroupBooking({
               <textarea name="notes" />
             </label>
             <p>
+              {custom &&
+                price > 0 &&
+                `${days} ${days === 1 ? "day" : "days"} × ${money(Number(customRate))} = `}
               {money(price)} per space ·{" "}
               <strong>{money(price * spaces.length)} total</strong>
             </p>

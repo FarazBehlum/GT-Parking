@@ -81,7 +81,8 @@ export function PriorWalk({
           : "";
   const start = arrival !== undefined && !error ? local.slice(0, 10) : "";
   const monthly = plan === "monthly";
-  const daily = plan === "standard";
+  const custom = plan === "custom";
+  const daily = custom || plan === "standard";
   const months = monthly && start ? monthCount(start, today) : 0;
   const end = monthly
     ? months
@@ -96,7 +97,7 @@ export function PriorWalk({
           Math.ceil((now.getTime() - arrival!) / 86400000),
         )
       : 0;
-  const unit = daily ? dailyRate * 100 : cents(amount);
+  const unit = plan === "standard" ? dailyRate * 100 : cents(amount);
   const total = unit * (daily ? days : monthly ? months : 1);
   const entries = payments.map((p) => ({
     ...p,
@@ -178,7 +179,7 @@ export function PriorWalk({
         <label>
           Parking rate *
           <select
-            name="ratePlan"
+            data-draft="ratePlan"
             required
             value={plan}
             onChange={(e) => {
@@ -189,12 +190,24 @@ export function PriorWalk({
             <option value="">Choose rate</option>
             <option value="monthly">Monthly</option>
             <option value="standard">Daily · {money(dailyRate)}</option>
+            <option value="custom">Daily · Custom rate</option>
             <option value="fixed">Agreed total</option>
           </select>
         </label>
-        {plan && !daily && (
+        <input
+          type="hidden"
+          name="ratePlan"
+          value={custom ? "standard" : plan}
+        />
+        {custom && <input type="hidden" name="dailyRate" value={amount} />}
+        {plan && plan !== "standard" && (
           <label>
-            {monthly ? "Rate per month" : "Agreed stay total"} ($) *
+            {monthly
+              ? "Rate per month"
+              : custom
+                ? "Rate per day"
+                : "Agreed stay total"}{" "}
+            ($) *
             <input
               data-draft="priorRate"
               type="number"

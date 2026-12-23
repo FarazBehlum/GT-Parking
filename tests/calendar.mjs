@@ -72,7 +72,7 @@ try {
   await input("companyName").fill("");
   await input("notes").fill("Gate desk test");
   await input("terms").selectOption("advance");
-  await input("ratePlan").selectOption("fixed");
+  await dialog.getByLabel("Agreed rate").selectOption("fixed");
   await input("price").fill("62");
   await click("Save changes");
   assert(await input("reason").evaluate((el) => el.validity.valueMissing));

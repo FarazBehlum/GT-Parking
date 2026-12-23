@@ -57,6 +57,8 @@ Track evidence and open decisions in the [December 22 launch review](production.
 
 - Is 30 days the right life for customer document links ([D-069](decisions.md#d-069--customer-document-links)), and should a paid receipt link last longer?
 
+- Should custom daily rates have a minimum or maximum, and should online prices rise with demand too ([D-099](decisions.md#d-099--custom-daily-rate))?
+
 - How should staff settle a lease that ends early if a credit or refund is agreed?
 
 - Do agreed prices include sales tax? Do [extra charges](../README.md#extra-charges) for services need it?

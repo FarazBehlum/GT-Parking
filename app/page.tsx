@@ -11,6 +11,7 @@ import {
   chargeTotal,
   cardFeeTotal,
   dailyRate,
+  dailyTotal,
   discountTotal,
   localTrial,
   lockTrial,
@@ -114,7 +115,9 @@ function StayPrice({
   const start =
     op === "reserve" ? arrival : stay ? day(stay.checked_in) : today;
   const end = stay ? outDate(stay) || today : departure;
-  const rate = dailyRate;
+  const [customRate, setCustomRate] = useState("");
+  const custom = plan === "custom";
+  const rate = custom ? Number(customRate) : dailyRate;
   const days =
     stay?.departure && !stay.departure_date
       ? Math.max(
@@ -147,7 +150,7 @@ function StayPrice({
             type="date"
             min={day(new Date())}
             name="departure"
-            required={op === "reserve" || plan === "standard"}
+            required={op === "reserve" || plan === "standard" || custom}
             value={departure}
             onChange={(e) => setDeparture(e.target.value)}
           />
@@ -167,7 +170,8 @@ function StayPrice({
                 setDeparture(anniversary(start, 1, -1));
             }}
           >
-            <option value="standard">Daily · {money(rate)}</option>
+            <option value="standard">Daily · {money(dailyRate)}</option>
+            <option value="custom">Daily · Custom rate</option>
             <option value="monthly">Monthly · Custom rate</option>
             {op === "reserve" && (
               <option value="lease">Fixed-term lease</option>
@@ -176,7 +180,11 @@ function StayPrice({
           </select>
         </label>
         {plan !== "pending" && (
-          <input type="hidden" name="ratePlan" value={plan} />
+          <input
+            type="hidden"
+            name="ratePlan"
+            value={custom ? "standard" : plan}
+          />
         )}
         {plan === "pending" ? (
           <small>Set the agreed price before checkout.</small>
@@ -228,14 +236,35 @@ function StayPrice({
           </>
         ) : (
           <>
+            {custom && (
+              <label>
+                Rate per day ($) *
+                <input
+                  name="dailyRate"
+                  type="number"
+                  min="0.01"
+                  step="0.01"
+                  inputMode="decimal"
+                  required
+                  value={customRate}
+                  onChange={(e) => setCustomRate(e.target.value)}
+                />
+              </label>
+            )}
             {days > 0 ? (
-              <>
-                <output aria-live="polite">
-                  {days} {days === 1 ? "day" : "days"} × {money(rate)}{" "}
-                  <strong>{money(days * rate)}</strong>
-                </output>
-                <input type="hidden" name="price" value={days * rate} />
-              </>
+              rate > 0 && (
+                <>
+                  <output aria-live="polite">
+                    {days} {days === 1 ? "day" : "days"} × {money(rate)}{" "}
+                    <strong>{money(dailyTotal(days, rate))}</strong>
+                  </output>
+                  <input
+                    type="hidden"
+                    name="price"
+                    value={dailyTotal(days, rate)}
+                  />
+                </>
+              )
             ) : (
               <small>
                 Enter the stay dates to see the total. For an open-ended
@@ -299,7 +328,7 @@ function EditDates({
     : day(original.rate_start || original.checked_in);
   const days = calendarDays(start, departure);
   const total = original.daily_rate
-    ? days * original.daily_rate
+    ? dailyTotal(days, original.daily_rate)
     : original.price;
   const received = paid(stay) + discountTotal(stay);
   // Extra charges stay on the invoice whatever the dates.
@@ -408,8 +437,8 @@ function EditDates({
                 <output>
                   Extra days × {money(original.daily_rate)}
                   <strong>
-                    {(total - original.price) / original.daily_rate} days · +
-                    {money(total - original.price)}
+                    {Math.round((total - original.price) / original.daily_rate)}{" "}
+                    days · +{money(total - original.price)}
                   </strong>
                 </output>
               ) : null}
@@ -457,6 +486,7 @@ function RevisedDeparture({ stay }: { stay: Rental }) {
           calendarDays(day(stay.rate_start), value),
         )
       : 0;
+  const total = dailyTotal(days, stay.daily_rate || 0);
   return (
     <>
       <label>
@@ -472,11 +502,11 @@ function RevisedDeparture({ stay }: { stay: Rental }) {
       </label>
       {days > 0 && stay.daily_rate && (
         <output aria-live="polite">
-          {days * stay.daily_rate > stay.price && (
-            <>Extra parking +{money(days * stay.daily_rate - stay.price)} · </>
+          {total > stay.price && (
+            <>Extra parking +{money(total - stay.price)} · </>
           )}
           Updated total for {days} {days === 1 ? "day" : "days"} ·{" "}
-          {money(days * stay.daily_rate)}
+          {money(total)}
         </output>
       )}
     </>

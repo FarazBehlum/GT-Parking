@@ -256,6 +256,9 @@ export type Data = {
   }[];
 };
 export const dailyRate = 30;
+// Whole cents, so a rate such as $45.55 totals exactly what the database expects.
+export const dailyTotal = (days: number, rate: number) =>
+  (days * Math.round(rate * 100)) / 100;
 export const zone = "America/New_York";
 export const day = (d: string | Date) =>
   formatInTimeZone(d, zone, "yyyy-MM-dd");
