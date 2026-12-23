@@ -17,6 +17,23 @@
 
 The December 17 local rehearsal loaded 23 migrations. Two simulated employee sessions competed for one space. One booking succeeded, and a cold restore matched spaces, rentals, payments and customers. This covers a disposable PostgreSQL cluster. Hosted sign-in and disaster recovery require separate verification.
 
+## December 23 employee database migration
+
+With explicit owner approval, the employee database received the six [rehearsed booking migrations](#december-23-booking-rehearsal) in one transaction. Supabase recorded **20261223070128** as **online_booking_six_reviewed_steps**. It covers these repository versions in order.
+
+- 20261222001007 online_reservation_checkout
+- 20261222210000 online_payment_review_fixes
+- 20261222220000 online_booking_without_weekly
+- 20261222230100 rotate_expired_booking_links
+- 20261222230200 online_refund_review
+- 20261222230500 unreported_online_payments
+
+Do not reapply these files or replay the hosted transaction. Its safety checks refer to a specific backup. For a new database use the reviewed source migrations. Compare definitions and reconcile history before any migration tooling that assumes identical timestamps.
+
+The final preflight backup passed a local restore and guarded rehearsal after staff activity invalidated earlier snapshots. All original table fingerprints matched that backup when locked, after the six steps, after commit and in a separately restored post-migration backup. Existing function definitions and sequences also matched across backups. Both new tables were empty with row security enabled. The rental trigger was enabled. Of the three API roles, only service_role could execute the booking functions.
+
+No email migration, ledger employee, live payment setup or app deployment was included. The private checkout still points to Booking Test. Logged-out checks verified the sign-in gate, blocked guest requests and public redirect. Obtain separate authorization before provisioning the disabled ledger identity.
+
 ## December 23 missing payment alert
 
 The owner approved one fresh Square Sandbox payment. The test used the Booking Test server API and a fictional daily booking to avoid employee sign-in and live records. It exercised Square Sandbox and the deployed cleanup service on 4ab5be2, without testing the customer browser or a late webhook delivery.
