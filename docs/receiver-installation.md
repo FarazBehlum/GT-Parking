@@ -59,7 +59,7 @@ Tested on fictional data and on a private restore of a fresh live backup. The li
 
 **Still open**
 
-- **Where alerts go.** The five-minute health check detects a stopped, stuck or repeatedly failing receiver, but nothing is sent to anyone yet. The owner needs to choose before the webhook is ever enabled.
+- **Alerts.** The five-minute health check detects a stopped, stuck or repeatedly failing receiver, but nothing is sent to anyone yet. See [alerts](#alerts).
 - **Payments with no matching notice.** The booking app's existing [cleanup check](production.md#december-23-missing-payment-alert) leaves a staff note. It must run against the chosen database when online checkout opens. No separate check was added.
 
 ## Stage 2. Database change
@@ -95,7 +95,7 @@ Prepared December 23. The live database was only read.
 
 ## Stage 3. Install the service
 
-1. Agree where alerts go. Record the state of the staff app, cleanup timer, wallet test worker and the other website.
+1. Record the state of the staff app, cleanup timer, wallet test worker and the other website.
 2. Create the system user, build the reviewed release with [build.sh](../deploy/receiver/build.sh) and install it in its own folder with the database certificate from Supabase.
 3. Set the login's password from the stored encrypted value.
 4. Run check-only mode as the installed service.
@@ -105,6 +105,20 @@ Prepared December 23. The live database was only read.
 8. Repeat step 1 and confirm nothing else changed. Confirm the Production subscription is still **Disabled**.
 
 **Undo.** Stop and disable the service, then disable its database login. The staff app, website and nginx are not involved. Keep the encrypted credentials.
+
+## Alerts
+
+The owner chose [email](decisions.md#d-102--receiver-alerts-by-email). Two ways to send it:
+
+| | Outside monitoring service | Postmark |
+| --- | --- | --- |
+| How it works | The server checks in every five minutes. The service emails the owner if check-ins stop or report a failure. | The server emails the owner itself when it notices a failure. |
+| If the whole server or its network is down | Still alerts, because the check-ins stop | Cannot send |
+| Setup | One account and one private check-in address | Account, sender approval and domain records. Currently [on hold](decisions.md#d-082--booking-confirmation-emails). |
+
+**Recommended: an outside monitoring service, such as Healthchecks.io.** Its free plan covers [20 checks](https://healthchecks.io/pricing/), it alerts when an expected check-in is [late](https://healthchecks.io/docs/configuring_checks/) and it accepts an explicit [failure signal](https://healthchecks.io/docs/http_api/). Confirm email delivery with a test alert during setup. A check-in would carry no payment or customer details, but the service would see when the server checks in and from which address.
+
+The owner creates any account and enters the private check-in address through the hidden prompt. The health check then needs a small addition, tested like the rest of the receiver.
 
 ## What this will not prove
 

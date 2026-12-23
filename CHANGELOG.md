@@ -2,6 +2,8 @@
 
 ## 2026-12-23
 
+- Recorded [D-102](docs/decisions.md#d-102--receiver-alerts-by-email): payment receiver alerts go by email. Compared [ways to send them](docs/receiver-installation.md#alerts). Nothing was set up.
+
 - Added the [payment receiver's limited login and two empty tables](docs/receiver-installation.md#stage-2-result) to the live staff database with owner approval. Verified backups before and after showed no changes to customer, rental or payment records.
 
 - Prepared the [receiver database change](docs/receiver-installation.md#stage-2-preparation) on a fresh backup. Recorded [D-101](docs/decisions.md#d-101--online-bookings-use-the-staff-database). No live change.

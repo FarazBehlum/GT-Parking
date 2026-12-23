@@ -516,3 +516,12 @@ On December 23, 2026 the owner chose the current staff database for live online 
 - The payment receiver gets one limited login that can only record a payment. See the [installation plan](receiver-installation.md#which-database).
 - Every record stays under [D-097](#d-097--hosted-staff-app-is-live).
 - This does not approve a live database change, checkout, the Production webhook or live payments.
+
+## D-102 · Receiver alerts by email
+
+On December 23, 2026 the owner chose email over a note in the staff app for alerts when the [payment receiver](receiver-installation.md#alerts) stops or keeps failing.
+
+- Alerts must work before the Production webhook is enabled. They do not have to exist before the closed service is installed.
+- An alert says only that the receiver needs attention. It carries no payment, customer or booking details.
+- Customer confirmation emails and Postmark stay on hold under [D-082](#d-082--booking-confirmation-emails). This decision does not resume them.
+- The service that sends the alert is still open.

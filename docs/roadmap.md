@@ -50,7 +50,7 @@ Track evidence and open decisions in the [December 22 launch review](production.
 
 - Settled by [D-100](decisions.md#d-100--square-secrets-on-the-server): Square secrets stay on the server in encrypted files. Still open: how to back up the whole server without copying them.
 - Settled by [D-101](decisions.md#d-101--online-bookings-use-the-staff-database): live online bookings use the current staff database.
-- Where should payment receiver alerts go? The [health check](receiver-installation.md#stage-1-results) detects a stopped or failing receiver but tells nobody yet. Both must keep every record ([D-097](decisions.md#d-097--hosted-staff-app-is-live)).
+- Settled by [D-102](decisions.md#d-102--receiver-alerts-by-email): payment receiver alerts go by email. Still open: which service sends them. See the [recommendation](receiver-installation.md#alerts).
 - Settled by [D-096](decisions.md#d-096--online-change-and-refund-terms): cancellation and refund terms for [online parking](online-booking.md), and who handles payment reviews.
 
 - When should customer emails resume? They are on hold. Postmark is the email service and `reservations@gttruckparking.com` the sender ([D-082](decisions.md#d-082--booking-confirmation-emails)), replacing the open service question in [D-061](decisions.md#d-061--one-click-email-in-the-demo). The business domain needs its sender records before live use. Should staff one-click sending move to Postmark too?
