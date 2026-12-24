@@ -2,7 +2,7 @@
 
 ## 2026-12-23
 
-- Started [launch step 3](docs/online-launch.md#step-3-progress) with owner approval. Private owner access is installed and customers still see the request form. No booking has been made.
+- Completed [launch step 3](docs/online-launch.md#step-3-result). The owner made the first real online booking with Apple Pay, then refunded and cancelled it. Each record appeared once. Private access is removed and customers still see the request form. The proxy template now serves the booking page's tab icon.
 
 - Completed [launch step 2](docs/online-launch.md#step-2-result) with owner approval. The booking page and its limited login are installed and closed to customers, and Square's Production payment notices now go to the receiver. No online payment has been taken. Backups before and after matched.
 

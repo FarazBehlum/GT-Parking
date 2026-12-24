@@ -1,6 +1,6 @@
 # Online payment launch plan
 
-**Status, December 23, 2026: steps [1](#step-1-result) and [2](#step-2-result) are done. Step 3 is approved and [in progress](#step-3-progress). Step 4 is not approved.** The booking page is installed but closed to customers. Square's Production payment notices are on. No online payment has been taken and customer emails are off.
+**Status, December 23, 2026: steps [1](#step-1-result), [2](#step-2-result) and [3](#step-3-result) are done with owner approval. Step 4 is not approved.** The booking page is installed but closed to customers. Square's Production payment notices are on. One real booking was paid and refunded. Customer emails are off.
 
 The owner asked for the quickest route, with remaining tests after launch ([D-103](decisions.md#d-103--launch-first-then-keep-testing)). The booking page is already designed and tested in the [Sandbox](online-booking.md#private-sandbox-checkout). This plan connects it to the real Square account and the staff database. It does not redesign it.
 
@@ -68,7 +68,7 @@ Installed on December 23 (03:53 to 04:03 UTC on December 24) with owner approval
 - **Square.** The one existing Production subscription is enabled. Its address, events and signing key are unchanged.
 - **Unchanged.** The staff app, its cleanup, the wallet worker, the other website and nginx kept running without a restart. The public addresses answer as before.
 
-**Not confirmed yet:** delivery of a genuine Square notice (item 6 above). It needs the next ordinary card sale in Square. A real payment link, Apple Pay and a real payment are for step 3.
+Delivery of a genuine Square notice was confirmed in [step 3](#step-3-result).
 
 ## Step 3. First real booking
 
@@ -83,13 +83,25 @@ Square [keeps its processing fee](https://squareup.com/us/en/press/policy-and-pr
 
 **Stop if** the payment is not recorded once, for the right amount, on the right stay.
 
-### Step 3 progress
+### Step 3 result
 
-The owner approved step 3 on December 23. Private access is installed. The page opened at iPhone width and found real availability with no hold created, and visitors without the link still reach the request form. **Next:** confirm a genuine notice from an ordinary Square sale, take a fresh backup, then give the owner the link. No booking has been made.
+Completed on December 23 (04:12 to 04:46 UTC on December 24) with owner approval.
+
+- **Ordinary sale.** The owner made a one-cent card sale in Square. Its notices arrived within seconds and were logged as **unrelated**. No booking, stay or payment was created.
+- **Booking.** The owner booked one day through a private link on an iPhone and paid $30 with Apple Pay. The owner reported using Apple Pay. Square's payment record does not name the wallet.
+- **Records.** Square sent several notices. The staff app has one reservation, one $30 advance and the right dates, on a space with no clash. The advance was recorded five seconds after payment.
+- **Refund.** A full refund in Square left one shift note and changed nothing else.
+- **Clearing up.** Staff recorded the refund against the original receipt, which brought the stay to zero, then cancelled the reservation. The space is free for those dates.
+- **Backups.** One before the booking and one after the cancellation passed their restore tests.
+- **Access.** The private link is removed. Visitors reach the request form.
+
+**Not tested live:** an abandoned checkout, a monthly booking, Google Pay or a declined card. The Sandbox and fictional tests cover abandoned and monthly bookings.
+
+**When a customer is refunded.** Issue the refund in Square. In the staff app open the stay, choose **Adjust** beside the payment, then **Record refund**. Choose **Cancel reservation** if the stay is off. Then mark the note done under **Front desk → Shift notes**. Recording a refund needs a manager or admin.
 
 ## Step 4. Open
 
-1. Remove the private access file and serve the page's tab icon, which the proxy currently refuses.
+1. Update the installed proxy file from the template, which now also serves the page's tab icon.
 2. Check occupied, reserved, blocked and overdue spaces against the lot. Online booking can sell any open space. To keep some back, block them in the staff app first.
 3. Confirm the prices: **$30 per day and $750 for the first month**, tax included. Custom rates set at the desk do not change them.
 4. Tell staff that bookings arrive as reservations, that problems appear as shift notes and that refunds are issued in Square.

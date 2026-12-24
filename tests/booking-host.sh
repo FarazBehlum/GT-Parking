@@ -51,13 +51,13 @@ closed() {
   for path in / /book /book?return=1; do
     test "$(get "$path" '%{redirect_url}' | tail -n 1)" = 'https://gttruckparking.com/#reserve'
   done
-  for path in /book/api /_next/static/demo.js; do
+  for path in /book/api /_next/static/demo.js /icon.svg; do
     test "$(get "$path" '%{http_code}' | tail -c 3)" = 404
   done
 }
 if [ "$1" = 1 ]; then
   test "$(get / '%{redirect_url}' | tail -n 1)" = 'https://book.gttruckparking.com/book'
-  for path in /book /book?return=1 /book/api /_next/static/demo.js; do
+  for path in /book /book?return=1 /book/api /_next/static/demo.js /icon.svg; do
     test "$(get "$path" '')" = "$path|127.0.0.1|127.0.0.1||"
   done
 else
@@ -70,7 +70,7 @@ if [ "$1" = owner ]; then
   visit() {
     curl -sS -H 'Host: book.gttruckparking.com' -H "Cookie: gt_owner=$1" "http://127.0.0.1:8080$2"
   }
-  for path in /book /book?return=1 /book/api /_next/static/demo.js; do
+  for path in /book /book?return=1 /book/api /_next/static/demo.js /icon.svg; do
     test "$(visit feedc0de "$path")" = "$path|127.0.0.1|127.0.0.1||"
   done
   visit wrong /book | grep -q 302
