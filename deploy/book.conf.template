@@ -1,6 +1,7 @@
 # Offline template. Install only after approval and TLS provisioning.
 # Include at http level. Keep the upstream on a dedicated loopback port.
 limit_req_zone $binary_remote_addr zone=gt_booking_requests:10m rate=5r/s;
+limit_req_zone $binary_remote_addr zone=gt_payment_notices:10m rate=20r/s;
 
 server {
     listen 443 ssl;
@@ -9,7 +10,10 @@ server {
     ssl_certificate_key /etc/letsencrypt/live/book.gttruckparking.com/privkey.pem;
 
     if ($host != book.gttruckparking.com) { return 421; }
+    # 0 keeps customers out. Payment notices reach the receiver either way.
     set $booking_open 0;
+    # Optional private access for the first real booking. See book-owner.conf.example.
+    include /etc/nginx/gt-booking-owner*.conf;
     add_header Cache-Control "private, no-store" always;
     client_max_body_size 128k;
     limit_req_status 429;
@@ -31,14 +35,21 @@ server {
         proxy_pass http://127.0.0.1:BOOKING_PORT/book;
     }
     location = /book/api {
-        # Closed setup only. Never acknowledge payment notifications.
-        set $book_check "$booking_open:$args:$request_method:$http_x_square_hmacsha256_signature:$http_transfer_encoding:$content_length";
-        if ($book_check ~ "^0:webhook=?:((GET|HEAD):::0?|POST:::0)$") { return 200 "ready"; }
-        if ($book_check ~ "^0:webhook=?:POST:") { return 503; }
+        # Square's setup checks have no signature and no body.
+        set $book_check "$args:$request_method:$http_x_square_hmacsha256_signature:$http_transfer_encoding:$content_length";
+        if ($book_check ~ "^webhook=?:((GET|HEAD):::0?|POST:::0)$") { return 200 "ready"; }
+        # Only the payment receiver may read a notice. The booking page refuses them.
+        if ($args = webhook) { rewrite ^ /.payment-notice last; }
         if ($booking_open = 0) { return 404; }
-        if ($args !~ "^(webhook=?)?$") { return 404; }
+        if ($args != "") { return 404; }
         limit_req zone=gt_booking_requests burst=25 nodelay;
         proxy_pass http://127.0.0.1:BOOKING_PORT/book/api;
+    }
+    location = /.payment-notice {
+        internal;
+        limit_req zone=gt_payment_notices burst=100 nodelay;
+        proxy_read_timeout 20s;
+        proxy_pass http://127.0.0.1:3202/book/api;
     }
     location ^~ /_next/static/ {
         if ($booking_open = 0) { return 404; }

@@ -2,6 +2,8 @@
 
 ## 2026-12-23
 
+- Built [launch step 1](docs/online-launch.md#step-1-result): a [limited database login](docs/decisions.md#d-104--limited-login-for-the-booking-page) for the booking page, its own service, payment notice routing, a pause switch and private owner access. Nothing is installed or open.
+
 - Wrote the [online payment launch plan](docs/online-launch.md) and recorded [D-103](docs/decisions.md#d-103--launch-first-then-keep-testing). Nothing was built or opened.
 
 - Installed the [payment receiver](docs/receiver-installation.md#stage-3-result) on the server with owner approval. Only the server itself can reach it. The health check is on and the owner received its test alert and recovery emails. Checkout, the Production webhook, live payments and customer emails stay off.

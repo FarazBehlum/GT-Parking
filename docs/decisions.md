@@ -533,3 +533,13 @@ On December 23, 2026 the owner asked for the quickest route to online payments, 
 - Before opening, keep the limited database login, a verified backup before each live change, one real payment with a refund, and a safe way to pause.
 - Move the other open checks in the [launch review](production.md#december-22-launch-review) that the plan lists to after launch.
 - This does not approve a live change, a real payment or opening checkout. Each still needs the owner's yes.
+
+## D-104 · Limited login for the booking page
+
+The public booking page signs in to the staff database with its own limited login instead of the full database key. It extends [D-101](#d-101--online-bookings-use-the-staff-database) and follows the [launch plan](online-launch.md).
+
+- The login can check availability and manage holds and payment links. It cannot read a table.
+- Only the [payment receiver](receiver-installation.md#stage-3-result) records payments. The booking page refuses payment notices.
+- Live confirmation emails stay off in the code until [D-082](#d-082--booking-confirmation-emails) resumes. They need extra database access.
+- A break-in to the page could still create or release holds, or send a customer to a wrong payment link. It could not list customers or mark a booking as paid.
+- Applying the login to the staff database needs the owner's approval.

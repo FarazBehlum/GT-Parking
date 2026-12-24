@@ -2,7 +2,7 @@
 //   node tools/payment-receiver.mjs check    confirm Square and database access, write nothing
 //   node tools/payment-receiver.mjs serve    run the same checks, then listen on loopback
 //   node tools/payment-receiver.mjs health   tell the alert service whether it is working
-import { readFileSync, renameSync, writeFileSync } from "node:fs";
+import { readFileSync, realpathSync, renameSync, writeFileSync } from "node:fs";
 import { once } from "node:events";
 import { pathToFileURL } from "node:url";
 import { prepareReceiver, readCredentials } from "./receiver-credentials.mjs";
@@ -170,9 +170,28 @@ export function checkHealth(state, now = Date.now()) {
   need(state.failures < maxFailures, "repeated payment failures");
 }
 
+// The booking page answers on loopback only. It reports a stopped page, database
+// or cleanup, or repeated Square refusals.
+export async function checkBooking(url, request) {
+  need(
+    /^http:\/\/127\.0\.0\.1:\d{4,5}\/book\/api\?health$/.test(url),
+    "settings",
+  );
+  let ok = false;
+  try {
+    const response = await request(url, {
+      redirect: "error",
+      signal: AbortSignal.timeout(10000),
+    });
+    ok = response.ok;
+    await response.body?.cancel();
+  } catch {}
+  need(ok, "booking page not working");
+}
+
 // Checks in with Healthchecks.io (D-102). It emails the owner when a failure is
 // reported or check-ins stop. Sends no body, payment or customer details.
-export async function reportHealth({ state, url, request, now }) {
+export async function reportHealth({ state, url, request, now, booking }) {
   need(
     /^https:\/\/hc-ping\.com\/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(
       url || "",
@@ -182,6 +201,7 @@ export async function reportHealth({ state, url, request, now }) {
   let problem;
   try {
     checkHealth(state, now);
+    if (booking) await checkBooking(booking, request);
   } catch (error) {
     problem = error.message;
   }
@@ -215,7 +235,12 @@ async function main(mode) {
         "utf8",
       ).trim();
     } catch {}
-    return reportHealth({ state, url, request: fetch });
+    return reportHealth({
+      state,
+      url,
+      request: fetch,
+      booking: process.env.GT_BOOKING_HEALTH_URL,
+    });
   }
   const credentials = readCredentials();
   const settings = readSettings(process.env);
@@ -260,7 +285,9 @@ async function main(mode) {
     process.once(signal, () => stop().then(() => process.exit(0)));
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1] || "").href)
+// Also true when started through a link to the release folder.
+const entry = process.argv[1] ? realpathSync(process.argv[1]) : "";
+if (import.meta.url === pathToFileURL(entry).href)
   main(process.argv[2]).catch((error) => {
     // Only this program's own short labels. Library errors may name hosts or values.
     console.error(

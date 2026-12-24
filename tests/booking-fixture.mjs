@@ -30,3 +30,15 @@ export const receiverInstall =
 export const receiverUninstall =
   "begin;" + receiverFile("uninstall.sql") + "commit;";
 export const receiverInstallOnly = receiverFile("install.sql");
+
+const bookingFile = (name) =>
+  readFileSync(new URL("../deploy/booking/" + name, import.meta.url), "utf8");
+export const bookingInstallOnly = bookingFile("install.sql");
+export const bookingInstall =
+  "begin; select set_config('gt.expected_booking'," +
+  bookingPrint +
+  ",true);" +
+  bookingInstallOnly +
+  "commit;";
+export const bookingUninstall =
+  "begin;" + bookingFile("uninstall.sql") + "commit;";

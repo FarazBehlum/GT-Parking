@@ -65,14 +65,6 @@ assert.equal(
   null,
 );
 assert.equal(settings({ ...env, GT_MAIL_FROM: "Office <bad" }), null);
-const live = {
-  ...env,
-  GT_BOOKING_MODE: "production",
-  GT_BOOKING_SUPABASE_URL: env.NEXT_PUBLIC_SUPABASE_URL,
-};
-assert(settings(live));
-// Checkout opens without email settings while emails are on hold (D-084).
-assert.equal(settings({ ...live, GT_POSTMARK_TOKEN: "" }).mail, null);
 assert.equal(settings({}), null);
 assert.equal(settings({ ...env, GT_BOOKING_MODE: "production" }), null);
 assert.equal(
@@ -307,25 +299,6 @@ assert.equal(
 assert.equal(staffChecks, 8);
 assert.equal(bookingCalls, 0);
 assert.equal(links.size, 0);
-// The future live checkout stays independent of employee authentication.
-const publicConfig = settings(live);
-const publicResponse = await bookingRequest(
-  new Request(origin + "/book/api", {
-    method: "POST",
-    headers: { origin, "Content-Type": "application/json" },
-    body: JSON.stringify({ ...checkout, op: "availability" }),
-  }),
-  publicConfig,
-  async (url, opts) => {
-    assert.equal(
-      url,
-      env.NEXT_PUBLIC_SUPABASE_URL + "/rest/v1/rpc/online_booking",
-    );
-    assert.equal(JSON.parse(opts.body).op, "availability");
-    return Response.json({ state: "available" });
-  },
-);
-assert.equal(publicResponse.status, 200);
 const pay = async (q, amount = q.cents, extra = {}) => {
   payment = {
     ...extra,

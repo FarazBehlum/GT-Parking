@@ -1,0 +1,9 @@
+# Private access for the owner's first real booking, while customers stay out.
+# Install as /etc/nginx/gt-booking-owner.conf, readable by root only, with OWNER_KEY
+# replaced by 64 random hexadecimal characters. Delete it when the page opens.
+location = /owner/OWNER_KEY {
+    add_header Cache-Control "private, no-store" always;
+    add_header Set-Cookie "gt_owner=OWNER_KEY; Path=/; Max-Age=86400; Secure; HttpOnly; SameSite=Lax" always;
+    return 302 https://book.gttruckparking.com/book;
+}
+if ($cookie_gt_owner = OWNER_KEY) { set $booking_open 1; }

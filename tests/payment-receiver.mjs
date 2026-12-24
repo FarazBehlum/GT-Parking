@@ -98,6 +98,39 @@ for (const address of [
 ])
   assert.deepEqual(await report(well, 200, address), ["alert address"]);
 
+// The booking page is part of the same alert once its address is configured.
+const page = "http://127.0.0.1:3201/book/api?health";
+const withBooking = async (status, booking = page) => {
+  const calls = [];
+  const result = await reportHealth({
+    state: well,
+    url,
+    now: 2000,
+    booking,
+    request: async (target) => {
+      calls.push(target);
+      if (target !== page) return new Response("OK");
+      if (!status) throw Error("private network detail");
+      return new Response("", { status });
+    },
+  }).then(
+    () => "ok",
+    (error) => error.message,
+  );
+  return [result, ...calls];
+};
+assert.deepEqual(await withBooking(200), ["ok", page, url]);
+for (const status of [0, 404, 503])
+  assert.deepEqual(await withBooking(status), [
+    "booking page not working",
+    page,
+    url + "/fail",
+  ]);
+assert.deepEqual(
+  await withBooking(200, "https://example.com/book/api?health"),
+  ["settings", url + "/fail"],
+);
+
 assert.throws(() => verifier("short"));
 assert.throws(() => verifier("x".repeat(40) + "'" + " "));
 assert.match(

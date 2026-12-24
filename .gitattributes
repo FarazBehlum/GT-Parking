@@ -3,3 +3,4 @@
 /supabase/migrations/*.sql text eol=lf
 *.sh text eol=lf
 /deploy/receiver/* text eol=lf
+/deploy/booking/* text eol=lf

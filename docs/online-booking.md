@@ -113,11 +113,13 @@ Set up on 2026-12-22: staging runs checkout in `sandbox` mode against a separate
 4. Have one private scheduler POST to `/book/api?cleanup` every minute with its own Bearer credential. [Staging](production.md#current-staging-host) uses a service timer. Leave the previous cron entry disabled. Monitor failures and nonzero remaining counts. Holds stop blocking inventory at expiry even if the scheduler fails. The job attempts to delete unused Square links, then clears abandoned guest details after one day. A late payment goes to staff review.
 5. Keep the proxy's client IP header authoritative. Limit request sizes and checkout traffic at the edge, including across app replicas. The application adds a per-process throttle and rejects duplicate pending checkouts by phone or plate.
 
+These variables apply to Sandbox. [Live checkout](online-launch.md#step-1-result) reads its Square token, location, database password and cleanup secret from the [service's encrypted files](../deploy/booking/gt-booking.service) and ignores the variables for them.
+
 | Server variable | Value |
 | --- | --- |
-| `GT_BOOKING_MODE` | Leave unset to disable checkout. Use `sandbox-verify` for signed delivery checks, `sandbox` for isolated checkout and `production` only at launch. |
+| `GT_BOOKING_MODE` | Leave unset to disable checkout. Use `sandbox-verify` for signed delivery checks, `sandbox` for isolated checkout. Only the [booking service](../deploy/booking/gt-booking.service) sets `production`. |
 | `GT_BOOKING_ORIGIN` | Exact HTTPS origin of this deployment, without a trailing slash |
-| `GT_BOOKING_SUPABASE_URL` | Isolated project URL in sandbox, same as `NEXT_PUBLIC_SUPABASE_URL` in production |
+| `GT_BOOKING_SUPABASE_URL` | Isolated project URL |
 | `GT_BOOKING_SUPABASE_KEY` | Server secret key for that project |
 | `GT_BOOKING_ACTOR_ID` | Dedicated disabled employee UUID in that project |
 | `GT_SQUARE_ACCESS_TOKEN` | Square API token for the selected environment with payment read and checkout order permissions |
@@ -138,7 +140,7 @@ The email shows the confirmation number, plan, dates, plate, amount paid and off
 After separate approval to enable confirmation emails, complete these steps before relying on delivery.
 1. Create a Postmark server and add the business domain as a sender. Add its DKIM and Return-Path records and a DMARC record at the DNS provider. Ask Postmark to approve the account, since new accounts can only send within their own domain.
 2. In Sandbox, set `GT_POSTMARK_TOKEN=POSTMARK_API_TEST`. Postmark accepts these messages without delivering them, which keeps fictional addresses from bouncing. Check the queued and sent records and the activity entry in the isolated project.
-3. In production, set the live token and sender, and apply the email migration at the same time. Checkout also opens without them ([D-084](decisions.md#d-084--checkout-without-email-settings)), and then sends no email. Make one real booking to an inbox you control. Confirm that it arrives outside spam and that replies reach the office.
+3. For live email, first extend the [booking login](../deploy/booking/install.sql) to the email queue and add the token to the service, because live mode currently sends none ([D-104](decisions.md#d-104--limited-login-for-the-booking-page)). Apply the email migration at the same time. Checkout also opens without them ([D-084](decisions.md#d-084--checkout-without-email-settings)), and then sends no email. Make one real booking to an inbox you control. Confirm that it arrives outside spam and that replies reach the office.
 
 ## Payment and recovery checks
 

@@ -33,6 +33,8 @@ jobs:
       - run: npm run test:shift
       - name: Run the payment receiver service with fictional credentials
         run: bash tests/receiver-service.sh
+      - name: Build and run the booking service with fictional credentials
+        run: bash tests/booking-service.sh
       - run: python3 -m unittest discover tests
       - run: npm run build
       - run: npx playwright install --with-deps chromium

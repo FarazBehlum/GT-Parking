@@ -27,7 +27,7 @@ async function login({ go, Pool, port, ca }, work) {
   }
 }
 
-export async function rehearseReceiver(tools, b) {
+export async function rehearse(tools, b) {
   const { go, data, prints, ours } = tools;
   const at = (
     await go(
@@ -112,7 +112,7 @@ export async function rehearseReceiver(tools, b) {
   return { "receiver-install.sql": install, "receiver-undo.sql": undo };
 }
 
-export async function checkRestoredReceiver(tools, b) {
+export async function checkRestored(tools, b) {
   const { go } = tools;
   assert.equal(b.receiverOwner, "gt_receiver_owner");
   const {

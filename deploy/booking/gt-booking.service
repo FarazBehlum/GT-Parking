@@ -1,0 +1,56 @@
+# Public booking page on loopback. Nginx decides whether customers can reach it.
+# See docs/online-launch.md. The private drop-in settings.conf holds
+# NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY and
+# GT_BOOKING_ACTOR_ID. Create /etc/gt-booking/paused to stop new bookings.
+[Unit]
+Description=GT Parking booking page on loopback
+After=network-online.target
+Wants=network-online.target
+StartLimitIntervalSec=0
+
+[Service]
+Type=exec
+User=gt-booking
+Group=gt-booking
+WorkingDirectory=/srv/gt-booking/current
+Environment=NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 HOSTNAME=127.0.0.1 PORT=3201
+Environment=GT_BOOKING_MODE=production GT_BOOKING_ORIGIN=https://book.gttruckparking.com
+Environment=GT_BOOKING_DB_CA=/etc/gt-booking/database-ca.crt GT_BOOKING_PAUSE_FILE=/etc/gt-booking/paused
+LoadCredentialEncrypted=production-token:/etc/credstore.encrypted/gt-payment-receiver/production-token
+LoadCredentialEncrypted=production-location:/etc/credstore.encrypted/gt-payment-receiver/production-location
+LoadCredentialEncrypted=booking-db-password:/etc/credstore.encrypted/gt-booking/booking-db-password
+LoadCredentialEncrypted=booking-cron:/etc/credstore.encrypted/gt-booking/booking-cron
+ExecStart=/usr/bin/node server.js
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=20
+CacheDirectory=gt-booking
+CacheDirectoryMode=0700
+UMask=0077
+LimitCORE=0
+CPUQuota=100%
+MemoryHigh=450M
+MemoryMax=600M
+TasksMax=96
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectClock=yes
+ProtectControlGroups=yes
+ProtectHostname=yes
+ProtectKernelLogs=yes
+ProtectKernelModules=yes
+ProtectKernelTunables=yes
+LockPersonality=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+SystemCallArchitectures=native
+InaccessiblePaths=-/var/www -/srv/gtparking -/etc/gtparking -/srv/gt-payment-receiver
+
+[Install]
+WantedBy=multi-user.target

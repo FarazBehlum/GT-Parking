@@ -2,12 +2,23 @@
 // placeholder settings on loopback and answers every booking request itself,
 // so it never reaches Square or a database.
 import { spawn, execFileSync } from "node:child_process";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
 
 const port = process.env.PORT || "3196";
 const base = "http://127.0.0.1:" + port;
-const db = "https://db.example.invalid";
+const secrets = mkdtempSync(join(tmpdir(), "gt-checkout-"));
+for (const name of [
+  "production-token",
+  "production-location",
+  "booking-cron",
+  "booking-db-password",
+])
+  writeFileSync(join(secrets, name), "fictional-".repeat(5));
+writeFileSync(join(secrets, "ca.crt"), "-----BEGIN CERTIFICATE-----");
 const server = spawn(
   process.execPath,
   [
@@ -25,19 +36,13 @@ const server = spawn(
       ...process.env,
       NEXT_PUBLIC_DEMO: "false",
       NEXT_PUBLIC_LOCAL_TRIAL: "false",
-      NEXT_PUBLIC_SUPABASE_URL: db,
+      NEXT_PUBLIC_SUPABASE_URL: "https://aaaaaaaaaaaaaaaaaaaa.supabase.co",
       NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "sb_publishable_test",
       GT_BOOKING_MODE: "production",
       GT_BOOKING_ORIGIN: "https://booking.example.invalid",
-      GT_BOOKING_SUPABASE_URL: db,
-      GT_BOOKING_SUPABASE_KEY: "test",
-      GT_BOOKING_ACTOR_ID: "test",
-      GT_BOOKING_CRON_SECRET: "test-only-test-only-test-only",
-      GT_SQUARE_ACCESS_TOKEN: "test",
-      GT_SQUARE_LOCATION_ID: "test",
-      GT_SQUARE_WEBHOOK_KEY: "test",
-      GT_POSTMARK_TOKEN: "",
-      GT_MAIL_FROM: "",
+      GT_BOOKING_ACTOR_ID: "11111111-1111-4111-8111-111111111111",
+      GT_BOOKING_DB_CA: join(secrets, "ca.crt"),
+      CREDENTIALS_DIRECTORY: secrets,
     },
   },
 );
@@ -108,4 +113,5 @@ try {
       stdio: "ignore",
     });
   else server.kill();
+  rmSync(secrets, { recursive: true, force: true });
 }

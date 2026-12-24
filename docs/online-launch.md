@@ -1,6 +1,6 @@
 # Online payment launch plan
 
-**Status, December 23, 2026: plan only. Nothing here is built or approved.** Checkout, the Production webhook, live payments and customer emails are still off.
+**Status, December 23, 2026: step 1 is [built and tested](#step-1-result) on fictional data. Steps 2 to 4 are not approved and nothing here is installed.** Checkout, the Production webhook, live payments and customer emails are still off.
 
 The owner asked for the quickest route, with remaining tests after launch ([D-103](decisions.md#d-103--launch-first-then-keep-testing)). The booking page is already designed and tested in the [Sandbox](online-booking.md#private-sandbox-checkout). This plan connects it to the real Square account and the staff database. It does not redesign it.
 
@@ -15,7 +15,7 @@ The owner asked for the quickest route, with remaining tests after launch ([D-10
 
 Step 1 changes nothing live. Steps 2, 3 and 4 each need a yes.
 
-## What is missing today
+## What was missing before step 1
 
 - **Database access.** The [booking server](../app/book/api/service.ts) uses a Supabase key with full access to the database. On a public page, a break-in could expose every customer record. Give it a limited login instead, using the method already proven for the [receiver](receiver-installation.md#stage-2-result).
 - **Payment notices.** The [closed proxy](../deploy/book.conf.template) refuses every signed notice, and its open setting would send them to the booking page. They must go to the [installed receiver](receiver-installation.md#stage-3-result). Only one program may record payments.
@@ -31,13 +31,29 @@ Step 1 changes nothing live. Steps 2, 3 and 4 each need a yes.
 5. Include the booking service and cleanup in the existing email alerts.
 6. Run the booking, receiver and proxy tests, and rehearse the database change on a restored backup.
 
+### Step 1 result
+
+Built and tested on December 23. The live database was only read, for a backup. The server and Square were not used.
+
+- **Database login.** The [install script](../deploy/booking/install.sql) adds a login that can run one function and read no table. That function refuses to record a payment or refund. The [undo script](../deploy/booking/uninstall.sql) removes it without touching a reservation.
+- **Booking server.** Live mode reads its secrets from the service's encrypted files only. It refuses payment notices, so Square retries them.
+- **Service.** The [service files](../deploy/booking/gt-booking.service) run the page under its own system user, with a cleanup every minute. The [release script](../deploy/booking/build.sh) leaves out the demo.
+- **Notices.** The [proxy template](../deploy/book.conf.template) sends every notice to the receiver, whether booking is open or closed.
+- **Pausing.** Creating the file `/etc/gt-booking/paused` stops new bookings at once, with no restart. Customers returning from Square still see their result.
+- **Owner-only access.** A [private link](../deploy/book-owner.conf.example) opens the page on the owner's phone while customers stay out.
+- **Alerts.** The existing email alert can also report a stopped page, database, or cleanup, or repeated Square refusals.
+- **Tests.** The [live booking test](../tests/live-booking.mjs) covers checkout, a simulated payment through the receiver, pausing and cleanup. The [real Postgres test](../tests/postgres-booking.mjs) covers encrypted sign-in, 17 refused actions and four customers competing for one space. The install and undo scripts passed on a restored copy of a fresh backup, and every existing row matched. GitHub runs the [service](../tests/booking-service.sh) and [proxy](../tests/booking-host.sh) tests on Linux.
+
+**Not tested:** the page with real Square credentials, a real payment link, Apple Pay, or the installed proxy.
+
 ## Step 2. Install closed
 
-1. Take a verified backup, then add the login.
-2. Install the booking service and confirm that it can read availability. Create no hold.
-3. Update the proxy and confirm that both other sites are unchanged.
-4. Enable the existing Production subscription. Do not create another.
-5. Confirm delivery with the next ordinary Square sale at this location. The receiver should log it as **unrelated** and leave the booking records alone. This needs no test charge.
+1. Take a verified backup, repeat the rehearsal on it, then add the login and set its password from a new stored value.
+2. Update the installed receiver to the version that also checks the booking page.
+3. Install the booking service and confirm that it can read availability. Create no hold.
+4. Update the proxy and confirm that both other sites are unchanged.
+5. Enable the existing Production subscription. Do not create another.
+6. Confirm delivery with the next ordinary Square sale at this location. The receiver should log it as **unrelated** and leave the booking records alone. This needs no test charge.
 
 **Undo.** Restore the proxy file, disable the subscription, stop the booking service and disable its login.
 
@@ -62,7 +78,7 @@ Square [keeps its processing fee](https://squareup.com/us/en/press/policy-and-pr
 4. Open the page, then add the [website button](online-booking.md#reserve-space-online-button-on-netlify). Keep the request form and phone number.
 5. Compare Square with the staff app after the first few bookings and at the end of each day for the first week.
 
-**To pause.** Close the page. The website should point to the request form. Leave the receiver, notices and cleanup running until every open payment link is settled. Square [retries a failed notice for up to 24 hours](https://developer.squareup.com/docs/webhooks/troubleshooting).
+**To pause.** Create the pause file. New visitors go to the request form. Point the website there too if the pause will last. Leave the receiver, notices and cleanup running until every open payment link is settled. Square [retries a failed notice for up to 24 hours](https://developer.squareup.com/docs/webhooks/troubleshooting).
 
 ## What can wait until after launch
 

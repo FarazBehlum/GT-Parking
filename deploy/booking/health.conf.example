@@ -1,0 +1,4 @@
+# Drop-in for gt-payment-receiver-health.service. Adds the booking page to the
+# existing email alert. Install it once the booking service runs.
+[Service]
+Environment=GT_BOOKING_HEALTH_URL=http://127.0.0.1:3201/book/api?health

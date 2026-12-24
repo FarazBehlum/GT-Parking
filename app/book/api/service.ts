@@ -1,7 +1,9 @@
 import { isIP } from "node:net";
 import { createHmac, timingSafeEqual } from "node:crypto";
+import { existsSync, readFileSync } from "node:fs";
 
 import { onlineRates, vehicleTypes } from "../options";
+import { limitedCall, type Database } from "./database";
 import { confirmationEmail, office, type QueuedEmail } from "./email";
 type Payload = Record<string, unknown>;
 const bookingNote = "GT Parking online reservation";
@@ -16,6 +18,11 @@ type Settings = {
   db: string;
   secret: string;
   sandbox: boolean;
+  // Live checkout signs in to the database with one limited login (D-104).
+  // Sandbox has none and uses its isolated project's key.
+  database: Database | null;
+  // Stops new bookings. Customers already paying can still finish.
+  paused: boolean;
   employees: { url: string; key: string } | null;
   // Postmark server token and sender for confirmation emails (D-082).
   // Optional in every mode while emails are on hold (D-084).
@@ -26,11 +33,64 @@ type Settings = {
 const sender =
   /^(?:[^<>@\r\n]{1,60} <[\w.%+-]+@[a-z0-9.-]+\.[a-z]{2,}>|[\w.%+-]+@[a-z0-9.-]+\.[a-z]{2,})$/i;
 
+// Live settings. Secrets come only from the service's own credential files, never
+// from environment variables. There is no signing key or full database key here:
+// the payment receiver alone records payments.
+function liveSettings(env: NodeJS.ProcessEnv): Settings | null {
+  const read = (path: string) => {
+    try {
+      return readFileSync(path, "utf8").trim();
+    } catch {
+      return "";
+    }
+  };
+  const secret = (name: string) =>
+    env.CREDENTIALS_DIRECTORY
+      ? read(env.CREDENTIALS_DIRECTORY + "/" + name)
+      : "";
+  const project = /^https:\/\/([a-z0-9]{20})\.supabase\.co$/.exec(
+    env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "") || "",
+  )?.[1];
+  const config: Settings = {
+    origin: env.GT_BOOKING_ORIGIN || "",
+    token: secret("production-token"),
+    location: secret("production-location"),
+    signing: "",
+    cron: secret("booking-cron"),
+    actor: env.GT_BOOKING_ACTOR_ID || "",
+    square: "https://connect.squareup.com",
+    db: "",
+    secret: "",
+    sandbox: false,
+    database: {
+      host: "db." + project + ".supabase.co",
+      ca: read(env.GT_BOOKING_DB_CA || ""),
+      password: secret("booking-db-password"),
+    },
+    paused:
+      !!env.GT_BOOKING_PAUSE_FILE && existsSync(env.GT_BOOKING_PAUSE_FILE),
+    employees: null,
+    // On hold (D-082). The limited login cannot reach the email queue.
+    mail: null,
+  };
+  return project &&
+    /^https:\/\/[a-z0-9.-]+$/.test(config.origin) &&
+    config.token &&
+    config.location &&
+    config.cron.length >= 24 &&
+    uuid.test(config.actor) &&
+    config.database!.password.length >= 32 &&
+    config.database!.ca.includes("-----BEGIN CERTIFICATE-----")
+    ? config
+    : null;
+}
+
 export function settings(
   env: NodeJS.ProcessEnv = process.env,
 ): Settings | null {
   const mode = env.GT_BOOKING_MODE;
-  if (mode !== "sandbox" && mode !== "production") return null;
+  if (mode === "production") return liveSettings(env);
+  if (mode !== "sandbox") return null;
   const employeeUrl = env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "");
   const publishable = env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
   const config = {
@@ -42,15 +102,13 @@ export function settings(
     actor: env.GT_BOOKING_ACTOR_ID || "",
     db: env.GT_BOOKING_SUPABASE_URL || "",
     secret: env.GT_BOOKING_SUPABASE_KEY || "",
-    square:
-      mode === "sandbox"
-        ? "https://connect.squareupsandbox.com"
-        : "https://connect.squareup.com",
-    sandbox: mode === "sandbox",
+    square: "https://connect.squareupsandbox.com",
+    sandbox: true,
+    database: null,
+    paused: false,
     // Missing employee configuration closes interactive access only. Webhooks
     // and cleanup must continue to work for outstanding orders.
     employees:
-      mode === "sandbox" &&
       employeeUrl &&
       /^https:\/\/[a-z0-9.-]+$/.test(employeeUrl) &&
       publishable?.startsWith("sb_publishable_")
@@ -59,7 +117,7 @@ export function settings(
     mail:
       env.GT_POSTMARK_TOKEN &&
       env.GT_MAIL_FROM &&
-      (mode !== "sandbox" || env.GT_POSTMARK_TOKEN === "POSTMARK_API_TEST")
+      env.GT_POSTMARK_TOKEN === "POSTMARK_API_TEST"
         ? { token: env.GT_POSTMARK_TOKEN, from: env.GT_MAIL_FROM.trim() }
         : null,
   };
@@ -73,8 +131,7 @@ export function settings(
     !config.actor ||
     !config.secret ||
     (config.mail && !sender.test(config.mail.from)) ||
-    (mode === "sandbox" && config.db === employeeUrl) ||
-    (mode === "production" && config.db !== employeeUrl)
+    config.db === employeeUrl
   )
     return null;
   return config;
@@ -235,13 +292,25 @@ async function activeEmployee(
   return Date.parse(session?.expires) > Date.now();
 }
 
+// Seen by the health check. Cleanup proves the timer, this process and the
+// database are working. Checkout failures count only when Square itself refuses
+// or fails, not when it rejects one customer's details.
+const health = { at: Date.now(), failures: 0 };
+export function liveHealth(now = Date.now()) {
+  const well = now - health.at <= 180_000 && health.failures < 3;
+  return json({}, well ? 200 : 503);
+}
+
 export async function bookingRequest(
   request: Request,
   cfg: Settings,
   send: typeof fetch = fetch,
+  limited: (op: string, p: Payload) => Promise<any> = (op, p) =>
+    limitedCall(cfg.database!, op, p),
 ) {
   const headers = { "Content-Type": "application/json" };
   const db = async (op: string, p: Payload, fn = "online_booking") => {
+    if (cfg.database) return await limited(op, p);
     const response = await send(cfg.db + "/rest/v1/rpc/" + fn, {
       method: "POST",
       headers: {
@@ -271,6 +340,11 @@ export async function bookingRequest(
       signal: AbortSignal.timeout(8000),
     });
     if (method === "DELETE" && response.status === 404) return null;
+    if (method === "POST")
+      health.failures =
+        response.status >= 500 || [401, 403, 429].includes(response.status)
+          ? health.failures + 1
+          : 0;
     if (!response.ok) throw Error("Checkout unavailable");
     return await response.json();
   };
@@ -388,9 +462,12 @@ export async function bookingRequest(
       }
       await db("expire", {});
       const emailed = cfg.mail ? await sendConfirmations(cfg.mail) : 0;
+      health.at = Date.now();
       return json({ removed, remaining: expired.length - removed, emailed });
     }
     const hook = path.searchParams.has("webhook");
+    // Live notices belong to the payment receiver. Refuse, so Square retries.
+    if (hook && !cfg.sandbox) return json({}, 503);
     if (Number(request.headers.get("content-length")) > (hook ? 131072 : 4096))
       return json({}, 413);
     const raw = await request.text();
@@ -438,6 +515,13 @@ export async function bookingRequest(
       return json({ error: "Please wait a minute before trying again." }, 429);
     if (cfg.sandbox && !(await activeEmployee(request, cfg.employees, send)))
       return json({ error: "Sign in again to use the private Sandbox." }, 403);
+    if (cfg.paused && ["availability", "checkout"].includes(q.op))
+      return json(
+        {
+          error: "Online booking is paused. Please call the office to reserve.",
+        },
+        503,
+      );
     if (
       q.op !== "availability" &&
       (typeof q.token !== "string" || !uuid.test(q.token))
@@ -562,7 +646,13 @@ export async function bookingRequest(
       throw Error("Invalid checkout");
     await db("attach", { token: q.token, order: link.order_id, link: link.id });
     return json({ url: link.url, expires: hold.expires });
-  } catch {
+  } catch (error) {
+    // The database or network code only. Messages could name a customer.
+    if (cfg.database)
+      console.error(
+        "Booking request failed",
+        (error as { code?: string }).code ?? (error as Error).name,
+      );
     return json(
       {
         error:

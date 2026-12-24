@@ -1,4 +1,9 @@
-import { bookingRequest, settings, sandboxNotification } from "./service";
+import {
+  bookingRequest,
+  liveHealth,
+  settings,
+  sandboxNotification,
+} from "./service";
 export const runtime = "nodejs";
 
 function isNotificationUrl(request: Request) {
@@ -16,6 +21,12 @@ function reachable() {
 // Square assigns the signature key after the notification URL is registered.
 // GET (including Next's automatic HEAD) checks reachability only.
 export function GET(request: Request) {
+  // For the server's own health check. The public proxy refuses this address.
+  if (
+    new URL(request.url).search === "?health" &&
+    settings()?.sandbox === false
+  )
+    return liveHealth();
   return isNotificationUrl(request)
     ? reachable()
     : new Response(null, { status: 405, headers: { Allow: "POST" } });
