@@ -549,7 +549,7 @@ The public booking page signs in to the staff database with its own limited logi
 The owner approved opening online booking to all customers on December 23, 2026, at $30 per day and $750 for the first month, tax included. It completes [D-103](#d-103--launch-first-then-keep-testing).
 
 - The website links to it. The request form and phone number stay.
-- Online customers can book any open space. Staff block spaces to keep them back.
+- Online customers can book any open space. Staff block spaces to keep them back. This needs [D-107](#d-107--block-spaces-reserved-later) for a space with a later reservation.
 - Confirmation emails remain off under [D-082](#d-082--booking-confirmation-emails).
 - The [step 4 result](online-launch.md#step-4-result) has the checks and how to pause.
 
@@ -563,3 +563,13 @@ On December 24, 2026 the owner approved a [nightly backup](../README.md#automati
 - **Alerts go by email** through Healthchecks.io, as in [D-102](#d-102--receiver-alerts-by-email).
 - OneDrive can sync a deletion. An occasional offline copy is still worthwhile.
 - This covers the database only. A [whole-server backup](#d-100--square-secrets-on-the-server) and a hosted recovery rehearsal remain open.
+
+## D-107 · Block spaces reserved later
+
+On December 24, 2026 the owner asked to block spaces that are open now. Nearly every space has a stay or a later reservation, and the old rule refused all of them.
+
+- Staff can [block a space](../README.md#block-a-space) when no truck is on it and nothing is due today.
+- Later reservations stay as they are. The app shows the next arrival date and asks staff to reopen the space before then. Check-in is refused while it is blocked.
+- A parked truck, a stay due today and a late arrival still stop a block. So does a customer paying for that space online, for up to 15 minutes.
+- Repair holds in Maintenance keep their stricter rule.
+- The live database change and app release need the owner's approval.

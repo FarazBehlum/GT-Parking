@@ -284,6 +284,14 @@ async function withDiscounts(pending: Promise<PGlite>) {
       "utf8",
     ),
   );
+  // Blocking a space checks for an online checkout in progress.
+  for (const file of [
+    "20261222001007_online_reservation_checkout.sql",
+    "20261224060000_block_open_space.sql",
+  ])
+    await db.exec(
+      readFileSync(process.cwd() + "/supabase/migrations/" + file, "utf8"),
+    );
   return db;
 }
 let ready: Promise<PGlite> | undefined;

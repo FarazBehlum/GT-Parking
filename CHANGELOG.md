@@ -2,6 +2,8 @@
 
 ## 2026-12-24
 
+- Staff can [block a space](README.md#block-a-space) that is open now but reserved for a later day ([D-107](docs/decisions.md#d-107--block-spaces-reserved-later)). Before, any later reservation hid the button, so the advice to block spaces to keep them from online customers did not work. Tested on fictional data and a restored backup. **Not on the live app yet.**
+
 - Started the [automatic daily backup](README.md#automatic-daily-backup) of the live staff database with owner approval ([D-106](docs/decisions.md#d-106--automatic-daily-backup)). The first scheduled run passed its restore test and its encrypted copy reached OneDrive. The email alert is not connected yet. The backup tool now asks for one fixed output format, because the database command answered differently outside an AI session and the first scheduled tries failed.
 
 ## 2026-12-23

@@ -292,6 +292,8 @@ export function ReservationCalendar({
                 {s.blocked ? (
                   <td className="calBlock" colSpan={length}>
                     Blocked · {s.blocked}
+                    {cells.some((c) => c.length) &&
+                      " · Has a reservation in these dates"}
                   </td>
                 ) : (
                   cells.map((list, i) => {

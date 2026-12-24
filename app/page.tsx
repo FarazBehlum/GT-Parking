@@ -1321,6 +1321,12 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
     assigned.find(
       (a) => a.state === "reserved" && !a.lease_type && day(a.arrival) <= today,
     );
+  // Open now, with reservations on later days only. Staff may still block it.
+  const reservedLater =
+    assigned.length > 0 &&
+    assigned.every((a) => a.state === "reserved" && day(a.arrival) > today)
+      ? calendarDate(day(assigned[0].arrival))
+      : "";
   const quick = (a: Rental) =>
     [
       !a.lease_type &&
@@ -1957,6 +1963,12 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
                 <button onClick={() => report({ space: s.id })}>
                   Report issue
                 </button>
+                {s.blocked && reservedLater && (
+                  <p>
+                    Reserved from {reservedLater}. Reopen this space before then
+                    so the driver can check in.
+                  </p>
+                )}
                 {s.blocked ? (
                   s.repair ? (
                     <button onClick={() => report({ id: s.repair })}>
@@ -1968,10 +1980,13 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
                 ) : (
                   <>
                     {assigned.length ? (
-                      <p>
-                        Open the stay above for all actions. To book different
-                        dates, open Availability in the navigation panel.
-                      </p>
+                      <>
+                        <p>
+                          Open the stay above for all actions. To book different
+                          dates, open Availability in the navigation panel.
+                        </p>
+                        {reservedLater && btn("block")}
+                      </>
                     ) : (
                       <>
                         {btn("walk")}
@@ -2504,6 +2519,13 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
                       .
                     </p>
                   </div>
+                )}
+                {op === "block" && (
+                  <p>
+                    Nobody can book this space until you reopen it.
+                    {reservedLater &&
+                      ` It is reserved from ${reservedLater}, so reopen it before then.`}
+                  </p>
                 )}
                 {[
                   "block",

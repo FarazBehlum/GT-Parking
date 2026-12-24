@@ -102,7 +102,7 @@ Completed on December 23 (04:12 to 04:46 UTC on December 24) with owner approval
 ## Step 4. Open
 
 1. Update the installed proxy file from the template, which now also serves the page's tab icon.
-2. Check occupied, reserved, blocked and overdue spaces against the lot. Online booking can sell any open space. To keep some back, block them in the staff app first.
+2. Check occupied, reserved, blocked and overdue spaces against the lot. Online booking can sell any open space. To keep some back, [block them](../README.md#block-a-space) in the staff app first.
 3. Confirm the prices: **$30 per day and $750 for the first month**, tax included. Custom rates set at the desk do not change them.
 4. Tell staff that bookings arrive as reservations, that problems appear as shift notes and that refunds are issued in Square.
 5. Open the page, then add the [website button](online-booking.md#reserve-space-online-button-on-netlify). Keep the request form and phone number.

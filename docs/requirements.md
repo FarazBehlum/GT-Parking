@@ -194,5 +194,6 @@
 - R-116. Let any approved employee agree a [custom amount per day](decisions.md#d-099--custom-daily-rate) on new, group, backdated and later-priced daily stays, or on an existing stay with a reason. Show the days, rate and total before saving. Use the stay's own rate for date changes, extra days and customer documents. Keep $30 as the default and leave online prices unchanged.
 
 - R-117. [Back up the live staff database every day](../README.md#automatic-daily-backup) without staff help. Count a backup only after its restore test passes. Keep an encrypted copy off the PC and email the owner when a backup fails or is missed. Never delete backups automatically.
+- R-118. Let staff [block a space](../README.md#block-a-space) that is open now even when it is reserved for a later day. Show the next arrival date, keep the reservation, and refuse while a truck, a stay due today or an online payment uses the space.
 
 [Setup](../README.md)

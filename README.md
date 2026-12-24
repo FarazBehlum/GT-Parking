@@ -344,6 +344,18 @@ Each status also has a symbol, shown on the space and in **Lot overview**, so sp
 
 A truck stays on the map until an employee checks it out, even after its departure date.
 
+### Block a space
+
+Block a space to keep it from staff bookings and [online customers](#online-reservations).
+
+1. Open the space on the map and choose **Block space**.
+2. Enter a reason and choose **Block space** again.
+3. To use it again, open the space and choose **Reopen space**.
+
+You can block a space that is reserved for a later day. The reservation stays, and the app shows its arrival date. **Reopen the space before that day**, or the driver cannot be checked in.
+
+A parked truck, a stay due today or a late arrival must be moved or cancelled first. If a customer is paying for the space online, try again in 15 minutes. Run `node tests/block-open.mjs` for the rules and `node tests/block-phone.mjs` on a fresh demo for the phone and desktop screens.
+
 ## Customer corrections
 
 From **Customers**, choose **Edit** beside a name. From a stay, choose **Edit customer**. Staff, managers and admins can correct the shared name, phone, email, billing address, notes and account type. Use **Edit reservation** for a person named on just one company booking.
