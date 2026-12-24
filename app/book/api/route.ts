@@ -23,7 +23,7 @@ function reachable() {
 export function GET(request: Request) {
   // For the server's own health check. The public proxy refuses this address.
   if (
-    new URL(request.url).search === "?health" &&
+    new URL(request.url).searchParams.has("health") &&
     settings()?.sandbox === false
   )
     return liveHealth();

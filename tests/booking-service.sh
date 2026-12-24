@@ -27,14 +27,15 @@ printf '[Service]\nIPAddressDeny=any\nIPAddressAllow=localhost\nEnvironment=%s\n
   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY \
   GT_BOOKING_ACTOR_ID=11111111-1111-4111-8111-111111111111 |
   sudo tee /etc/systemd/system/$unit.service.d/settings.conf >/dev/null
+trap 'echo "::error::Stopped at line $LINENO: $BASH_COMMAND"' ERR
 sudo systemctl daemon-reload
 sudo systemd-analyze verify /etc/systemd/system/$unit.service /etc/systemd/system/$unit-cleanup.service /etc/systemd/system/$unit-cleanup.timer
-fail() { echo "$1"; sudo journalctl -u $unit -u $unit-cleanup -o cat --no-pager | tail -40; exit 1; }
+fail() { echo "::error::$1"; sudo journalctl -u $unit -u $unit-cleanup -o cat --no-pager | tail -40; exit 1; }
 sudo systemctl start $unit
 base=http://127.0.0.1:3201
 for _ in {1..30}; do curl -fsS -o /dev/null $base/book 2>/dev/null && break; sleep 1; done
 status() { curl -sS -o /dev/null -w '%{http_code}' "$@"; }
-curl -fsS $base/book | grep -q 'When are you parking' || fail "The live booking page did not open"
+[[ $(curl -fsS $base/book) == *"When are you parking"* ]] || fail "The live booking page did not open"
 [[ $(status "$base/book/api?health") == 200 ]] || fail "Health failed at startup"
 [[ $(status -X POST -d '{}' "$base/book/api?webhook") == 503 ]] || fail "The page accepted a payment notice"
 [[ $(status -X POST "$base/book/api?cleanup") == 403 ]] || fail "Cleanup ran without its secret"
