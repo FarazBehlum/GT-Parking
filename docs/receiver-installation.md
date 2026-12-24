@@ -2,9 +2,9 @@
 
 [Square preparation](online-booking.md#square-production-preparation) · [Credential check](production.md#december-23-square-credential-check) · [Production records](production.md)
 
-**Status, December 23, 2026: the owner approved stage 1 and it is built and rehearsed. See the [results](#stage-1-results). Stage 2 is [complete](#stage-2-result) with owner approval. Stage 3 is not approved. No receiver service is installed.**
+**Status, December 23, 2026: the owner approved stage 1 and it is built and rehearsed. See the [results](#stage-1-results). Stage 2 is [complete](#stage-2-result) with owner approval. Stage 3 is [installed](#stage-3-result) with owner approval and closed to the public. Delivery of the test alert emails awaits the owner's confirmation.**
 
-The payment receiver is a small program that takes Square's payment notices, confirms each payment with Square and records it against the online reservation. This plan installs it switched off from the public. Opening online checkout is a separate decision.
+The payment receiver is a small program that takes Square's payment notices, confirms each payment with Square and records it against the online reservation. This plan installed it switched off from the public. Opening online checkout is a separate decision.
 
 ## What the owner approves
 
@@ -107,6 +107,21 @@ Prepared December 23. The live database was only read.
 
 **Undo.** Stop and disable the service, then disable its database login. The staff app, website and nginx are not involved. Keep the encrypted credentials.
 
+### Stage 3 result
+
+Installed on December 23 (03:11 to 03:21 UTC on December 24) with owner approval, from commit 6496b3d. The installed program files match that commit exactly.
+
+- **Before.** A fresh staff database backup passed its restore test. The state of the server's other services was recorded.
+- **Certificate.** Supabase's public database certificate came from its dashboard link. The server's connection to the database is encrypted and passes certificate and host name checks.
+- **Password.** The login's password was set from the stored value as a one-way verifier. It was not displayed. The login still reaches no table and one function.
+- **Check-only mode.** It refused to pass before the password was set. Afterwards it confirmed Square and the database with the real credentials and wrote nothing.
+- **Notices.** From the server, unsigned and wrongly signed notices got 403. A correctly signed notice with a made-up payment ID got 503. Both receiver tables stayed empty.
+- **Restart.** The receiver recovered from one restart. It and its health check start with the server. A full server restart was not tested.
+- **Alerts.** Healthchecks.io accepted a normal check-in, a failure signal while the receiver was stopped for about 20 seconds, and a recovery signal. The owner still has to confirm both emails arrived.
+- **After.** The staff app, cleanup timer, wallet worker, other website, nginx and public addresses were unchanged. The Production subscription is still **Disabled**. A second backup passed its restore test. The only record changes between the two backups were one employee's normal payment and check-in.
+
+**For the next release.** Export files with `git -c core.autocrlf=false -c core.eol=lf archive` on Windows, or they get Windows line endings. Run the tools from the real release folder. Called through the `current` link path, they exit without doing anything. The service is not affected because it starts inside that folder.
+
 ## Alerts
 
 The owner chose [email](decisions.md#d-102--receiver-alerts-by-email). Two ways to send it:
@@ -119,7 +134,7 @@ The owner chose [email](decisions.md#d-102--receiver-alerts-by-email). Two ways 
 
 **Chosen by the owner on December 23: Healthchecks.io.** Its free plan covers [20 checks](https://healthchecks.io/pricing/), it alerts when an expected check-in is [late](https://healthchecks.io/docs/configuring_checks/) and it accepts an explicit [failure signal](https://healthchecks.io/docs/http_api/). Confirm email delivery with a test alert during setup. A check-in would carry no payment or customer details, but the service would see when the server checks in and from which address.
 
-On December 23 the owner created the account and its check, and entered the private check-in address through the hidden prompt. It is stored encrypted on the server and its format was confirmed without displaying it. No check-in has been sent. The [health check](../tools/payment-receiver.mjs) now checks in every five minutes, or reports a failure at once. It sends no message text, and never logs the address. It is tested with made-up responses only and is not installed.
+On December 23 the owner created the account and its check, and entered the private check-in address through the hidden prompt. It is stored encrypted on the server and its format was confirmed without displaying it. The [health check](../tools/payment-receiver.mjs) now checks in every five minutes, or reports a failure at once. It sends no message text, and never logs the address. It is [installed and running](#stage-3-result).
 
 Set the check to a period of 5 minutes and a grace time of 10 minutes, with email to the owner. During stage 3, stop the receiver briefly and confirm that the alert and the recovery email both arrive.
 

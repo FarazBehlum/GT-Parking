@@ -2,7 +2,9 @@
 
 ## 2026-12-23
 
-- Recorded [D-102](docs/decisions.md#d-102--receiver-alerts-by-email): payment receiver alerts go by email. The [alert check-in](docs/receiver-installation.md#alerts) uses Healthchecks.io and is built but not installed.
+- Installed the [payment receiver](docs/receiver-installation.md#stage-3-result) on the server with owner approval. Only the server itself can reach it. The health check is on. Checkout, the Production webhook, live payments and customer emails stay off.
+
+- Recorded [D-102](docs/decisions.md#d-102--receiver-alerts-by-email): payment receiver alerts go by email. The [alert check-in](docs/receiver-installation.md#alerts) uses Healthchecks.io.
 
 - Added the [payment receiver's limited login and two empty tables](docs/receiver-installation.md#stage-2-result) to the live staff database with owner approval. Verified backups before and after showed no changes to customer, rental or payment records.
 

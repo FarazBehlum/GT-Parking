@@ -30,7 +30,7 @@ The owner entered the Square Production token and signing key through a hidden p
 - The closed receiver, [signed payment reconciliation](../tests/payment-reconciliation.mjs) and [booking tests](../tests/online-booking.mjs) passed.
 - Two [simultaneous payment runs](../tests/postgres-payments.mjs) on disposable PostgreSQL passed.
 
-**Not done at this check.** No receiver service or database login was installed. The login was [added later](receiver-installation.md#stage-2-result). The receiver has not run with the real credentials, and Square has sent it no event. Nothing was deployed or activated. Installation needs the owner's approval.
+**Not done at this check.** No receiver service or database login was installed. The login was [added later](receiver-installation.md#stage-2-result). The receiver has not run with the real credentials, and Square has sent it no event. Nothing was deployed or activated. The closed service was [installed later](receiver-installation.md#stage-3-result) with owner approval.
 
 ## December 23 credential storage review
 
