@@ -4,7 +4,7 @@
 
 - Built an [email alert for new online bookings](docs/online-booking.md#new-booking-alerts) at the owner's request ([D-110](docs/decisions.md#d-110--email-the-owner-about-new-online-bookings)). It names no customer. Tested on fictional bookings and a disposable Postgres. **Not live yet.** It needs a Postmark account and approval of the database change and release.
 
-- Fixed two [unfinished checkout](docs/online-booking.md#payment-and-recovery-checks) problems on the booking page ([D-109](docs/decisions.md#d-109--check-before-offering-payment)). The payment button now appears only after a check says the booking is unpaid. A customer who reloads while checkout is being prepared can release the hold and start again. Tested with simulated replies on phone and desktop. **Not on the live page yet.**
+- Fixed two [unfinished checkout](docs/online-booking.md#payment-and-recovery-checks) problems on the booking page ([D-109](docs/decisions.md#d-109--check-before-offering-payment)). The payment button now appears only after a check says the booking is unpaid. A customer who reloads while checkout is being prepared can release the hold and start again. Tested with simulated replies on phone and desktop. Put on the live booking page on December 24 with owner approval, after a verified backup.
 
 - Raised the online daily price from $30 to **$100**, temporarily, at the owner's request ([D-108](docs/decisions.md#d-108--temporary-online-day-rate)). The $750 monthly price and front desk rates are unchanged.
 

@@ -589,7 +589,8 @@ Extend [D-083](#d-083--payment-review-fixes-and-hold-release) after a review of 
 - **Payment button.** A customer returning to an unfinished checkout first sees **Checking your payment**. **Continue to payment** appears only after a check says the booking is unpaid. If checks fail, the page keeps trying and asks a customer who already paid to call. Pressing Back from Square checks again.
 - **Interrupted checkout.** The page saves its random lookup token before asking for a hold, not after Square replies. After a reload it finds the hold and offers **Start over**, which releases it. If no hold is found after three checks, the customer returns to the dates.
 - **Limits.** The token stays in that tab. Closing the tab still leaves the hold until its 15 minutes end. A payment notice that is still on its way can show as unpaid for a moment, but Square accepts [one payment per link](https://developer.squareup.com/docs/checkout-api/common-pitfalls).
-- This changes the booking page only, with no database change. The live release needs the owner's approval.
+- This changes the booking page only, with no database change.
+- **Live since December 24, 2026** (07:40 UTC, commit 3323332) with owner approval. A [live backup](../README.md#live-database-backup) passed its restore test first. No checkout was open during the switch. Both fixes passed on the live page at phone and desktop widths with simulated replies, so nothing was held or paid.
 
 ## D-110 · Email the owner about new online bookings
 
