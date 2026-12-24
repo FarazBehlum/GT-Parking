@@ -151,6 +151,7 @@ The [December 23 Sandbox check](production.md#december-23-booking-rehearsal) ver
 - The browser keeps a random lookup token and a resumable payment link in tab storage. Sandbox and live checkout use separate keys. A redirect cannot confirm payment. The server [retrieves the payment](https://developer.squareup.com/reference/square/payments-api/get-payment) and checks the payment ID, completion, location, order, USD amount and hold. The confirmed stay and Square advance post together. A new guest profile avoids linking strangers to existing customer accounts.
 - Square's payment time decides whether a payment was late ([D-083](decisions.md#d-083--payment-review-fixes-and-hold-release)). A payment made before the hold expired is confirmed even if its notification arrives later, as long as the space is still free. A second payment on an order that's already paid keeps the stay and leaves one shift note to check Square and refund the duplicate.
 - A customer who presses Back from Square sees **Finish your payment**, with the hold time, **Continue to payment** for the same link, and **Start over**. Start over, like **Change dates** after a checkout attempt, asks the server to delete the Square link. The hold is released only if Square confirms the link's order was cancelled. Otherwise the customer is told to call the office if they paid.
+- The payment button appears only after a check says the booking is unpaid. If the page was reloaded while checkout was being prepared, the customer sees **Finish your booking** and can start over, which releases the hold ([D-109](decisions.md#d-109--check-before-offering-payment)).
 - If payment is uncertain, check Square and the PMS before taking more money. Review exceptions in shift notes against the Square payment ID. Contact the driver and resolve any rebooking or refund through authorized staff. A PMS correction alone does not issue a Square refund. Reconcile processor refunds and disputes separately.
 
 ### Closing checks
@@ -182,7 +183,7 @@ If deleting a link returns 404 or only the matching link ID, the server checks t
 
 Apply the [migration](../supabase/migrations/20261222230500_unreported_online_payments.sql) before updating the booking server. If a paid order has no verified notice ten minutes after its hold ended, cleanup leaves one shift note starting **Square shows payment**. No space is confirmed and nothing is posted. Check Square's webhook delivery log first and resend the event if possible. A resent notice can still confirm an on-time payment while the space is free. Otherwise contact the driver, then rebook or refund. Close the note once settled. See [D-095](decisions.md#d-095--late-and-missing-payment-notices).
 
-With Edge installed, run `node tests/checkout-return.mjs` to check the return from Square at phone and desktop widths. It starts its own local server with placeholder settings and contacts neither Square nor a database.
+With Edge installed, run `node tests/checkout-return.mjs` to check the return from Square and unfinished or interrupted checkouts at phone and desktop widths. It starts its own local server with placeholder settings and contacts neither Square nor a database.
 
 ### Staff screen rehearsal
 

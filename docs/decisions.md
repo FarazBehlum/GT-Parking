@@ -581,3 +581,12 @@ On December 24, 2026 the owner set the online daily price to $100 for now. It re
 - The $750 monthly price and the $30 front desk rate stay.
 - A booking keeps the daily rate it was sold at, also when staff change its dates.
 - A customer with the old price on screen is asked to check the new one before paying.
+
+## D-109 · Check before offering payment
+
+Extend [D-083](#d-083--payment-review-fixes-and-hold-release) after a review of the open booking page on December 24, 2026.
+
+- **Payment button.** A customer returning to an unfinished checkout first sees **Checking your payment**. **Continue to payment** appears only after a check says the booking is unpaid. If checks fail, the page keeps trying and asks a customer who already paid to call. Pressing Back from Square checks again.
+- **Interrupted checkout.** The page saves its random lookup token before asking for a hold, not after Square replies. After a reload it finds the hold and offers **Start over**, which releases it. If no hold is found after three checks, the customer returns to the dates.
+- **Limits.** The token stays in that tab. Closing the tab still leaves the hold until its 15 minutes end. A payment notice that is still on its way can show as unpaid for a moment, but Square accepts [one payment per link](https://developer.squareup.com/docs/checkout-api/common-pitfalls).
+- This changes the booking page only, with no database change. The live release needs the owner's approval.

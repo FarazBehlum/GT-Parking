@@ -119,6 +119,12 @@ export default function Checkout({
   const [token, setToken] = useState("");
   const [expires, setExpires] = useState("");
   const [link, setLink] = useState("");
+  // On the resume screen, offer payment only once a check says it's still due.
+  // Each visit checks again, because the customer may have paid since.
+  const [paymentCheck, setPaymentCheck] = useState<
+    "checking" | "unpaid" | "failed"
+  >("checking");
+  const [visit, setVisit] = useState(0);
   // Set once a checkout request may have created a hold for this token.
   const started = useRef(false);
   const title = useRef<HTMLHeadingElement>(null);
@@ -146,7 +152,12 @@ export default function Checkout({
     sample: "Review your test payment",
     wallet: "Test your payment",
     waiting: "Checking your payment",
-    resume: "Finish your payment",
+    resume:
+      paymentCheck !== "unpaid"
+        ? "Checking your payment"
+        : link
+          ? "Finish your payment"
+          : "Finish your booking",
     confirmed: wallet
       ? "Test booking confirmed"
       : preview
@@ -162,6 +173,8 @@ export default function Checkout({
     // may restore this page from the back-forward cache instead of reloading.
     function restore(returned: boolean) {
       setBusy(false);
+      setPaymentCheck("checking");
+      setVisit((n) => n + 1);
       let code, saved;
       try {
         code =
@@ -194,7 +207,8 @@ export default function Checkout({
     if ((stage !== "waiting" && stage !== "resume") || !token) return;
     let stopped = false,
       timer = 0,
-      attempts = 0;
+      attempts = 0,
+      missing = 0;
     async function refresh() {
       try {
         const result = await request({ op: "status", token });
@@ -214,6 +228,22 @@ export default function Checkout({
           sessionStorage.removeItem(linkKey);
           return;
         }
+        // The checkout request may have been interrupted before it saved a
+        // hold, or may still be saving one. Look again before giving up.
+        if (stage === "resume" && result.state === "unknown") {
+          if (++missing < 3) {
+            timer = window.setTimeout(refresh, 3500);
+            return;
+          }
+          sessionStorage.removeItem(key);
+          sessionStorage.removeItem(linkKey);
+          started.current = false;
+          setStage("dates");
+          setError(
+            "Your last checkout didn’t go through and no space is being held. Check your dates to start again.",
+          );
+          return;
+        }
         // Square returns customers only after payment, so an ended hold means
         // the notification is late. Keep checking instead of offering a restart.
         const late = stage === "waiting" && result.state === "expired";
@@ -223,8 +253,11 @@ export default function Checkout({
           sessionStorage.removeItem(linkKey);
           return;
         }
+        if (!late) setPaymentCheck("unpaid");
       } catch {
         /* The payment may still be processing. Never retry the charge here. */
+        if (!stopped)
+          setPaymentCheck((now) => (now === "unpaid" ? now : "failed"));
       }
       // After Square's redirect, a verified payment arrives within minutes.
       // A customer who left Square unpaid keeps the hold until it ends.
@@ -237,7 +270,7 @@ export default function Checkout({
       stopped = true;
       clearTimeout(timer);
     };
-  }, [stage, token, request, key, confirmedKey, linkKey]);
+  }, [stage, token, visit, request, key, confirmedKey, linkKey]);
   async function check(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (busy || bad) return;
@@ -293,9 +326,13 @@ export default function Checkout({
       setStage("sample");
       return;
     }
+    // Save the token before asking for a hold, so a customer who reloads during
+    // the request can still find and release it. Drop ?return from the address,
+    // or that reload would look like a paid return from Square.
     try {
       sessionStorage.setItem(key, token);
-      sessionStorage.removeItem(key);
+      sessionStorage.removeItem(linkKey);
+      window.history.replaceState(null, "", window.location.pathname);
     } catch {
       setError("Allow browser storage before continuing to checkout.");
       return;
@@ -313,7 +350,6 @@ export default function Checkout({
         accepted: fields.terms === "on",
       });
       sessionStorage.removeItem(confirmedKey);
-      sessionStorage.setItem(key, token);
       sessionStorage.setItem(linkKey, result.url);
       window.location.assign(result.url);
     } catch (e) {
@@ -631,28 +667,48 @@ export default function Checkout({
           {stage === "resume" && (
             <>
               <p role="status">
-                Your payment isn’t finished.{" "}
-                {expires &&
-                  "We’re holding your space until " +
-                    formatInTimeZone(expires, "America/New_York", "h:mm a") +
-                    " ET."}{" "}
-                If you already paid, your confirmation will appear here.
+                {paymentCheck === "checking" ? (
+                  "One moment while we check whether your booking is paid."
+                ) : paymentCheck === "failed" ? (
+                  "We can’t check your payment right now. We’ll keep trying. If you already paid, call the office before paying again."
+                ) : (
+                  <>
+                    {link
+                      ? "Your payment isn’t finished."
+                      : "Your checkout was interrupted before payment."}{" "}
+                    {expires &&
+                      "We’re holding your space until " +
+                        formatInTimeZone(
+                          expires,
+                          "America/New_York",
+                          "h:mm a",
+                        ) +
+                        " ET."}{" "}
+                    {link
+                      ? "If you already paid, your confirmation will appear here."
+                      : "Start over to release it and book again."}
+                  </>
+                )}
               </p>
-              {link && (
+              {paymentCheck === "unpaid" && link && (
                 <a className="bookNext" href={link}>
                   Continue to payment
                   <ArrowRight size={18} />
                 </a>
               )}
-              <button
-                type="button"
-                className="bookBack"
-                disabled={busy}
-                onClick={startOver}
-              >
-                <ArrowLeft size={16} />
-                {busy ? "Releasing your space…" : "Start over"}
-              </button>
+              {paymentCheck !== "checking" && (
+                <button
+                  type="button"
+                  className={
+                    paymentCheck === "unpaid" && !link ? "bookNext" : "bookBack"
+                  }
+                  disabled={busy}
+                  onClick={startOver}
+                >
+                  <ArrowLeft size={16} />
+                  {busy ? "Releasing your space…" : "Start over"}
+                </button>
+              )}
             </>
           )}
           {stage === "confirmed" && (
@@ -747,6 +803,7 @@ export default function Checkout({
           {(!bad || stage === "confirmed") &&
             !(
               stage === "waiting" ||
+              (stage === "resume" && paymentCheck !== "unpaid") ||
               stage === "review" ||
               stage === "expired"
             ) && (
