@@ -2,7 +2,7 @@
 
 [Square preparation](online-booking.md#square-production-preparation) · [Credential check](production.md#december-23-square-credential-check) · [Production records](production.md)
 
-**Status, December 23, 2026: the owner approved stage 1 and it is built and rehearsed. See the [results](#stage-1-results). Stage 2 is [complete](#stage-2-result) with owner approval. Stage 3 is [installed](#stage-3-result) with owner approval and closed to the public. Delivery of the test alert emails awaits the owner's confirmation.**
+**Status, December 23, 2026: the owner approved stage 1 and it is built and rehearsed. See the [results](#stage-1-results). Stage 2 is [complete](#stage-2-result) with owner approval. Stage 3 is [installed](#stage-3-result) with owner approval and closed to the public. The owner received both test alert emails.**
 
 The payment receiver is a small program that takes Square's payment notices, confirms each payment with Square and records it against the online reservation. This plan installed it switched off from the public. Opening online checkout is a separate decision.
 
@@ -117,7 +117,7 @@ Installed on December 23 (03:11 to 03:21 UTC on December 24) with owner approval
 - **Check-only mode.** It refused to pass before the password was set. Afterwards it confirmed Square and the database with the real credentials and wrote nothing.
 - **Notices.** From the server, unsigned and wrongly signed notices got 403. A correctly signed notice with a made-up payment ID got 503. Both receiver tables stayed empty.
 - **Restart.** The receiver recovered from one restart. It and its health check start with the server. A full server restart was not tested.
-- **Alerts.** Healthchecks.io accepted a normal check-in, a failure signal while the receiver was stopped for about 20 seconds, and a recovery signal. The owner still has to confirm both emails arrived.
+- **Alerts.** Healthchecks.io accepted a normal check-in, a failure signal while the receiver was stopped for about 20 seconds, and a recovery signal. The owner confirmed that both the alert and the recovery email arrived.
 - **After.** The staff app, cleanup timer, wallet worker, other website, nginx and public addresses were unchanged. The Production subscription is still **Disabled**. A second backup passed its restore test. The only record changes between the two backups were one employee's normal payment and check-in.
 
 **For the next release.** Export files with `git -c core.autocrlf=false -c core.eol=lf archive` on Windows, or they get Windows line endings. Run the tools from the real release folder. Called through the `current` link path, they exit without doing anything. The service is not affected because it starts inside that folder.
