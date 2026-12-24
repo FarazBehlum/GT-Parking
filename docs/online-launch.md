@@ -1,6 +1,6 @@
 # Online payment launch plan
 
-**Status, December 23, 2026: steps [1](#step-1-result) and [2](#step-2-result) are done with owner approval. Steps 3 and 4 are not approved.** The booking page is installed but closed to customers. Square's Production payment notices are on. No online payment has been taken and customer emails are off.
+**Status, December 23, 2026: steps [1](#step-1-result) and [2](#step-2-result) are done. Step 3 is approved and [in progress](#step-3-progress). Step 4 is not approved.** The booking page is installed but closed to customers. Square's Production payment notices are on. No online payment has been taken and customer emails are off.
 
 The owner asked for the quickest route, with remaining tests after launch ([D-103](decisions.md#d-103--launch-first-then-keep-testing)). The booking page is already designed and tested in the [Sandbox](online-booking.md#private-sandbox-checkout). This plan connects it to the real Square account and the staff database. It does not redesign it.
 
@@ -83,13 +83,18 @@ Square [keeps its processing fee](https://squareup.com/us/en/press/policy-and-pr
 
 **Stop if** the payment is not recorded once, for the right amount, on the right stay.
 
+### Step 3 progress
+
+The owner approved step 3 on December 23. Private access is installed. The page opened at iPhone width and found real availability with no hold created, and visitors without the link still reach the request form. **Next:** confirm a genuine notice from an ordinary Square sale, take a fresh backup, then give the owner the link. No booking has been made.
+
 ## Step 4. Open
 
-1. Check occupied, reserved, blocked and overdue spaces against the lot. Online booking can sell any open space. To keep some back, block them in the staff app first.
-2. Confirm the prices: **$30 per day and $750 for the first month**, tax included. Custom rates set at the desk do not change them.
-3. Tell staff that bookings arrive as reservations, that problems appear as shift notes and that refunds are issued in Square.
-4. Open the page, then add the [website button](online-booking.md#reserve-space-online-button-on-netlify). Keep the request form and phone number.
-5. Compare Square with the staff app after the first few bookings and at the end of each day for the first week.
+1. Remove the private access file and serve the page's tab icon, which the proxy currently refuses.
+2. Check occupied, reserved, blocked and overdue spaces against the lot. Online booking can sell any open space. To keep some back, block them in the staff app first.
+3. Confirm the prices: **$30 per day and $750 for the first month**, tax included. Custom rates set at the desk do not change them.
+4. Tell staff that bookings arrive as reservations, that problems appear as shift notes and that refunds are issued in Square.
+5. Open the page, then add the [website button](online-booking.md#reserve-space-online-button-on-netlify). Keep the request form and phone number.
+6. Compare Square with the staff app after the first few bookings and at the end of each day for the first week.
 
 **To pause.** Create the pause file. New visitors go to the request form. Point the website there too if the pause will last. Leave the receiver, notices and cleanup running until every open payment link is settled. Square [retries a failed notice for up to 24 hours](https://developer.squareup.com/docs/webhooks/troubleshooting).
 

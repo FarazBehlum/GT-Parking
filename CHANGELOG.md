@@ -2,6 +2,8 @@
 
 ## 2026-12-23
 
+- Started [launch step 3](docs/online-launch.md#step-3-progress) with owner approval. Private owner access is installed and customers still see the request form. No booking has been made.
+
 - Completed [launch step 2](docs/online-launch.md#step-2-result) with owner approval. The booking page and its limited login are installed and closed to customers, and Square's Production payment notices now go to the receiver. No online payment has been taken. Backups before and after matched.
 
 - Built [launch step 1](docs/online-launch.md#step-1-result): a [limited database login](docs/decisions.md#d-104--limited-login-for-the-booking-page) for the booking page, its own service, payment notice routing, a pause switch and private owner access. Nothing is installed or open.
