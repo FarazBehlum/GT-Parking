@@ -10,7 +10,7 @@ Codex and Claude take turns in this folder. Pull `main`, check `git status` and 
 - The **booking Sandbox project** is a separate database for test payments.
 - **Online booking is open to customers and takes real payments.** Never make a test booking or payment there. Confirmation emails stay off. The owner enters keys. Keep them out of chat, Git and logs.
 
-**Daily backup.** Since December 24 a Windows task [backs up the live database every night](README.md#automatic-daily-backup). It runs the tools from this folder, so keep `tools/live-backup.mjs`, `tools/daily-backup.mjs` and `tests/local-cluster.mjs` working on whatever is checked out here. **Pending:** the owner creates the Healthchecks.io check, then `node tools/daily-backup.mjs test-alert` must produce an email. Until then nobody is told about a failed backup, so check `daily-log.txt` each day.
+**Daily backup.** Since December 24 a Windows task [backs up the live database every night](README.md#automatic-daily-backup). It runs the tools from this folder, so keep `tools/live-backup.mjs`, `tools/daily-backup.mjs` and `tests/local-cluster.mjs` working on whatever is checked out here. A deliberate failure and the next good scheduled run each emailed the owner on December 24. Not tested: the alert for a night with no check-in. It depends on the [check's schedule settings](README.md#automatic-daily-backup), which the owner was asked to confirm.
 
 ### Claude, resume here
 
