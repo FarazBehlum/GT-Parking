@@ -68,7 +68,9 @@
   font-size: 16px;
   font-weight: 700;
   letter-spacing: -0.02em;
-  white-space: nowrap;
+  /* Wide fonts and large text wrap the name instead of widening the page. */
+  min-width: 0;
+  line-height: 1.15;
 }
 .bookBrand b {
   font:
@@ -81,6 +83,7 @@
 }
 .bookTop a {
   display: flex;
+  flex-shrink: 0;
   align-items: center;
   gap: 7px;
   padding: 0 14px;

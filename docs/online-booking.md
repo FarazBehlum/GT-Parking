@@ -144,7 +144,7 @@ After separate approval to enable confirmation emails, complete these steps befo
 
 ## Page design
 
-**Built and tested, not live** ([D-111](decisions.md#d-111--phone-first-payment-page)). Styles are in [book.css](../app/book/book.css), written for phones first.
+**Live since December 24, 2026** ([D-111](decisions.md#d-111--phone-first-payment-page)). Styles are in [book.css](../app/book/book.css), written for phones first.
 
 | Screen | What the customer sees |
 | --- | --- |

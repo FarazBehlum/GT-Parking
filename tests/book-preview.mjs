@@ -105,11 +105,13 @@ try {
     await button(/Simulate payment/).click();
     await page.getByText(/DEMO-042/).waitFor();
     await fits();
-    // The number, dates and amount paid fit one phone screenshot.
+    // The number, dates and amount paid fit one phone screenshot. Customers
+    // don't see the preview banner, so leave out its height.
     assert.match(await summary.innerText(), /DEMO-042[^]*Jan 31, 2035/);
     if (width < 500) {
       const paid = await box(page.getByText("Sample total"));
-      assert(paid.y + paid.height < 700);
+      const banner = await box(page.locator(".bookDemo"));
+      assert(paid.y + paid.height - banner.height < 700);
     }
     assert.deepEqual(errors, []);
     await page.close();
