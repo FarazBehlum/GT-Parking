@@ -121,14 +121,14 @@ Opened on December 23 (04:54 UTC on December 24) with owner approval. The websit
 
 **To undo.** Pause first with the pause file. To close fully, restore the closed proxy file. For the website, switch back to the earlier version in Netlify Activity. That version sends every button to the request form.
 
-**Each day for the first week.** Take a backup, compare Square with the staff app and read the shift notes. Extend stays for regular customers before their end date, because online customers can book any space that shows open.
+**Each day for the first week.** Check that the [nightly backup](../README.md#automatic-daily-backup) ran, compare Square with the staff app and read the shift notes. Extend stays for regular customers before their end date, because online customers can book any space that shows open.
 
 ## What can wait until after launch
 
 - Confirmation emails. Until then the page asks customers to [take a screenshot](decisions.md#d-096--online-change-and-refund-terms).
 - Matching Square payouts to the bank, after the first payout.
 - Wallet checks on more phones, load tests and a full server restart test.
-- Automatic daily backups, a hosted recovery rehearsal and a [whole-server backup](decisions.md#d-100--square-secrets-on-the-server). Until then, take a manual backup every day once bookings open.
+- A hosted recovery rehearsal and a [whole-server backup](decisions.md#d-100--square-secrets-on-the-server). The [automatic daily backup](../README.md#automatic-daily-backup) runs every night since December 24.
 
 ## What cannot wait
 

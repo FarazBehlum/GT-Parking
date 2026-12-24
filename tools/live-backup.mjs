@@ -80,11 +80,12 @@ const parts = [
 const digest = (b) => createHash("sha256").update(b).digest("hex");
 
 // --read-only makes Postgres reject any write. The CLI can hang, so stop its
-// whole process tree after 25 seconds.
+// whole process tree after 25 seconds. It detects AI agents and then prints a
+// different format, so --agent=no keeps scheduled and manual runs the same.
 function read(ref, file) {
   return new Promise((resolve, reject) => {
     const child = spawn(
-      `npx --yes supabase db query --read-only --remote=${ref} -o json -f "${file}"`,
+      `npx --yes supabase@3.8.0 db query --read-only --remote=${ref} -o json --agent=no -f "${file}"`,
       { shell: true, windowsHide: true, stdio: ["ignore", "pipe", "pipe"] },
     );
     let out = "",
@@ -128,7 +129,7 @@ async function backup() {
       try {
         const out = await read(ref, file);
         return JSON.parse(
-          JSON.parse(out.slice(out.indexOf("{"))).rows[0].backup,
+          JSON.parse(out.slice(out.indexOf("[")))[0].backup,
         );
       } catch (error) {
         if (error.message !== "timeout" || attempt === 2) throw error;

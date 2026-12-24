@@ -1,5 +1,9 @@
 # Change log
 
+## 2026-12-24
+
+- Started the [automatic daily backup](README.md#automatic-daily-backup) of the live staff database with owner approval ([D-106](docs/decisions.md#d-106--automatic-daily-backup)). The first scheduled run passed its restore test and its encrypted copy reached OneDrive. The email alert is not connected yet. The backup tool now asks for one fixed output format, because the database command answered differently outside an AI session and the first scheduled tries failed.
+
 ## 2026-12-23
 
 - **Opened [online booking](docs/online-launch.md#step-4-result) to customers** with owner approval ([D-105](docs/decisions.md#d-105--online-booking-opened)) and added **Reserve online** to gttruckparking.com. The request form and phone number stay. Added a [check of the public booking page](tests/public-booking.mjs) that holds nothing.

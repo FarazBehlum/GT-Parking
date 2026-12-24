@@ -552,3 +552,14 @@ The owner approved opening online booking to all customers on December 23, 2026,
 - Online customers can book any open space. Staff block spaces to keep them back.
 - Confirmation emails remain off under [D-082](#d-082--booking-confirmation-emails).
 - The [step 4 result](online-launch.md#step-4-result) has the checks and how to pause.
+
+## D-106 · Automatic daily backup
+
+On December 24, 2026 the owner approved a [nightly backup](../README.md#automatic-daily-backup) of the live staff database on their own PC, with an encrypted copy in their existing OneDrive.
+
+- **Why the PC.** The tested backup tool, database login, recovery key and OneDrive account were already there. A job on the shared server would put a powerful database login beside the public booking page, which [D-104](#d-104--limited-login-for-the-booking-page) avoids. Supabase's paid plan costs [$25 a month](https://supabase.com/pricing), keeps [seven days](https://supabase.com/docs/guides/platform/backups) and does not test a restore.
+- **Accepted limit.** The PC must be on and signed in. A missed night raises an alert.
+- **Every copy is kept.** They are small. Review this yearly, or if the size becomes a problem.
+- **Alerts go by email** through Healthchecks.io, as in [D-102](#d-102--receiver-alerts-by-email).
+- OneDrive can sync a deletion. An occasional offline copy is still worthwhile.
+- This covers the database only. A [whole-server backup](#d-100--square-secrets-on-the-server) and a hosted recovery rehearsal remain open.

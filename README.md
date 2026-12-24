@@ -455,13 +455,30 @@ insert into public.employees (id,name,role) values ('REPLACE_WITH_AUTH_UUID','Fi
 
 Run `node tools/live-backup.mjs` before any change to the [live staff database](docs/decisions.md#d-097--hosted-staff-app-is-live). It needs the Supabase CLI login and the private `.env.staging.local`. It only reads the hosted database. It saves a private copy in **GT Parking Live Backups** in the Windows user folder, rebuilds it in a disposable local Postgres and compares every row. Wait for **Restore test passed**. To test a saved copy again, run `node tools/live-backup.mjs verify "<backup folder>"`. Run one at a time.
 
-The files hold customer details and are not encrypted. Keep them out of Git, OneDrive and chat. Passwords, sign-in tokens and MFA secrets are left out, so employees would set those up again after a recovery. This does not replace automatic daily backups.
+The files hold customer details and are not encrypted. Keep them out of Git, OneDrive and chat. Passwords, sign-in tokens and MFA secrets are left out, so employees would set those up again after a recovery. The [daily backup](#automatic-daily-backup) runs this same tool.
 
 The backup covers the public, gt_internal, gt_links, gt_receiver and gt_booking application schemas. Older archives may lack the shared document function. Verification warns for those archives and rehearsal requires a fresh copy. Keep the earlier files for recovery history.
 
 The [employee database already has the six booking migrations](docs/production.md#december-23-employee-database-migration). Use `verify` for current backups. Only on a pre-migration archive, run `node tools/live-backup.mjs rehearse "<backup folder>"` to test the [six booking migrations](docs/production.md#december-23-booking-rehearsal) on the disposable restore. This uses the same private Windows tools as verification. It skips email, checks the original table contents and function permissions, tries a disabled employee with a local sign-in stub and verifies rollback.
 
 The employee database already has the [custom daily rate](#custom-daily-rate). `node tools/live-backup.mjs rehearse-rate "<backup folder>"` was its rehearsal and only works on a backup taken before the update. `node tools/live-backup.mjs rehearse-receiver "<backup folder>"` tried the [payment receiver access](docs/receiver-installation.md#stage-1-results) and only works on a backup taken before it was installed. `node tools/live-backup.mjs rehearse-booking "<backup folder>"` tried the [booking page access](docs/online-launch.md#step-2-result) and only works on a backup taken before it was installed. Restores need OpenSSL, which Git for Windows includes. If a backup stops with **Records changed during the backup**, run it again.
+
+## Automatic daily backup
+
+The Windows task **GT Parking - Daily live database backup** runs [the daily runner](tools/daily-backup.mjs) on the owner's PC at 9:00 PM and five minutes after each Windows sign-in ([D-106](docs/decisions.md#d-106--automatic-daily-backup)). It takes a [live database backup](#live-database-backup), tests the restore, saves an encrypted copy in OneDrive and checks in with Healthchecks.io.
+
+- **If staff save something during the read,** it tries up to three times, two minutes apart.
+- **If the PC is off, asleep or signed out,** the backup runs once the PC is on and signed in. The PC is set not to sleep on mains power.
+- **Off-PC copy.** Encrypted files go to **GT Parking - Encrypted Live Backups** in the OneDrive account and with the recovery key already set up for the [portable backups](#portable-onedrive-backups). Each copy is opened and compared, and the run waits until Windows shows it as uploaded.
+- **How long copies are kept.** Nothing is deleted automatically. A backup is about 0.1 MB. Never remove one without the owner's approval.
+- **Alerts.** A failed run reports to Healthchecks.io at once. It also emails the owner if no check-in arrives by 9 AM. No message text or business details are sent.
+- **History.** Read `daily-log.txt` in **GT Parking Live Backups**. The private alert address is in the same folder.
+
+It depends on this project folder, its private `.env.staging.local`, the Windows Supabase CLI login, the local Postgres tools and the OneDrive sign-in. Do not log out of the Supabase CLI. If one of them stops working, the alert email arrives.
+
+Healthchecks.io check settings: schedule type Cron, expression `0 21 * * *`, time zone America/New_York, grace time 12 hours. Save its address with `node tools/daily-backup.mjs connect`. Run `node tools/daily-backup.mjs test-alert` to fail on purpose. The backup tool then refuses before it reads anything, so the live database is not touched. `node tests/daily-backup.mjs` tests the runner with fictional files.
+
+**To use an encrypted copy,** decrypt it with age and the recovery key as in [recovery on a different PC](#recover-on-a-different-windows-pc), into a private folder outside OneDrive. Name it `backup.json.gz`, put its SHA-256 in `sha256.txt` beside it and run `node tools/live-backup.mjs verify "<folder>"`. Restoring over the live database is a separate step that needs the owner's approval.
 
 ## Local recovery rehearsal
 

@@ -193,4 +193,6 @@
 
 - R-116. Let any approved employee agree a [custom amount per day](decisions.md#d-099--custom-daily-rate) on new, group, backdated and later-priced daily stays, or on an existing stay with a reason. Show the days, rate and total before saving. Use the stay's own rate for date changes, extra days and customer documents. Keep $30 as the default and leave online prices unchanged.
 
+- R-117. [Back up the live staff database every day](../README.md#automatic-daily-backup) without staff help. Count a backup only after its restore test passes. Keep an encrypted copy off the PC and email the owner when a backup fails or is missed. Never delete backups automatically.
+
 [Setup](../README.md)
