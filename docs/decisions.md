@@ -525,3 +525,11 @@ On December 23, 2026 the owner chose email over a note in the staff app for aler
 - An alert says only that the receiver needs attention. It carries no payment, customer or booking details.
 - Customer confirmation emails and Postmark stay on hold under [D-082](#d-082--booking-confirmation-emails). This decision does not resume them.
 - The owner chose [Healthchecks.io](receiver-installation.md#alerts) as the outside service that sends the alert. It also notices when the whole server is down.
+
+## D-103 · Launch first, then keep testing
+
+On December 23, 2026 the owner asked for the quickest route to online payments, with further testing after launch. Follow the [launch plan](online-launch.md).
+
+- Before opening, keep the limited database login, a verified backup before each live change, one real payment with a refund, and a safe way to pause.
+- Move the other open checks in the [launch review](production.md#december-22-launch-review) that the plan lists to after launch.
+- This does not approve a live change, a real payment or opening checkout. Each still needs the owner's yes.

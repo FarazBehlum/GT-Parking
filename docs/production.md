@@ -161,6 +161,8 @@ The owner approved the application update only. After a fresh [backup and local 
 
 ## December 22 launch review
 
+The [launch plan](online-launch.md) sets which of these checks come before opening and which follow ([D-103](decisions.md#d-103--launch-first-then-keep-testing)).
+
 **Paid online bookings remain on hold as of December 22, 2026.** Customers can still [request parking](https://gttruckparking.com/#reserve). The staff-only Sandbox uses fictional inventory. Keep live credentials and email delivery off.
 
 | Area | Verified | Still needed before paid bookings |

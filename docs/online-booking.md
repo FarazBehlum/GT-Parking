@@ -4,6 +4,8 @@
 
 The preview uses a fictional driver, simulated availability and simulated payment. It never submits customer details. While checkout is disabled or in Sandbox, `/book` sends customers back to the [current request form](https://gttruckparking.com/#reserve). Interactive booking requests return 503 when disabled and 403 without employee access in Sandbox.
 
+The [launch plan](online-launch.md) covers opening it to customers.
+
 ## Customer booking host
 
 **Online with checkout closed, December 23.** The [hostname checks](production.md#december-23-closed-customer-hostname) passed. The [nginx template](../deploy/book.conf.template) defaults to closed. Do not advertise paid booking until the owner approves opening it.

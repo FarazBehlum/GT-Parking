@@ -1,0 +1,85 @@
+# Online payment launch plan
+
+**Status, December 23, 2026: plan only. Nothing here is built or approved.** Checkout, the Production webhook, live payments and customer emails are still off.
+
+The owner asked for the quickest route, with remaining tests after launch ([D-103](decisions.md#d-103--launch-first-then-keep-testing)). The booking page is already designed and tested in the [Sandbox](online-booking.md#private-sandbox-checkout). This plan connects it to the real Square account and the staff database. It does not redesign it.
+
+## What the owner approves
+
+| Step | What happens | What customers see |
+| --- | --- | --- |
+| 1. Build | Finish the missing connections and test them on fictional data. | No change |
+| 2. Install closed | Add a limited database login, install the booking service and turn on Square's payment notices. | No change |
+| 3. First real booking | The owner books and pays $30, then refunds it. Only the owner can reach the page. | No change |
+| 4. Open | Open the booking page and add the website button. | Online booking and payment |
+
+Step 1 changes nothing live. Steps 2, 3 and 4 each need a yes.
+
+## What is missing today
+
+- **Database access.** The [booking server](../app/book/api/service.ts) uses a Supabase key with full access to the database. On a public page, a break-in could expose every customer record. Give it a limited login instead, using the method already proven for the [receiver](receiver-installation.md#stage-2-result).
+- **Payment notices.** The [closed proxy](../deploy/book.conf.template) refuses every signed notice, and its open setting would send them to the booking page. They must go to the [installed receiver](receiver-installation.md#stage-3-result). Only one program may record payments.
+- **Pausing.** Closing the page today would also refuse notices for payments already under way. Closing it must stop new bookings only.
+- **Service.** Nothing runs the live booking page or removes its expired payment links.
+
+## Step 1. Build
+
+1. Add a database login for the booking page. It may check availability, hold a space, attach or release a payment link, and expire old holds. It may not record a payment or read any table.
+2. In live mode, use that login, refuse payment notices and stop requiring the notice signing key.
+3. Add a booking service with its own system user, limits and the already stored Square credentials, on loopback port 3201. Run the expired link cleanup every minute.
+4. Send signed notices to the receiver whether booking is open or closed. Add an owner-only setting for step 3.
+5. Include the booking service and cleanup in the existing email alerts.
+6. Run the booking, receiver and proxy tests, and rehearse the database change on a restored backup.
+
+## Step 2. Install closed
+
+1. Take a verified backup, then add the login.
+2. Install the booking service and confirm that it can read availability. Create no hold.
+3. Update the proxy and confirm that both other sites are unchanged.
+4. Enable the existing Production subscription. Do not create another.
+5. Confirm delivery with the next ordinary Square sale at this location. The receiver should log it as **unrelated** and leave the booking records alone. This needs no test charge.
+
+**Undo.** Restore the proxy file, disable the subscription, stop the booking service and disable its login.
+
+## Step 3. First real booking
+
+This creates a real reservation in the staff database. [D-097](decisions.md#d-097--hosted-staff-app-is-live) bars test records there, so it needs the owner's specific approval. The records stay afterwards.
+
+1. The owner books one day for their own vehicle on an iPhone and pays $30 with Apple Pay if it is offered, otherwise by card.
+2. Confirm one reservation, one $30 advance, the right space and the confirmation page.
+3. The owner refunds it in Square. Confirm that one staff note appears.
+4. Staff record the refund and cancel the reservation in the normal way.
+
+Square [keeps its processing fee](https://squareup.com/us/en/press/policy-and-pricing-updates) on a refund, so this costs a small amount.
+
+**Stop if** the payment is not recorded once, for the right amount, on the right stay.
+
+## Step 4. Open
+
+1. Check occupied, reserved, blocked and overdue spaces against the lot. Online booking can sell any open space. To keep some back, block them in the staff app first.
+2. Confirm the prices: **$30 per day and $750 for the first month**, tax included. Custom rates set at the desk do not change them.
+3. Tell staff that bookings arrive as reservations, that problems appear as shift notes and that refunds are issued in Square.
+4. Open the page, then add the [website button](online-booking.md#reserve-space-online-button-on-netlify). Keep the request form and phone number.
+5. Compare Square with the staff app after the first few bookings and at the end of each day for the first week.
+
+**To pause.** Close the page. The website should point to the request form. Leave the receiver, notices and cleanup running until every open payment link is settled. Square [retries a failed notice for up to 24 hours](https://developer.squareup.com/docs/webhooks/troubleshooting).
+
+## What can wait until after launch
+
+- Confirmation emails. Until then the page asks customers to [take a screenshot](decisions.md#d-096--online-change-and-refund-terms).
+- Matching Square payouts to the bank, after the first payout.
+- Wallet checks on more phones, load tests and a full server restart test.
+- Automatic daily backups, a hosted recovery rehearsal and a [whole-server backup](decisions.md#d-100--square-secrets-on-the-server). Until then, take a manual backup every day once bookings open.
+
+## What cannot wait
+
+- The limited database login.
+- A verified backup before each live change.
+- One real payment and refund before the public can pay.
+- A working way to pause without losing notices.
+
+## Risks accepted by launching this way
+
+- Customers get no email, so some will lose their confirmation number and call.
+- The staff app, booking page, receiver and the other website share one server. An outage stops all of them.
+- Early problems will be found with real customers. Staff must watch shift notes closely in the first week.
