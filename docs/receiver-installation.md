@@ -2,7 +2,7 @@
 
 [Square preparation](online-booking.md#square-production-preparation) · [Credential check](production.md#december-23-square-credential-check) · [Production records](production.md)
 
-**Status, December 23, 2026: the owner approved stage 1 and it is built and rehearsed. See the [results](#stage-1-results). Stage 2 is [complete](#stage-2-result) with owner approval. Stage 3 is [installed](#stage-3-result) with owner approval and closed to the public. The owner received both test alert emails.**
+**Status, December 23, 2026: the owner approved stage 1 and it is built and rehearsed. See the [results](#stage-1-results). Stage 2 is [complete](#stage-2-result) with owner approval. Stage 3 is [installed](#stage-3-result) with owner approval and was closed to the public at that stage. The owner received both test alert emails.** The receiver has since been updated and [connected to Square's notices](online-launch.md#step-2-result).
 
 The payment receiver is a small program that takes Square's payment notices, confirms each payment with Square and records it against the online reservation. This plan installed it switched off from the public. Opening online checkout is a separate decision.
 

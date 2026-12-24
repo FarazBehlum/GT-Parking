@@ -1,6 +1,6 @@
 # Online payment launch plan
 
-**Status, December 23, 2026: step 1 is [built and tested](#step-1-result) on fictional data. Steps 2 to 4 are not approved and nothing here is installed.** Checkout, the Production webhook, live payments and customer emails are still off.
+**Status, December 23, 2026: steps [1](#step-1-result) and [2](#step-2-result) are done with owner approval. Steps 3 and 4 are not approved.** The booking page is installed but closed to customers. Square's Production payment notices are on. No online payment has been taken and customer emails are off.
 
 The owner asked for the quickest route, with remaining tests after launch ([D-103](decisions.md#d-103--launch-first-then-keep-testing)). The booking page is already designed and tested in the [Sandbox](online-booking.md#private-sandbox-checkout). This plan connects it to the real Square account and the staff database. It does not redesign it.
 
@@ -56,6 +56,19 @@ Built and tested on December 23. The live database was only read, for a backup. 
 6. Confirm delivery with the next ordinary Square sale at this location. The receiver should log it as **unrelated** and leave the booking records alone. This needs no test charge.
 
 **Undo.** Restore the proxy file, disable the subscription, stop the booking service and disable its login.
+
+### Step 2 result
+
+Installed on December 23 (03:53 to 04:03 UTC on December 24) with owner approval. Do not install it again.
+
+- **Database.** A fresh backup passed its restore test and the rehearsal. The login was then added with the rehearsed script. It can run one function and read no table. No existing function changed. A second backup passed its restore test, and all 21 tables matched the first.
+- **Booking page.** It runs commit 6d1ff26 on the server's private address. It read real availability at $30 a day and $750 for a month, and created no hold. It refused a payment notice, and cleanup refused a request without its secret. Pausing and resuming worked.
+- **Cleanup and alerts.** The first six cleanup runs succeeded. The receiver was updated to the same commit, and its next scheduled alert check passed with the booking page included.
+- **Proxy.** `/` and `/book` still redirect to the request form, and the booking API and private routes return 404. Through the public address, unsigned and wrongly signed notices were refused with 403. A signed notice for a made-up payment got 503, so Square would retry it. None was recorded.
+- **Square.** The one existing Production subscription is enabled. Its address, events and signing key are unchanged.
+- **Unchanged.** The staff app, its cleanup, the wallet worker, the other website and nginx kept running without a restart. The public addresses answer as before.
+
+**Not confirmed yet:** delivery of a genuine Square notice (item 6 above). It needs the next ordinary card sale in Square. A real payment link, Apple Pay and a real payment are for step 3.
 
 ## Step 3. First real booking
 

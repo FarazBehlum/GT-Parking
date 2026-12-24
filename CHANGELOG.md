@@ -2,6 +2,8 @@
 
 ## 2026-12-23
 
+- Completed [launch step 2](docs/online-launch.md#step-2-result) with owner approval. The booking page and its limited login are installed and closed to customers, and Square's Production payment notices now go to the receiver. No online payment has been taken. Backups before and after matched.
+
 - Built [launch step 1](docs/online-launch.md#step-1-result): a [limited database login](docs/decisions.md#d-104--limited-login-for-the-booking-page) for the booking page, its own service, payment notice routing, a pause switch and private owner access. Nothing is installed or open.
 
 - Wrote the [online payment launch plan](docs/online-launch.md) and recorded [D-103](docs/decisions.md#d-103--launch-first-then-keep-testing). Nothing was built or opened.
