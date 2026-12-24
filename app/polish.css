@@ -470,3 +470,31 @@ dialog.sessionWarning::backdrop {
   color: #4a6277;
   font-weight: 400;
 }
+
+/* Receipt details above a refund or correction. */
+.receiptSummary {
+  padding-top: 14px;
+  overflow-wrap: anywhere;
+}
+.receiptSummary > strong,
+.receiptSummary > small {
+  display: block;
+}
+.receiptSummary > output {
+  gap: 12px;
+  margin-top: 8px;
+}
+.receiptSummary > output strong {
+  white-space: nowrap;
+}
+.receiptSummary > .receiptLeft {
+  border-top: 1px solid #cad5de;
+  padding-top: 8px;
+  font-size: 18px;
+}
+.receiptSummary > output ~ small {
+  margin-top: 10px;
+}
+button.fullAmount {
+  min-height: 44px;
+}
