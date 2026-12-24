@@ -119,7 +119,7 @@ The owner chose [email](decisions.md#d-102--receiver-alerts-by-email). Two ways 
 
 **Chosen by the owner on December 23: Healthchecks.io.** Its free plan covers [20 checks](https://healthchecks.io/pricing/), it alerts when an expected check-in is [late](https://healthchecks.io/docs/configuring_checks/) and it accepts an explicit [failure signal](https://healthchecks.io/docs/http_api/). Confirm email delivery with a test alert during setup. A check-in would carry no payment or customer details, but the service would see when the server checks in and from which address.
 
-The owner creates any account and enters the private check-in address through the hidden prompt. The [health check](../tools/payment-receiver.mjs) now checks in every five minutes, or reports a failure at once. It sends no message text, and never logs the address. It is tested with made-up responses only and is not installed.
+On December 23 the owner created the account and its check, and entered the private check-in address through the hidden prompt. It is stored encrypted on the server and its format was confirmed without displaying it. No check-in has been sent. The [health check](../tools/payment-receiver.mjs) now checks in every five minutes, or reports a failure at once. It sends no message text, and never logs the address. It is tested with made-up responses only and is not installed.
 
 Set the check to a period of 5 minutes and a grace time of 10 minutes, with email to the owner. During stage 3, stop the receiver briefly and confirm that the alert and the recovery email both arrive.
 
