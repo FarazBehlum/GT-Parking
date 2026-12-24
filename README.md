@@ -26,6 +26,8 @@ Real checkout defaults to off. [Sandbox verification](docs/online-booking.md#ver
 
 Automatic [confirmation emails](docs/online-booking.md#confirmation-emails) through Postmark are built but **on hold**. Customers get no email yet. They see their confirmation number on screen after paying.
 
+New paid bookings appear under **Front desk → Activity** as **Reservation created** by **Online reservations**, and under **Arrivals** on their arrival day. An [email alert to the owner](docs/online-booking.md#new-booking-alerts) is built but **not live yet**.
+
 Use the [closing checks](docs/online-booking.md#closing-checks) to reconcile confirmed bookings, investigate expired links and follow up on refunds. A refund alert leaves the reservation and ledger unchanged until staff review Square and the folio.
 
 The [staff screen rehearsal](docs/online-booking.md#staff-screen-rehearsal) checks paid arrivals, folios, receipts and Daily close on desktop and phone without closing the test day. The [December 22 check](docs/production.md#sandbox-staff-verification) matched six Square advances totaling $1,170.

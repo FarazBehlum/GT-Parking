@@ -16,6 +16,7 @@ import {
 } from "../.local-book/book/api/database.js";
 import { verifier } from "../tools/scram-verifier.mjs";
 import {
+  bookingAlerts,
   bookingInstall,
   bookingUninstall,
   bootstrapBookings,
@@ -111,6 +112,11 @@ try {
   await admin.query(bookingUninstall);
   assert.deepEqual(await state(), before);
   await admin.query(bookingInstall);
+  await admin.query(bookingAlerts);
+  await admin.query(bookingUninstall);
+  assert.deepEqual(await state(), before);
+  await admin.query(bookingInstall);
+  await admin.query(bookingAlerts);
 
   const database = { host: "127.0.0.1", ca: tls.ca, password: webPassword };
   const call = (op, p) => limitedCall(database, op, p, port);
@@ -141,6 +147,8 @@ try {
     "select * from public.payments",
     "select guest from gt_internal.online_bookings",
     "select * from gt_receiver.square_events",
+    "select * from gt_internal.booking_alerts",
+    "select gt_internal.booking_alert('alert_due','{}')",
     "insert into public.payments default values",
     "delete from public.rentals where false",
     "update gt_internal.online_bookings set state='confirmed' where false",
@@ -185,6 +193,40 @@ try {
   assert.equal(results.filter((r) => r.cents === 3000).length, 1);
   assert.equal(results.filter((r) => r.state === "full").length, 3);
 
+  // A paid booking queues one alert. Overlapping cleanup runs claim it once.
+  const { token } = (
+    await admin.query(
+      "select token from gt_internal.online_bookings where state='pending'",
+    )
+  ).rows[0];
+  await call("attach", { token, order: "order1", link: "link1" });
+  const { state: paid } = (
+    await admin.query(
+      "select gt_internal.online_booking('paid',$1)->>'state' as state",
+      [{ order: "order1", payment: "payment1", cents: 3000, currency: "USD" }],
+    )
+  ).rows[0];
+  assert.equal(paid, "confirmed");
+  const claims = await Promise.all(
+    [1, 2, 3, 4].map(() => call("alert_due", {})),
+  );
+  const [alert, ...rest] = claims.flat();
+  assert.equal(rest.length, 0);
+  assert.deepEqual(Object.keys(alert).sort(), [
+    "arrival",
+    "cents",
+    "departure",
+    "plan",
+    "rental",
+    "space",
+  ]);
+  assert.deepEqual(await call("alert_sent", { rental: alert.rental }), {
+    ok: true,
+  });
+  assert.deepEqual(await call("alert_sent", { rental: alert.rental }), {
+    ok: false,
+  });
+
   // A dropped connection fails that request only.
   await admin.query(
     "select pg_terminate_backend(pid) from pg_stat_activity where usename='gt_booking_web'",
@@ -192,7 +234,7 @@ try {
   await new Promise((done) => setTimeout(done, 200));
   assert.deepEqual(await call("expired", {}), []);
   console.log(
-    `Encrypted booking sign-in, ${denied.length} denials, undo, four competing customers and recovery passed`,
+    `Encrypted booking sign-in, ${denied.length} denials, undo, four competing customers, single alerts and recovery passed`,
   );
 } finally {
   for (const client of clients) client.on("error", () => {});

@@ -21,12 +21,14 @@ put gt-payment-receiver/production-location fictional-location
 put gt-payment-receiver/production-token fictional-access-token
 put $unit/booking-db-password fictional-test-password-000000000
 put $unit/booking-cron fictional-cleanup-secret-000000000
+put $unit/postmark-token fictional-postmark-token
 sudo cp deploy/booking/$unit*.service deploy/booking/$unit*.timer /etc/systemd/system/
 printf '[Service]\nIPAddressDeny=any\nIPAddressAllow=localhost\nEnvironment=%s\nEnvironment=%s\nEnvironment=%s\n' \
   NEXT_PUBLIC_SUPABASE_URL=$NEXT_PUBLIC_SUPABASE_URL \
   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY \
   GT_BOOKING_ACTOR_ID=11111111-1111-4111-8111-111111111111 |
   sudo tee /etc/systemd/system/$unit.service.d/settings.conf >/dev/null
+sudo cp deploy/booking/alerts.conf.example /etc/systemd/system/$unit.service.d/alerts.conf
 trap 'echo "::error::Stopped at line $LINENO: $BASH_COMMAND"' ERR
 sudo systemctl daemon-reload
 sudo systemd-analyze verify /etc/systemd/system/$unit.service /etc/systemd/system/$unit-cleanup.service /etc/systemd/system/$unit-cleanup.timer
@@ -34,6 +36,9 @@ fail() { echo "::error::$1"; sudo journalctl -u $unit -u $unit-cleanup -o cat --
 sudo systemctl start $unit
 base=http://127.0.0.1:3201
 for _ in {1..30}; do curl -fsS -o /dev/null $base/book 2>/dev/null && break; sleep 1; done
+# The example alert settings reach the page exactly as written.
+settings=$(sudo cat "/proc/$(systemctl show -p MainPID --value $unit)/environ" | tr '\0' '\n')
+[[ "$settings" == *'GT_MAIL_FROM=GT Truck Parking <reservations@gttruckparking.com>'* && "$settings" == *GT_ALERT_TO=owner@example.com* ]] || fail "The alert settings were misread"
 status() { curl -sS -o /dev/null -w '%{http_code}' "$@"; }
 [[ $(curl -fsS $base/book) == *"When are you parking"* ]] || fail "The live booking page did not open"
 [[ $(status "$base/book/api?health") == 200 ]] || fail "Health failed at startup"

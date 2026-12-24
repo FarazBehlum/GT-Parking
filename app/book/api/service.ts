@@ -4,7 +4,13 @@ import { existsSync, readFileSync } from "node:fs";
 
 import { onlineRates, vehicleTypes } from "../options";
 import { limitedCall, type Database } from "./database";
-import { confirmationEmail, office, type QueuedEmail } from "./email";
+import {
+  alertEmail,
+  confirmationEmail,
+  office,
+  type BookingAlert,
+  type QueuedEmail,
+} from "./email";
 type Payload = Record<string, unknown>;
 const bookingNote = "GT Parking online reservation";
 type Settings = {
@@ -27,11 +33,14 @@ type Settings = {
   // Postmark server token and sender for confirmation emails (D-082).
   // Optional in every mode while emails are on hold (D-084).
   mail: { token: string; from: string } | null;
+  // Emails the owner about each new paid booking (D-110). Live only.
+  alert: { token: string; from: string; to: string } | null;
 };
 
 // A sender on the business domain, optionally with a display name.
 const sender =
   /^(?:[^<>@\r\n]{1,60} <[\w.%+-]+@[a-z0-9.-]+\.[a-z]{2,}>|[\w.%+-]+@[a-z0-9.-]+\.[a-z]{2,})$/i;
+const mailbox = /^[\w.%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/i;
 
 // Live settings. Secrets come only from the service's own credential files, never
 // from environment variables. There is no signing key or full database key here:
@@ -51,6 +60,12 @@ function liveSettings(env: NodeJS.ProcessEnv): Settings | null {
   const project = /^https:\/\/([a-z0-9]{20})\.supabase\.co$/.exec(
     env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "") || "",
   )?.[1];
+  // Optional. A missing or wrong value turns alerts off, never booking.
+  const alert = {
+    token: secret("postmark-token"),
+    from: env.GT_MAIL_FROM?.trim() || "",
+    to: env.GT_ALERT_TO?.trim() || "",
+  };
   const config: Settings = {
     origin: env.GT_BOOKING_ORIGIN || "",
     token: secret("production-token"),
@@ -72,6 +87,10 @@ function liveSettings(env: NodeJS.ProcessEnv): Settings | null {
     employees: null,
     // On hold (D-082). The limited login cannot reach the email queue.
     mail: null,
+    alert:
+      alert.token && sender.test(alert.from) && mailbox.test(alert.to)
+        ? alert
+        : null,
   };
   return project &&
     /^https:\/\/[a-z0-9.-]+$/.test(config.origin) &&
@@ -120,6 +139,7 @@ export function settings(
       env.GT_POSTMARK_TOKEN === "POSTMARK_API_TEST"
         ? { token: env.GT_POSTMARK_TOKEN, from: env.GT_MAIL_FROM.trim() }
         : null,
+    alert: null,
   };
   if (
     !/^https:\/\/[a-z0-9.-]+$/.test(config.origin) ||
@@ -381,59 +401,98 @@ export async function bookingRequest(
     )
       await db("unreported", { order: item.order, payment });
   };
+  // Postmark's invalid-address and inactive-recipient errors are final.
+  const postmark = async (token: string, message: Payload) => {
+    const response = await send("https://api.postmarkapp.com/email", {
+      method: "POST",
+      headers: {
+        ...headers,
+        Accept: "application/json",
+        "X-Postmark-Server-Token": token,
+      },
+      body: JSON.stringify({
+        ...message,
+        MessageStream: "outbound",
+        TrackOpens: false,
+        TrackLinks: "None",
+      }),
+      cache: "no-store",
+      signal: AbortSignal.timeout(8000),
+    });
+    const result = await response.json().catch(() => ({}));
+    return response.ok && result.ErrorCode === 0
+      ? { id: result.MessageID }
+      : {
+          error: "Postmark " + response.status + " " + (result.ErrorCode ?? ""),
+          final: [300, 406].includes(result.ErrorCode),
+        };
+  };
   // Each claimed message gets one attempt per run. A failure leaves it queued
-  // for a later run. Postmark's invalid-address and inactive-recipient errors
-  // are final and go straight to a shift note.
+  // for a later run. Final errors go straight to a shift note.
   const sendConfirmations = async (mail: NonNullable<Settings["mail"]>) => {
     let sent = 0;
     const due: QueuedEmail[] = await db("due", {}, "booking_email");
     for (const m of due) {
       const { subject, text, html } = confirmationEmail(m);
       try {
-        const response = await send("https://api.postmarkapp.com/email", {
-          method: "POST",
-          headers: {
-            ...headers,
-            Accept: "application/json",
-            "X-Postmark-Server-Token": mail.token,
-          },
-          body: JSON.stringify({
-            From: mail.from,
-            To: m.recipient,
-            ReplyTo: office.email,
-            Subject: subject,
-            TextBody: text,
-            HtmlBody: html,
-            Tag: "booking-confirmation",
-            MessageStream: "outbound",
-            TrackOpens: false,
-            TrackLinks: "None",
-          }),
-          cache: "no-store",
-          signal: AbortSignal.timeout(8000),
+        const { error, final, id } = await postmark(mail.token, {
+          From: mail.from,
+          To: m.recipient,
+          ReplyTo: office.email,
+          Subject: subject,
+          TextBody: text,
+          HtmlBody: html,
+          Tag: "booking-confirmation",
         });
-        const result = await response.json().catch(() => ({}));
-        if (response.ok && result.ErrorCode === 0) {
-          await db(
-            "sent",
-            { id: m.id, message: result.MessageID },
-            "booking_email",
-          );
+        if (error)
+          await db("failed", { id: m.id, error, final }, "booking_email");
+        else {
+          await db("sent", { id: m.id, message: id }, "booking_email");
           sent++;
-        } else
-          await db(
-            "failed",
-            {
-              id: m.id,
-              error:
-                "Postmark " + response.status + " " + (result.ErrorCode ?? ""),
-              final: [300, 406].includes(result.ErrorCode),
-            },
-            "booking_email",
-          );
+        }
       } catch {
         /* Timed out or unreachable. The lease expires and a later run retries. */
       }
+    }
+    return sent;
+  };
+  // Tells the owner about new paid bookings, on the same terms. The few claimed
+  // alerts go together, so a slow email service can't hold up cleanup for long.
+  const sendAlerts = async (alert: NonNullable<Settings["alert"]>) => {
+    // Codes only. The log must not name the owner or a customer.
+    const log = (reason: string) =>
+      console.error("Booking alert failed", reason);
+    const code = (e: unknown) =>
+      (e as { code?: string }).code ?? (e as Error).name;
+    let sent = 0;
+    try {
+      const due: BookingAlert[] = await db("alert_due", {});
+      await Promise.all(
+        due.map(async (a) => {
+          const { rental } = a;
+          const { subject, text } = alertEmail(a);
+          try {
+            const { error, final } = await postmark(alert.token, {
+              From: alert.from,
+              To: alert.to,
+              Subject: subject,
+              TextBody: text,
+              Tag: "booking-alert",
+            });
+            if (error) {
+              log(error);
+              await db("alert_failed", { rental, error, final });
+            } else {
+              await db("alert_sent", { rental });
+              sent++;
+            }
+          } catch (e) {
+            log(code(e));
+          }
+        }),
+      );
+    } catch (e) {
+      log(code(e));
     }
     return sent;
   };
@@ -462,8 +521,15 @@ export async function bookingRequest(
       }
       await db("expire", {});
       const emailed = cfg.mail ? await sendConfirmations(cfg.mail) : 0;
+      // An email problem is not a booking outage, so it can't delay this.
       health.at = Date.now();
-      return json({ removed, remaining: expired.length - removed, emailed });
+      const alerted = cfg.alert ? await sendAlerts(cfg.alert) : 0;
+      return json({
+        removed,
+        remaining: expired.length - removed,
+        emailed,
+        alerted,
+      });
     }
     const hook = path.searchParams.has("webhook");
     // Live notices belong to the payment receiver. Refuse, so Square retries.

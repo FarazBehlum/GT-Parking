@@ -142,6 +142,25 @@ After separate approval to enable confirmation emails, complete these steps befo
 2. In Sandbox, set `GT_POSTMARK_TOKEN=POSTMARK_API_TEST`. Postmark accepts these messages without delivering them, which keeps fictional addresses from bouncing. Check the queued and sent records and the activity entry in the isolated project.
 3. For live email, first extend the [booking login](../deploy/booking/install.sql) to the email queue and add the token to the service, because live mode currently sends none ([D-104](decisions.md#d-104--limited-login-for-the-booking-page)). Apply the email migration at the same time. Checkout also opens without them ([D-084](decisions.md#d-084--checkout-without-email-settings)), and then sends no email. Make one real booking to an inbox you control. Confirm that it arrives outside spam and that replies reach the office.
 
+## New-booking alerts
+
+**Built and tested, not live.** The owner gets one email for each new paid online booking ([D-110](decisions.md#d-110--email-the-owner-about-new-online-bookings)). Customer [confirmation emails](#confirmation-emails) stay on hold and are separate.
+
+- **What it says.** Confirmation number, space, plan, dates and amount paid. It names no customer. Staff find the driver and truck under **Front desk → Activity**.
+- **How it is sent.** The [alert migration](../supabase/migrations/20261224072437_booking_alerts.sql) queues the alert in the same transaction that posts the stay. The every-minute cleanup sends it through Postmark, so it normally leaves within a minute or two of the payment being recorded.
+- **When it fails.** The booking, cleanup and health check are unaffected. It is tried six times over about 75 minutes, then a shift note says the alert was not delivered. An address Postmark refuses leaves the note at once. If Postmark accepts an email but its reply is lost, a second copy can arrive.
+- **What it leaves out.** Payments that confirm no space, extra payments and refunds still appear only as shift notes. Walk-ins and desk reservations send nothing.
+- **Tests.** The [alert test](../tests/booking-alert.mjs) uses fictional bookings and a simulated Postmark. The [real Postgres test](../tests/postgres-booking.mjs) checks access and that overlapping cleanups send one alert. Postmark's test mode accepted the message format without delivering it.
+
+To turn it on, each step needing the owner's approval:
+
+1. The owner opens a Postmark account, adds the business domain with its DKIM and Return-Path records, and asks Postmark to approve the account. Until then Postmark delivers only to addresses on that domain.
+2. Take a verified backup. Rehearse the alert migration and the [access change](../deploy/booking/alerts.sql) on a disposable restore, then apply both. Do not apply the confirmation email migration.
+3. Release the booking page. The owner enters the Postmark token through the hidden prompt. Install the [alert settings](../deploy/booking/alerts.conf.example) with the real address, which stays out of Git, then restart the service.
+4. Confirm that the next real booking's alert arrives and is not in spam. Bookings paid between steps 2 and 3 are sent then too.
+
+To turn it off, remove the settings file and restart the service.
+
 ## Payment and recovery checks
 
 The [December 23 Sandbox check](production.md#december-23-booking-rehearsal) verified missing notices at the database level. The [application release](production.md#december-23-application-release) passed payment-free checks. The [single approved Sandbox payment](production.md#december-23-missing-payment-alert) triggered the expected staff alert. Leave this test exception in place and do not resend the notice or repeat the payment.

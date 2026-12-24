@@ -1,0 +1,8 @@
+# Drop-in for gt-booking.service. Turns on the new-booking email alert. Install it
+# as alerts.conf after alerts.sql, with the real address, and keep that address out
+# of Git. Encrypt the Postmark server token first, or the service will not start.
+# Remove this file and restart the service to turn alerts off.
+[Service]
+LoadCredentialEncrypted=postmark-token:/etc/credstore.encrypted/gt-booking/postmark-token
+Environment="GT_MAIL_FROM=GT Truck Parking <reservations@gttruckparking.com>"
+Environment=GT_ALERT_TO=owner@example.com

@@ -91,3 +91,29 @@ ${m.plan === "monthly" ? '<tr><td style="padding:8px 24px;font-size:15px;line-he
 </table></body></html>`;
   return { subject, text, html };
 }
+
+export type BookingAlert = Pick<
+  QueuedEmail,
+  "rental" | "plan" | "arrival" | "departure" | "cents"
+> & { space: number };
+
+// For the owner. Names no customer: the staff app has those details.
+export function alertEmail(a: BookingAlert) {
+  const number = reference(a.rental);
+  return {
+    subject:
+      "New online booking " + number + ", arriving " + longDate(a.arrival),
+    text: [
+      "A customer booked and paid online.",
+      "",
+      "Confirmation number: " + number,
+      "Space: " + a.space,
+      "Plan: " + (plans[a.plan] ?? a.plan),
+      "Arrival: " + longDate(a.arrival),
+      "Departure: " + longDate(a.departure),
+      "Paid: " + money(a.cents),
+      "",
+      "For the driver and truck, open Front desk, then Activity, in the staff app.",
+    ].join("\n"),
+  };
+}

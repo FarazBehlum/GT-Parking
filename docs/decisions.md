@@ -590,3 +590,13 @@ Extend [D-083](#d-083--payment-review-fixes-and-hold-release) after a review of 
 - **Interrupted checkout.** The page saves its random lookup token before asking for a hold, not after Square replies. After a reload it finds the hold and offers **Start over**, which releases it. If no hold is found after three checks, the customer returns to the dates.
 - **Limits.** The token stays in that tab. Closing the tab still leaves the hold until its 15 minutes end. A payment notice that is still on its way can show as unpaid for a moment, but Square accepts [one payment per link](https://developer.squareup.com/docs/checkout-api/common-pitfalls).
 - This changes the booking page only, with no database change. The live release needs the owner's approval.
+
+## D-110 · Email the owner about new online bookings
+
+On December 24, 2026 the owner asked for an email for each new paid online booking. Until now a booking only appeared in the staff app, and [shift notes](../README.md#online-reservations) cover problems only.
+
+- This resumes Postmark for [owner alerts](online-booking.md#new-booking-alerts) only. Customer confirmation emails stay on hold under [D-082](#d-082--booking-confirmation-emails), with their migration unapplied.
+- The alert names no customer, because it passes through an outside email service and is requested by the public booking page's login.
+- That login gains three alert operations and still reaches one function and no table. This extends [D-104](#d-104--limited-login-for-the-booking-page).
+- A failed alert never affects a booking. After six tries it leaves a shift note.
+- The Postmark account, live database change and release each need the owner's approval.

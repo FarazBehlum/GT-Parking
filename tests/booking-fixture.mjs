@@ -42,3 +42,4 @@ export const bookingInstall =
   "commit;";
 export const bookingUninstall =
   "begin;" + bookingFile("uninstall.sql") + "commit;";
+export const bookingAlerts = "begin;" + bookingFile("alerts.sql") + "commit;";
