@@ -1,6 +1,7 @@
 // Returning from Square, and coming back to an unfinished checkout. Runs the customer checkout with
 // placeholder settings on loopback and answers every booking request itself,
-// so it never reaches Square or a database.
+// so it never reaches Square or a database. BUILT=1 uses an existing build made
+// with the same public settings, which is faster than the development server.
 import { spawn, execFileSync } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -23,8 +24,7 @@ const server = spawn(
   process.execPath,
   [
     "node_modules/next/dist/bin/next",
-    "dev",
-    "--webpack",
+    ...(process.env.BUILT ? ["start"] : ["dev", "--webpack"]),
     "-H",
     "127.0.0.1",
     "-p",
@@ -121,6 +121,18 @@ try {
       );
     }
     await page.goto(base + path, { timeout: 90000 });
+    // The form is on screen before React runs. Acting earlier submits it as a
+    // plain form, or changes the address before the page has read it.
+    await page.waitForFunction(() => {
+      const heading = document.querySelector(".gtBook h1");
+      return (
+        heading && Object.keys(heading).some((key) => key.startsWith("__react"))
+      );
+    });
+    await page.evaluate(
+      () =>
+        new Promise((done) => setTimeout(() => requestAnimationFrame(done))),
+    );
     return page;
   };
   const fits = async (page) =>

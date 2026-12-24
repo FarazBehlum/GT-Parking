@@ -3,6 +3,8 @@ import { settings } from "./api/service";
 import Checkout from "./checkout";
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Book truck parking · GT Parking" };
+// Matches the page header in the phone's browser bar.
+export const viewport = { themeColor: "#092c56" };
 export default async function Book({
   searchParams,
 }: {

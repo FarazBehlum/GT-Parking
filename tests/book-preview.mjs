@@ -82,6 +82,19 @@ try {
     await button(/Check availability/).click();
     await page.getByLabel("Full name").waitFor();
     await fits();
+    const step = page.locator('[aria-current="step"]');
+    assert.equal(await step.innerText(), "Details");
+    // Phones show the dates and total before the form, and the price to pay
+    // on the button.
+    const box = (item) => item.boundingBox();
+    if (width < 500) {
+      const total = await box(summary);
+      const name = await box(page.getByLabel("Full name"));
+      assert(total.y >= 0 && total.y + total.height < name.y);
+      assert.match(await button(/Preview checkout/).innerText(), /\$750\.00/);
+    }
+    for (const item of await page.locator(".gtBook button:visible").all())
+      assert((await box(item)).height >= 44);
     assert.equal(await page.getByLabel("Full name").isEditable(), false);
     assert.equal(await page.locator("input[name=website]").isVisible(), false);
     await page.getByText(/at least 24 hours before arrival/).waitFor();
@@ -92,6 +105,12 @@ try {
     await button(/Simulate payment/).click();
     await page.getByText(/DEMO-042/).waitFor();
     await fits();
+    // The number, dates and amount paid fit one phone screenshot.
+    assert.match(await summary.innerText(), /DEMO-042[^]*Jan 31, 2035/);
+    if (width < 500) {
+      const paid = await box(page.getByText("Sample total"));
+      assert(paid.y + paid.height < 700);
+    }
     assert.deepEqual(errors, []);
     await page.close();
   }

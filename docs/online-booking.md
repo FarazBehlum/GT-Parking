@@ -142,6 +142,19 @@ After separate approval to enable confirmation emails, complete these steps befo
 2. In Sandbox, set `GT_POSTMARK_TOKEN=POSTMARK_API_TEST`. Postmark accepts these messages without delivering them, which keeps fictional addresses from bouncing. Check the queued and sent records and the activity entry in the isolated project.
 3. For live email, first extend the [booking login](../deploy/booking/install.sql) to the email queue and add the token to the service, because live mode currently sends none ([D-104](decisions.md#d-104--limited-login-for-the-booking-page)). Apply the email migration at the same time. Checkout also opens without them ([D-084](decisions.md#d-084--checkout-without-email-settings)), and then sends no email. Make one real booking to an inbox you control. Confirm that it arrives outside spam and that replies reach the office.
 
+## Page design
+
+**Built and tested, not live** ([D-111](decisions.md#d-111--phone-first-payment-page)). Styles are in [book.css](../app/book/book.css), written for phones first.
+
+| Screen | What the customer sees |
+| --- | --- |
+| Dates | Both plans with prices, arrival and departure in one card, and the total on the button. |
+| Details | On phones, dates and total above the form. Refund terms and agreement together, then the payment button with the price. |
+| Unfinished or checking | One column with a status icon, the message and the next step. |
+| Confirmed | A parking pass with the confirmation number, dates, amount paid and directions. |
+
+Keep fields at 16px or larger, because iPhones zoom in on smaller ones. Keep buttons at least 44px tall. Check 320, 360, 390 and 1280px after changes, and the confirmation on a real iPhone.
+
 ## New-booking alerts
 
 **Built and tested, not live.** The owner gets one email for each new paid online booking ([D-110](decisions.md#d-110--email-the-owner-about-new-online-bookings)). Customer [confirmation emails](#confirmation-emails) stay on hold and are separate.
@@ -202,7 +215,7 @@ If deleting a link returns 404 or only the matching link ID, the server checks t
 
 Apply the [migration](../supabase/migrations/20261222230500_unreported_online_payments.sql) before updating the booking server. If a paid order has no verified notice ten minutes after its hold ended, cleanup leaves one shift note starting **Square shows payment**. No space is confirmed and nothing is posted. Check Square's webhook delivery log first and resend the event if possible. A resent notice can still confirm an on-time payment while the space is free. Otherwise contact the driver, then rebook or refund. Close the note once settled. See [D-095](decisions.md#d-095--late-and-missing-payment-notices).
 
-With Edge installed, run `node tests/checkout-return.mjs` to check the return from Square and unfinished or interrupted checkouts at phone and desktop widths. It starts its own local server with placeholder settings and contacts neither Square nor a database.
+With Edge installed, run `node tests/checkout-return.mjs` to check the return from Square and unfinished or interrupted checkouts at phone and desktop widths. It starts its own local server with placeholder settings (`BUILT=1` uses an existing build instead, which is faster) and contacts neither Square nor a database.
 
 ### Staff screen rehearsal
 

@@ -1,68 +1,99 @@
+/* Customer booking page. Written for phones first; wider screens add a column. */
 .gtBook {
-  --blue: #0a3976;
-  --ink: #102d50;
+  --navy: #092c56;
+  --blue: #075fce;
+  --sky: #edf5ff;
+  --muted: #4c5f77;
+  --line: #d8e2ee;
+  --field: #7f93aa;
+  --amber: #ffc34e;
+  --page: #f4f7fb;
+  --good: #0f6b4f;
+  --bad: #a12a12;
+  color-scheme: light;
   min-height: 100dvh;
-  color: var(--ink);
-  background: #f6f8fb;
+  color: var(--navy);
+  background: var(--page);
   font-size: 16px;
   line-height: 1.5;
+  -webkit-tap-highlight-color: transparent;
+}
+.gtBook ::before,
+.gtBook ::after {
+  box-sizing: border-box;
+}
+.gtBook p {
+  text-wrap: pretty;
+}
+.gtBook p,
+.gtBook small {
+  color: var(--muted);
 }
 .gtBook button,
 .gtBook a {
   margin: 0;
-  text-decoration: none;
   min-height: 44px;
   justify-content: center;
   font-weight: 650;
+  text-decoration: none;
+  touch-action: manipulation;
 }
 .gtBook :is(button, a, input, select):focus-visible {
-  outline: 3px solid #dd8c0a;
-  outline-offset: 3px;
+  outline: 3px solid #c46a00;
+  outline-offset: 2px;
 }
+
+/* Header */
 .bookTop {
-  background: #0b2b50;
+  background: var(--navy);
   color: white;
+  padding-top: env(safe-area-inset-top);
 }
 .bookTop > div,
 .bookShell {
-  width: min(100% - 48px, 1024px);
+  width: min(100% - 40px, 1040px);
   margin: auto;
 }
-.bookTop > div,
-.bookBrand,
-.bookTop a,
-.bookLocation,
-.bookAvailable,
-.bookBreakdown > *,
-.gtBook .bookNext {
+.bookTop > div {
   display: flex;
   align-items: center;
-  gap: 10px;
-}
-.bookTop > div {
   justify-content: space-between;
-  height: 78px;
+  gap: 12px;
+  height: 64px;
 }
 .bookBrand {
-  font-size: 21px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 16px;
   font-weight: 700;
-  letter-spacing: -0.55px;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
 }
 .bookBrand b {
   font:
-    bold italic 34px Arial,
+    bold italic 28px/1 Arial,
     sans-serif;
-  letter-spacing: -2px;
-  color: #ffc34e;
-  padding-right: 13px;
-  border-right: 1px solid #52708e;
+  letter-spacing: -0.06em;
+  color: var(--amber);
+  padding-right: 10px;
+  border-right: 1px solid #ffffff40;
 }
 .bookTop a {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 14px;
+  border: 1px solid #ffffff4d;
+  border-radius: 999px;
   color: white;
-  font-size: 15px;
+  font-size: 14px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  transition: background-color 0.15s;
 }
 .bookTop a:hover {
-  text-decoration: underline;
+  background: #ffffff1f;
 }
 .bookDemo {
   background: #ffedc5;
@@ -80,31 +111,64 @@
   border: 0;
   text-decoration: underline;
 }
+
+/* Layout */
 .bookShell {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 352px;
-  gap: clamp(40px, 7vw, 100px);
-  align-items: start;
-  padding: clamp(40px, 7vh, 80px) 0;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+  max-width: 560px;
+  padding: 20px 0 calc(40px + env(safe-area-inset-bottom));
+}
+.bookSteps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.bookSteps li {
+  padding-top: 8px;
+  border-top: 4px solid #cfdae7;
+  border-radius: 2px;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.bookSteps li[data-done] {
+  border-color: var(--navy);
+}
+.bookSteps li[aria-current] {
+  border-color: var(--blue);
+  color: var(--navy);
+  font-weight: 700;
 }
 .bookLocation {
-  color: #3c607f;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 4px;
+  color: var(--muted);
   font-size: 15px;
   font-weight: 600;
-  gap: 6px;
 }
 .gtBook h1 {
+  margin: 0 0 20px;
+  color: var(--navy);
+  font-size: clamp(28px, 7.4vw, 34px);
   font-weight: 750;
-  font-size: clamp(31px, 3.3vw, 42px);
-  letter-spacing: -0.045em;
-  line-height: 1.14;
-  margin: 12px 0 32px;
-  color: var(--ink);
+  letter-spacing: -0.035em;
+  line-height: 1.15;
+  text-wrap: balance;
   outline: none;
 }
+
+/* Forms */
 .gtBook fieldset {
   border: 0;
-  margin: 0 0 24px;
+  margin: 0 0 20px;
   padding: 0;
   min-width: 0;
 }
@@ -112,319 +176,504 @@
 .gtBook legend {
   display: block;
   padding: 0;
-  margin: 0 0 18px;
-  color: var(--ink);
+  margin: 0 0 16px;
+  color: var(--navy);
   font-size: 15px;
   font-weight: 650;
 }
 .gtBook legend {
-  margin-bottom: 9px;
+  margin-bottom: 8px;
 }
 .bookPlans {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
 }
 .bookPlans button {
   position: relative;
   display: grid;
-  gap: 3px;
+  gap: 0;
   justify-items: start;
   justify-content: start;
-  padding: 16px 18px;
-  border: 1px solid #bac9d9;
-  border-radius: 12px;
+  padding: 14px 16px;
+  border: 1px solid var(--field);
+  border-radius: 14px;
   background: white;
-  color: var(--ink);
+  color: var(--navy);
+  text-align: left;
+  transition:
+    background-color 0.15s,
+    border-color 0.15s;
 }
 .bookPlans button:hover {
   border-color: var(--blue);
   background: white;
-  color: var(--blue);
+  color: var(--navy);
 }
 .bookPlans button[aria-pressed="true"] {
-  background: #eaf2ff;
-  color: var(--blue);
+  background: var(--sky);
   border-color: var(--blue);
   box-shadow: inset 0 0 0 1px var(--blue);
 }
-.bookPlans button[aria-pressed="true"]::after {
+.bookPlans button::after {
   content: "";
   position: absolute;
-  top: 12px;
-  right: 12px;
-  background: var(--blue);
+  top: 14px;
+  right: 14px;
+  width: 20px;
+  height: 20px;
+  border: 1.5px solid var(--field);
   border-radius: 50%;
-  width: 9px;
-  height: 9px;
+  background: white;
 }
-.bookPlans span {
-  font-size: 15px;
-  font-weight: 500;
+.bookPlans button[aria-pressed="true"]::after {
+  border: 6px solid var(--blue);
 }
-.bookFields {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
+.bookPlans strong {
+  font-size: 28px;
+  font-weight: 750;
+  letter-spacing: -0.035em;
+  line-height: 1.25;
+}
+.bookPlans small {
+  font-size: 14px;
 }
 .gtBook input:not([hidden], [type="checkbox"]),
 .gtBook select {
   display: block;
   width: 100%;
   min-width: 0;
-  height: 50px;
-  padding: 9px 12px;
-  text-align: left;
+  height: 52px;
+  margin-top: 6px;
+  padding: 0 14px;
+  border: 1px solid var(--field);
+  border-radius: 12px;
   background: white;
-  color: var(--ink);
-  border: 1px solid #bac9d9;
-  border-radius: 9px;
-  margin-top: 7px;
+  color: var(--navy);
+  /* 16px stops iPhones zooming in when a field is tapped. */
   font:
     400 16px/1.4 "Segoe UI",
     system-ui,
     sans-serif;
+  text-align: left;
+  scroll-margin: 96px;
+}
+.gtBook input[type="date"] {
+  -webkit-appearance: none;
+  appearance: none;
+}
+.gtBook input::-webkit-date-and-time-value {
+  text-align: left;
 }
 .gtBook input[readonly]:not([type="checkbox"]) {
-  background: #edf1f6;
+  background: #e9eff6;
   color: #374f6a;
+}
+.gtBook :is(input, select):user-invalid {
+  border-color: var(--bad);
+  box-shadow: inset 0 0 0 1px var(--bad);
+}
+.gtBook select {
+  -webkit-appearance: none;
+  appearance: none;
+  padding-right: 42px;
+  background: white
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' fill='none' stroke='%234c5f77' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 8 5 5 5-5'/%3E%3C/svg%3E")
+    no-repeat right 14px center;
+}
+/* The spam trap must stay hidden. A filled-in value rejects the booking. */
+.gtBook input[hidden] {
+  display: none;
+}
+.bookFields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+/* Arrival and departure share one card. */
+.bookDates {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-bottom: 14px;
+  border: 1px solid var(--field);
+  border-radius: 14px;
+  background: white;
+}
+.gtBook .bookDates label {
+  margin: 0;
+  padding-top: 11px;
+  color: var(--muted);
+  font-size: 14px;
+}
+.gtBook .bookDates label > input:not([hidden], [type="checkbox"]) {
+  height: 46px;
+  margin: 0;
+  padding: 0 14px 6px;
+  border: 0;
+  border-radius: 13px;
+  background: transparent;
+  font-weight: 600;
+}
+.bookDates label {
+  text-indent: 14px;
+}
+.bookDates input {
+  text-indent: 0;
+}
+.bookDates label + label {
+  border-left: 1px solid var(--line);
+}
+.gtBook .bookHint {
+  margin: 0 0 20px;
+  font-size: 15px;
+}
+.gtBook .bookTerms {
+  margin: 4px 0 20px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: white;
+}
+.bookTerms p {
+  margin: 0;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--line);
+  font-size: 15px;
+}
+.bookTerms p strong {
+  display: block;
+  color: var(--navy);
 }
 .gtBook .bookAgree {
   display: flex;
   align-items: flex-start;
   gap: 12px;
+  margin: 0;
+  padding: 14px 16px;
   font-weight: 400;
+  cursor: pointer;
 }
 .bookAgree input {
-  flex: 0 0 20px;
+  flex: 0 0 24px;
+  width: 24px;
+  height: 24px;
+  margin: 0;
   accent-color: var(--blue);
-  margin: 2px 0 0;
-  width: 20px;
-  height: 20px;
+  scroll-margin: 96px;
 }
-.bookHint {
-  font-size: 15px;
-  margin: 0 0 24px;
-}
+
+/* Actions and messages */
 .gtBook .bookNext {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 56px;
+  padding: 12px 18px;
+  border: 0;
+  border-radius: 14px;
   background: var(--blue);
   color: white;
-  border: 0;
-  border-radius: 10px;
-  min-height: 54px;
-  padding: 12px 18px;
-  width: 100%;
   font-size: 17px;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 8px 18px -10px #075fcecc;
+  transition: background-color 0.15s;
 }
 .gtBook .bookNext:hover {
-  background: #08284e;
+  background: #0650ae;
   color: white;
 }
+.gtBook .bookNext:active {
+  background: #05418e;
+}
+.gtBook .bookNext:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.bookMobilePrice {
+  margin-left: -4px;
+}
 .gtBook .bookBack {
-  color: var(--blue);
+  display: flex;
+  width: 100%;
   margin-top: 8px;
   border: 0;
   background: transparent;
+  color: var(--blue);
 }
 .gtBook .bookBack:hover {
+  background: transparent;
+  color: var(--navy);
   text-decoration: underline;
 }
-.bookAvailable {
-  color: #116650;
+.gtBook .bookAvailable {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: -10px 0 18px;
+  color: var(--good);
   font-weight: 650;
 }
+.gtBook .bookSecure {
+  display: flex;
+  gap: 10px;
+  margin: 14px 2px 4px;
+  font-size: 14px;
+}
+.bookSecure svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
 .gtBook [role="alert"] {
-  color: #922f17;
+  margin: 0 0 16px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #fdeeea;
+  color: var(--bad);
   font-weight: 600;
 }
+
+/* Summary, which becomes the parking pass once paid */
 .gtBook .bookTicket {
-  width: 100%;
   grid-area: auto;
+  width: 100%;
   padding: 0;
-  border: 1px solid #d7e0ec;
   overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 18px;
   background: white;
-  border-radius: 17px;
-  box-shadow: 0 12px 26px -14px #0d31552b;
+  box-shadow: 0 14px 30px -20px #092c5666;
 }
 .bookArt {
-  padding: 22px 26px 24px;
-  background: linear-gradient(135deg, #15457d, #09274a);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 118px;
+  column-gap: 12px;
+  align-items: center;
+  padding: 16px 18px;
+  background: linear-gradient(135deg, #12427b, var(--navy));
 }
 .bookArt svg {
   display: block;
   width: 100%;
-  margin: 0 0 16px;
+  grid-area: 1 / 2 / span 2;
 }
-.bookArt h2 {
+.gtBook .bookArt h2 {
   display: block;
+  align-self: end;
+  margin: 0 0 2px;
   color: white;
-  font-size: 21px;
-  margin: 0 0 4px;
-  letter-spacing: -0.4px;
+  font-size: 18px;
+  letter-spacing: -0.02em;
 }
-.bookArt p {
-  color: #dfebfc;
-  font-size: 15px;
+.gtBook .bookArt p {
+  align-self: start;
   margin: 0;
+  color: #dfebfc;
+  font-size: 14px;
 }
-.bookBreakdown {
-  padding: 24px 26px;
+.gtBook .bookNumber {
+  margin: 0;
+  padding: 16px 18px 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+.bookNumber strong {
+  display: block;
+  color: var(--navy);
+  font-size: clamp(32px, 9.6vw, 42px);
+  font-weight: 750;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
   font-variant-numeric: tabular-nums;
 }
-.bookBreakdown > div {
-  margin-bottom: 14px;
+.bookBreakdown {
+  padding: 16px 18px;
+  font-variant-numeric: tabular-nums;
+}
+.bookStay {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+}
+.bookStay svg {
+  color: var(--field);
+}
+.bookStay span {
+  display: block;
+  color: var(--muted);
+  font-size: 14px;
+}
+.bookStay strong {
+  font-size: 17px;
+  letter-spacing: -0.015em;
+  white-space: nowrap;
+}
+.bookRate {
+  margin-top: 12px;
+  color: var(--muted);
   font-size: 15px;
 }
-.bookBreakdown svg {
-  color: #416585;
-  flex-shrink: 0;
-}
-.bookBreakdown .bookTotal {
+.bookTotal {
+  position: relative;
+  display: flex;
+  align-items: baseline;
   justify-content: space-between;
-  border-top: 1px dashed #b2c2d5;
-  padding-top: 16px;
-  margin-top: 20px;
+  gap: 12px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px dashed #a9bacd;
   font-size: 17px;
 }
 .bookTotal strong + strong {
-  font-size: 25px;
-  letter-spacing: -0.5px;
+  font-size: 26px;
+  font-weight: 750;
+  letter-spacing: -0.03em;
+  line-height: 1.2;
 }
-.bookBreakdown small {
+.bookBreakdown > small {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 8px;
   font-size: 14px;
 }
-@media (max-width: 930px) {
-  .bookShell {
-    grid-template-columns: minmax(0, 1fr) 308px;
-    gap: 28px;
-  }
-  .bookPlans button {
-    padding: 14px 10px;
-  }
-  .bookPlans {
-    gap: 8px;
-  }
-  .bookPlans button[aria-pressed="true"]::after {
-    top: 8px;
-    right: 8px;
-    width: 7px;
-    height: 7px;
-  }
+.bookBreakdown > small svg {
+  flex-shrink: 0;
 }
-@media (max-width: 780px) {
-  .bookShell {
-    grid-template-columns: minmax(0, 1fr);
-    max-width: 560px;
-    padding: 30px 0;
-  }
-  .bookTop > div,
-  .bookShell {
-    width: calc(100% - 36px);
-  }
-  .bookBrand {
-    font-size: 17px;
-    gap: 7px;
-  }
-  .bookBrand b {
-    font-size: 26px;
-    padding-right: 9px;
-  }
-  .bookTop > div {
-    height: 64px;
-  }
-  .bookTop a {
-    font-size: 13px;
-    gap: 5px;
-  }
-  .bookDemo {
-    font-size: 13px;
-  }
-  .gtBook h1 {
-    margin: 8px 0 24px;
-  }
-  .bookFields {
-    gap: 10px;
-  }
-  .gtBook input:not([hidden], [type="checkbox"]),
-  .gtBook select {
-    padding: 9px 7px;
-  }
-  .bookArt {
-    padding: 18px 20px;
-  }
-  .bookArt svg {
-    width: 36%;
-    float: right;
-    margin: 16px 0 0;
-  }
-  .bookArt h2 {
-    font-size: 18px;
-  }
-  .bookBreakdown {
-    padding: 20px;
-  }
-  .bookPlans button {
-    padding: 14px;
-  }
-  .bookPlans button[aria-pressed="true"]::after {
-    top: 10px;
-    right: 10px;
-  }
-}
-@media (max-width: 400px) {
-  .bookBrand {
-    font-size: 15px;
-  }
-  .bookTop a svg {
-    display: none;
-  }
-  .bookPlans button {
-    padding: 13px 8px;
-  }
-  .bookPlans span {
-    font-size: 14px;
-  }
-  .bookPlans button[aria-pressed="true"]::after {
-    top: 6px;
-    right: 6px;
-  }
-  .bookFields {
-    grid-template-columns: 1fr;
-    gap: 0;
-  }
-  .bookArt svg {
-    width: 31%;
-    margin-top: 22px;
+/* While paying, phones show a short summary above the form. */
+@media (max-width: 860px) {
+  .bookShell:is(
+    [data-stage="details"],
+    [data-stage="sample"],
+    [data-stage="wallet"]
+  ) {
+    .bookSteps {
+      order: -2;
+    }
+    .bookTicket {
+      order: -1;
+    }
+    .bookArt,
+    .bookBreakdown > small {
+      display: none;
+    }
+    .bookBreakdown {
+      padding: 12px 16px;
+    }
+    .bookRate {
+      margin-top: 6px;
+    }
+    .bookTotal {
+      margin-top: 8px;
+      padding-top: 8px;
+    }
   }
 }
 
-.bookMobilePrice {
-  display: none;
+/* Results: waiting, unfinished, confirmed and problems */
+.bookResult {
+  max-width: 520px;
 }
-@media (max-width: 780px) {
-  .bookMobilePrice {
-    display: inline;
-  }
-  .bookNext:has(.bookMobilePrice) {
-    gap: 5px;
-    font-size: 16px;
+.bookState {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  margin-bottom: 14px;
+  border-radius: 50%;
+  background: #ffefcc;
+  color: #7a4b00;
+}
+.bookState:has(.bookSpinner) {
+  background: var(--sky);
+}
+.bookSpinner {
+  width: 26px;
+  height: 26px;
+  border: 3px solid #b5d0f3;
+  border-top-color: var(--blue);
+  border-radius: 50%;
+  animation: bookSpin 0.9s linear infinite;
+}
+@keyframes bookSpin {
+  to {
+    transform: rotate(1turn);
   }
 }
-@media (max-width: 360px) {
-  .bookArt svg,
-  .bookNext:has(.bookMobilePrice) svg {
-    display: none;
+.bookResult h1 {
+  margin-bottom: 8px;
+}
+.bookResult .bookForm > p {
+  margin: 0 0 18px;
+}
+.bookResult .bookForm > :last-child {
+  margin-bottom: 0;
+}
+.bookForm > p strong {
+  color: var(--navy);
+}
+/* The number, dates and payment fit one phone screenshot. */
+[data-stage="confirmed"] {
+  gap: 18px;
+  .bookForm {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 12px;
+    align-items: center;
   }
+  .bookState {
+    width: 44px;
+    height: 44px;
+    margin: 0;
+    background: var(--good);
+    color: white;
+  }
+  h1 {
+    margin: 0;
+  }
+  .bookForm > :not(.bookState, h1) {
+    grid-column: 1 / -1;
+    margin-top: 12px;
+  }
+  .bookTotal::before,
+  .bookTotal::after {
+    content: "";
+    position: absolute;
+    top: -10px;
+    left: -28px;
+    width: 18px;
+    height: 18px;
+    border: 1px solid var(--line);
+    border-radius: 50%;
+    background: var(--page);
+  }
+  .bookTotal::after {
+    right: -28px;
+    left: auto;
+  }
+}
+.gtBook .bookDirections {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 52px;
+  border-top: 1px solid var(--line);
+  color: var(--blue);
+}
+.gtBook .bookDirections:hover {
+  background: var(--sky);
+}
+.gtBook .bookDirections:focus-visible {
+  outline-offset: -4px;
 }
 
+/* Sandbox Apple Pay test */
 .gtBook .walletTest .bookWalletButton,
 .gtBook .walletTest .bookTestCard {
   display: block;
   width: 100%;
   min-height: 54px;
   margin: 14px 0;
-  border-radius: 10px;
+  border-radius: 14px;
 }
 .gtBook .walletTest .bookWalletButton,
 .gtBook .walletTest .bookWalletButton:hover {
@@ -437,9 +686,143 @@
 }
 .gtBook .walletTest .bookTestCard {
   color: var(--blue);
-  border: 1px solid #9fb2c9;
+  border: 1px solid var(--field);
 }
-/* The spam trap must stay hidden. A filled-in value rejects the booking. */
-.gtBook input[hidden] {
-  display: none;
+
+/* Small phones */
+@media (max-width: 374px) {
+  .bookTop > div,
+  .bookShell {
+    width: calc(100% - 32px);
+  }
+  .bookBrand {
+    gap: 7px;
+    font-size: 14px;
+  }
+  .bookBrand b {
+    font-size: 24px;
+    padding-right: 7px;
+  }
+  .bookTop a {
+    padding: 0 11px;
+    font-size: 13px;
+  }
+  .bookTop a svg {
+    display: none;
+  }
+  .bookArt {
+    grid-template-columns: minmax(0, 1fr) 84px;
+  }
+  .bookStay {
+    gap: 8px;
+  }
+  .bookStay strong {
+    font-size: 15px;
+  }
+  .gtBook .bookNext {
+    font-size: 16px;
+  }
+}
+@media (max-width: 345px) {
+  .bookArt {
+    display: block;
+  }
+  .bookArt svg {
+    display: none;
+  }
+  .bookDates {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .bookDates label + label {
+    border-left: 0;
+    border-top: 1px solid var(--line);
+  }
+  .bookPlans strong {
+    font-size: 24px;
+  }
+}
+/* Large phones and up */
+@media (min-width: 520px) {
+  .bookFields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+  }
+}
+/* Two columns */
+@media (min-width: 861px) {
+  .bookTop > div {
+    height: 76px;
+  }
+  .bookBrand {
+    font-size: 20px;
+    gap: 12px;
+  }
+  .bookBrand b {
+    font-size: 34px;
+    padding-right: 14px;
+  }
+  .bookTop a {
+    padding: 0 18px;
+    font-size: 15px;
+  }
+  .bookShell {
+    padding: 40px 0 64px;
+  }
+  .bookShell:not(.bookResult) {
+    grid-template-columns: minmax(0, 1fr) 372px;
+    gap: 36px clamp(40px, 6vw, 80px);
+    max-width: none;
+    align-items: start;
+  }
+  .bookSteps {
+    grid-column: 1 / -1;
+  }
+  .bookLocation {
+    margin-bottom: 8px;
+  }
+  .gtBook h1 {
+    font-size: 40px;
+  }
+  .bookShell:not(.bookResult) h1 {
+    margin-bottom: 28px;
+  }
+  .bookShell:not(.bookResult) .bookTicket {
+    position: sticky;
+    top: 24px;
+  }
+  .bookShell:not(.bookResult) .bookArt {
+    display: block;
+    padding: 24px;
+  }
+  .bookShell:not(.bookResult) .bookArt svg {
+    margin-bottom: 16px;
+  }
+  .bookBreakdown {
+    padding: 22px 24px;
+  }
+  .gtBook .bookNumber {
+    padding: 22px 24px 0;
+  }
+  [data-stage="confirmed"] {
+    .bookTotal::before {
+      left: -34px;
+    }
+    .bookTotal::after {
+      right: -34px;
+    }
+  }
+  .bookShell:not(.bookResult) .bookMobilePrice {
+    display: none;
+  }
+  .gtBook .bookBack {
+    width: auto;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gtBook * {
+    transition: none !important;
+  }
+  .bookSpinner {
+    animation-duration: 3s;
+  }
 }

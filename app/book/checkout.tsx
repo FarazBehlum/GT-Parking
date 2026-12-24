@@ -7,8 +7,9 @@ import {
   MapPin,
   ShieldCheck,
   Check,
-  Truck,
-  CalendarDays,
+  Clock,
+  Lock,
+  Navigation,
 } from "lucide-react";
 import { formatInTimeZone } from "date-fns-tz";
 import {
@@ -31,6 +32,11 @@ const format = (d: string) =>
         timeZone: "UTC",
       })
     : "Select a date";
+const weekday = (d: string) =>
+  new Date(d + "T12:00:00Z").toLocaleDateString("en-US", {
+    weekday: "long",
+    timeZone: "UTC",
+  });
 function plus(d: string, n: number) {
   if (!d) return "";
   return new Date(Date.parse(d + "T12:00Z") + n * 86400000)
@@ -77,6 +83,9 @@ type Stage =
   | "review"
   | "expired";
 const contact = "tel:+18645248244";
+const directions =
+  "https://www.google.com/maps/dir/?api=1&destination=3120D+NW+16th+Terrace,+Pompano+Beach,+FL+33064";
+const steps = ["Dates", "Details", "Payment"];
 
 export default function Checkout({
   mode,
@@ -201,7 +210,9 @@ export default function Checkout({
       first.current = false;
       return;
     }
-    title.current?.focus();
+    // Each step starts at the top, where phones show the dates and total.
+    title.current?.focus({ preventScroll: true });
+    window.scrollTo(0, 0);
   }, [stage]);
   useEffect(() => {
     if ((stage !== "waiting" && stage !== "resume") || !token) return;
@@ -389,6 +400,19 @@ export default function Checkout({
       setBusy(false);
     }
   }
+  const step =
+    stage === "dates"
+      ? 0
+      : stage === "details"
+        ? 1
+        : stage === "confirmed" || stage === "review" || stage === "expired"
+          ? -1
+          : 2;
+  // After the forms, one centered column shows the result.
+  const result = !["dates", "details", "sample", "wallet"].includes(stage);
+  const checking =
+    stage === "waiting" || (stage === "resume" && paymentCheck === "checking");
+  const alert = error && <p role="alert">{error}</p>;
   return (
     <div className="gtBook">
       <div className="bookTop">
@@ -415,11 +439,42 @@ export default function Checkout({
           )}
         </div>
       )}
-      <div className="bookShell">
+      <div
+        className={"bookShell" + (result ? " bookResult" : "")}
+        data-stage={stage}
+      >
+        {step >= 0 && (
+          <ol className="bookSteps" aria-label="Booking steps">
+            {steps.map((name, i) => (
+              <li
+                key={name}
+                data-done={i < step || undefined}
+                aria-current={i === step ? "step" : undefined}
+              >
+                {name}
+              </li>
+            ))}
+          </ol>
+        )}
         <div className="bookForm">
-          <div className="bookLocation">
-            <MapPin size={17} /> Pompano Beach, FL
-          </div>
+          {stage === "dates" && (
+            <div className="bookLocation">
+              <MapPin size={17} /> Pompano Beach, FL
+            </div>
+          )}
+          {result && (
+            <div className="bookState" aria-hidden="true">
+              {checking ? (
+                <span className="bookSpinner" />
+              ) : stage === "confirmed" ? (
+                <Check size={26} strokeWidth={2.5} />
+              ) : stage === "review" || paymentCheck === "failed" ? (
+                <Phone size={23} />
+              ) : (
+                <Clock size={25} />
+              )}
+            </div>
+          )}
           <h1 ref={title} tabIndex={-1}>
             {headings[stage]}
           </h1>
@@ -438,13 +493,16 @@ export default function Checkout({
                         setError("");
                       }}
                     >
-                      <strong>{plans[k]}</strong>
-                      <span>{dollars(rates[k])}</span>
+                      <span>{plans[k]}</span>
+                      <strong>{dollars(rates[k]).replace(/\.00$/, "")}</strong>
+                      <small>
+                        {k === "daily" ? "per day" : "for one month"}
+                      </small>
                     </button>
                   ))}
                 </div>
               </fieldset>
-              <div className="bookFields">
+              <div className="bookDates">
                 <label>
                   Arrival
                   <input
@@ -490,6 +548,7 @@ export default function Checkout({
                   Check the dates. Daily stays can be up to 31 days.
                 </p>
               )}
+              {alert}
               <button className="bookNext" disabled={busy || bad}>
                 {busy ? "Checking…" : "Check availability"}
                 {!bad && (
@@ -504,8 +563,8 @@ export default function Checkout({
               <p className="bookAvailable">
                 <Check size={18} />
                 {sampleDetails
-                  ? "Sample space available"
-                  : "Space available"} · {format(start)} to {format(end)}
+                  ? "Sample space available for your dates"
+                  : "Space available for your dates"}
               </p>
               {sampleDetails && (
                 <p>Use these fictional details to try the booking.</p>
@@ -519,6 +578,7 @@ export default function Checkout({
                     required
                     name="name"
                     autoComplete="name"
+                    autoCapitalize="words"
                     maxLength={100}
                   />
                 </label>
@@ -562,43 +622,45 @@ export default function Checkout({
                     readOnly={sampleDetails}
                     defaultValue={sampleDetails ? "DEMO-42" : ""}
                     name="plate"
+                    autoComplete="off"
+                    autoCapitalize="characters"
+                    autoCorrect="off"
+                    spellCheck={false}
                     required
                     maxLength={24}
                   />
                 </label>
               </div>
               <input hidden tabIndex={-1} name="website" autoComplete="off" />
-              {!sampleDetails && (
-                <p className="bookHint">
-                  We’ll hold your space for 15 minutes. Pay by card or use Apple
-                  Pay on supported devices at Square checkout.
-                </p>
-              )}
-              {!wallet && (
-                <p className="bookHint" id="book-terms">
-                  <strong>Changes and refunds.</strong> If your plans change,
-                  please call us at least 24 hours before arrival. If you need
-                  to leave early, let the office know. Staff review each refund
-                  request, and refunds aren’t guaranteed.
-                </p>
-              )}
-              <label className="bookAgree">
-                <input
-                  type="checkbox"
-                  required
-                  name="terms"
-                  aria-describedby={wallet ? undefined : "book-terms"}
-                />
-                {wallet ? (
-                  "I understand this is a Sandbox test and no real space will be reserved."
-                ) : (
-                  <>
-                    I agree to pay {dollars(total)} in full, tax included, and
-                    to the change and refund terms above. My space is confirmed
-                    only after payment is verified.
-                  </>
+              <div className="bookTerms">
+                {!wallet && (
+                  <p id="book-terms">
+                    <strong>Changes and refunds</strong>
+                    If your plans change, please call us at least 24 hours
+                    before arrival. If you need to leave early, let the office
+                    know. Staff review each refund request, and refunds aren’t
+                    guaranteed.
+                  </p>
                 )}
-              </label>
+                <label className="bookAgree">
+                  <input
+                    type="checkbox"
+                    required
+                    name="terms"
+                    aria-describedby={wallet ? undefined : "book-terms"}
+                  />
+                  {wallet ? (
+                    "I understand this is a Sandbox test and no real space will be reserved."
+                  ) : (
+                    <span>
+                      I agree to pay <strong>{dollars(total)}</strong> in full,
+                      tax included, and to the change and refund terms above. My
+                      space is confirmed only after payment is verified.
+                    </span>
+                  )}
+                </label>
+              </div>
+              {alert}
               <button className="bookNext" disabled={busy}>
                 {busy
                   ? "Preparing checkout…"
@@ -607,8 +669,20 @@ export default function Checkout({
                     : wallet
                       ? "Continue to test payment"
                       : "Continue to Square"}
+                {!busy && (
+                  <span className="bookMobilePrice"> · {dollars(total)}</span>
+                )}
                 <ArrowRight size={19} />
               </button>
+              {!sampleDetails && (
+                <p className="bookSecure">
+                  <Lock size={16} />
+                  <span>
+                    You’ll pay on Square’s secure page by card, or with Apple
+                    Pay on supported devices. We hold your space for 15 minutes.
+                  </span>
+                </p>
+              )}
               <button
                 type="button"
                 className="bookBack"
@@ -661,7 +735,7 @@ export default function Checkout({
                 "The hold ends at " +
                   formatInTimeZone(expires, "America/New_York", "h:mm a") +
                   " ET."}{" "}
-              Please don’t pay again.
+              <strong>Please don’t pay again.</strong>
             </p>
           )}
           {stage === "resume" && (
@@ -713,11 +787,6 @@ export default function Checkout({
           )}
           {stage === "confirmed" && (
             <>
-              <p className="bookAvailable">
-                <Check size={20} />
-                {sampleDetails ? "Sample confirmation" : "Confirmation"} ·{" "}
-                {reference}
-              </p>
               <p>
                 {wallet
                   ? "Square verified the test payment. No money was collected and no real parking space was reserved."
@@ -749,7 +818,7 @@ export default function Checkout({
               )}
             </>
           )}
-          {error && <p role="alert">{error}</p>}
+          {stage !== "dates" && stage !== "details" && alert}
         </div>
         <aside aria-label="Booking summary" className="bookTicket">
           <div className="bookArt">
@@ -800,6 +869,12 @@ export default function Checkout({
               Pompano Beach, FL 33064
             </p>
           </div>
+          {stage === "confirmed" && (
+            <p className="bookNumber">
+              {sampleDetails ? "Sample confirmation" : "Confirmation number"}
+              <strong>{reference}</strong>
+            </p>
+          )}
           {(!bad || stage === "confirmed") &&
             !(
               stage === "waiting" ||
@@ -808,18 +883,24 @@ export default function Checkout({
               stage === "expired"
             ) && (
               <div className="bookBreakdown" aria-live="polite">
-                <div>
-                  <CalendarDays size={18} />
-                  <span>
-                    {format(start)} – {format(end)}
-                  </span>
+                <div className="bookStay">
+                  <div>
+                    <span>Arrival</span>
+                    <strong>{format(start)}</strong>
+                    <span>{weekday(start)}</span>
+                  </div>
+                  <ArrowRight size={18} />
+                  <div>
+                    <span>
+                      {plan === "monthly" ? "Park through" : "Departure"}
+                    </span>
+                    <strong>{format(end)}</strong>
+                    <span>{weekday(end)}</span>
+                  </div>
                 </div>
-                <div>
-                  <Truck size={18} />
-                  <span>
-                    {period} ×{" "}
-                    {dollars(paid === undefined ? rates[plan] : paid / units)}
-                  </span>
+                <div className="bookRate">
+                  {period} ×{" "}
+                  {dollars(paid === undefined ? rates[plan] : paid / units)}
                 </div>
                 <div className="bookTotal">
                   <strong>
@@ -841,6 +922,16 @@ export default function Checkout({
                 </small>
               </div>
             )}
+          {stage === "confirmed" && (
+            <a
+              className="bookDirections"
+              href={directions}
+              target="_blank"
+              rel="noreferrer"
+            >
+              <Navigation size={17} /> Get directions
+            </a>
+          )}
         </aside>
       </div>
     </div>

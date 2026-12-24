@@ -601,3 +601,13 @@ On December 24, 2026 the owner asked for an email for each new paid online booki
 - That login gains three alert operations and still reaches one function and no table. This extends [D-104](#d-104--limited-login-for-the-booking-page).
 - A failed alert never affects a booking. After six tries it leaves a shift note.
 - The Postmark account, live database change and release each need the owner's approval.
+
+## D-111 · Phone-first payment page
+
+On December 24, 2026 the owner asked for a premium design for the online payment area, built for phones first because most customers book on one.
+
+- **Price before payment.** On a phone, the dates and total sit above the driver form and the price is on the payment button. They used to come after it.
+- **Confirmation as a pass.** The confirmation number, dates, address and amount paid fit one phone screenshot, because customers get no email ([D-096](#d-096--online-change-and-refund-terms)). A directions link opens Google Maps in a new tab.
+- **Brand.** Keep the navy, amber and truck drawing, and use the blue from gttruckparking.com for actions. Use the phone's own font. A web font would slow the page on weak signal, and its security policy allows fonts only from the site itself.
+- **Unchanged.** Prices, holds, refund terms, payment checks and the Square handoff. Square's own checkout page is styled in the Square account, not here.
+- The live release needs the owner's approval.
