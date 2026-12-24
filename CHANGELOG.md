@@ -2,7 +2,7 @@
 
 ## 2026-12-24
 
-- [Refunds and corrections](README.md#refunds-and-corrections) now show the amount paid, already returned and left on the receipt, with a **Use full amount** button, at the owner's request ([D-113](docs/decisions.md#d-113--show-the-paid-amount-when-refunding)). Tested with fictional data on phone and desktop widths. No database update is needed. **Not on the live app yet.** Also fixed the fictional demo failing after a code reload.
+- [Refunds and corrections](README.md#refunds-and-corrections) now show the amount paid, already returned and left on the receipt, with a **Use full amount** button, at the owner's request ([D-113](docs/decisions.md#d-113--show-the-paid-amount-when-refunding)). Tested with fictional data on phone and desktop widths. Put on the [live staff app](docs/production.md#december-24-refund-amounts-release) on December 24 with owner approval, after a verified backup. No database change. Also fixed the fictional demo failing after a code reload.
 
 - Added **[Third-party site](README.md#third-party-site-payments)** as a payment method, at the owner's request ([D-112](docs/decisions.md#d-112--third-party-site-payments)), for drivers who pay on another company's site. It has its own line in payments and reports. Daily close shows it without asking for a count. Tested with fictional data. Put on the [live staff app](docs/production.md#december-24-third-party-site-release) on December 24 with owner approval, after a verified backup and a [rehearsal](tools/live-backup.mjs) on its restored copy. That release leaves out blocking spaces reserved for later and the new booking alert.
 

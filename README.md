@@ -225,7 +225,9 @@ The departure must be after check-in and in the past. The original minimum and a
 
 Choose **Record refund** when money goes back to the customer, or **Reverse payment amount** when the payment was entered by mistake. The same amounts stay on screen. Type an amount or select **Use full amount**, then give a reason. The app stops an amount above what is left on that receipt.
 
-If the stay has more than one payment, the receipt says so. Adjust each one separately. These entries never move money. Not on the live app yet. See [D-113](docs/decisions.md#d-113--show-the-paid-amount-when-refunding).
+If the stay has more than one payment, the receipt says so. Adjust each one separately. These entries never move money.
+
+Live since [December 24, 2026](docs/production.md#december-24-refund-amounts-release). Refresh the page if the amounts are missing. See [D-113](docs/decisions.md#d-113--show-the-paid-amount-when-refunding).
 
 ### Third-party site payments
 

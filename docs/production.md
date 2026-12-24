@@ -64,6 +64,15 @@ HTTP redirects to HTTPS. Both / and /book redirect temporarily to the existing [
 
 See [opening requirements](online-booking.md#customer-booking-host). Keep the proxy closed until separately approved. No new database, payment or mail changes were included.
 
+## December 24 refund amounts release
+
+With owner approval, the staff app switched to [a49dad0](https://github.com/FarazBehlum/GT-Parking/commit/a49dad0e616bca7c5762707a4490f6df13efd734) at 22:16 UTC, which shows the [paid and remaining amounts](decisions.md#d-113--show-the-paid-amount-when-refunding) on refunds and corrections. The database was not changed. Rollback is 608b8b7.
+
+- **Only this change.** The release is the previous live commit 608b8b7 plus this screen change, on the `release/refund-amounts` branch. It leaves out [blocking spaces reserved for later](decisions.md#d-107--block-spaces-reserved-later) and the [new booking alert](decisions.md#d-110--email-the-owner-about-new-online-bookings). As before, a temporary copy of the release helper pointed at that branch and was removed.
+- **Before.** A fresh live backup passed its restore test and every row matched. The test suites, type check and [phone test](../tests/adjust-phone.mjs) passed on the release branch on the operator's PC. [GitHub checks](https://github.com/FarazBehlum/GT-Parking/actions/runs/51675954630) passed for the same change on main. The private candidate checks passed.
+- **Afterwards.** The sign-in gate, blocked guest calls, cleanup timer and request form passed, and the live files include the new text. The other website, booking page, payment receiver and wallet worker were not restarted.
+- No signed-in check or test refund ran on the live app. Check the first real refund on its stay and in Daily close.
+
 ## December 24 third-party site release
 
 With owner approval, the employee database received the [third-party site](../supabase/migrations/20261224200000_third_party_site.sql) payment method and the staff app switched to [608b8b7](https://github.com/FarazBehlum/GT-Parking/commit/608b8b71a7626580c5171524b933f30a221cdf67) at 08:57 UTC. Rollback is 28c013b, which also works with the updated database, except that it cannot close a day whose latest receipt is a site payment. Do not reapply the migration. It was run directly, so Supabase's migration history does not list it.
