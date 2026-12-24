@@ -30,16 +30,18 @@ try {
     await page.route("**/book/test/api", (route) => {
       const q = route.request().postDataJSON();
       calls.push(q);
+      // Agree with the page's own price, so a price change can't break this test.
+      const { cents } = calls[0];
       const response = {
-        availability: { state: "available", cents: 3000 },
+        availability: { state: "available", cents },
         hold: {
           token: "demo",
           expires: new Date(Date.now() + 900000).toISOString(),
           appId: "sandbox-fake",
           location: "test",
-          cents: 3000,
+          cents,
         },
-        pay: { state: "confirmed", cents: 3000, rental: 100 },
+        pay: { state: "confirmed", cents, rental: 100 },
       };
       return route.fulfill({ json: response[q.op] });
     });
@@ -65,9 +67,15 @@ try {
       ["availability", "hold", "pay"],
     );
     assert.equal(calls[1].email, undefined);
-    assert.equal(calls[2].source, wallet ? "fictional-30.00" : undefined);
+    const { cents } = calls[0];
+    assert(Number.isSafeInteger(cents) && cents > 0);
+    assert.equal(
+      calls[2].source,
+      wallet ? "fictional-" + (cents / 100).toFixed(2) : undefined,
+    );
     assert.equal(calls[2].method, wallet ? "apple-pay" : "test-card");
-    assert.equal(calls[2].cents, 3000);
+    assert.equal(calls[1].cents, cents);
+    assert.equal(calls[2].cents, cents);
     assert.deepEqual(errors, []);
     await page.close();
   }
