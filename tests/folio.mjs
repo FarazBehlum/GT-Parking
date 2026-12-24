@@ -59,6 +59,18 @@ try {
   await fits();
   await button("Record payment", dialog).click();
   await dialog.getByText("Balance $15.00", { exact: true }).waitFor();
+  // A site payment clears the balance without asking staff to collect it.
+  await button("Record payment", dialog).click();
+  await dialog.locator("[name=amount]").fill("5");
+  await dialog.locator("[name=method]").selectOption("Third-party site");
+  await dialog.getByText("Do not collect it again", { exact: false }).waitFor();
+  await dialog.getByText("Paid on the site $5.00", { exact: false }).waitFor();
+  assert.equal(await dialog.getByText(/^Collect/).count(), 0);
+  await fits();
+  if (process.env.SHOTS)
+    await page.screenshot({ path: process.env.SHOTS + "/record.png" });
+  await button("Record payment", dialog).click();
+  await dialog.getByText("Balance $10.00", { exact: true }).waitFor();
   await button("Close", dialog).click();
   await search.fill("");
   await button("Payments").click();
@@ -72,7 +84,7 @@ try {
     .selectOption({ label: name });
   await button("Print statement").waitFor();
   await page.emulateMedia({ media: "print" });
-  assert.match(await page.locator("body").innerText(), /Outstanding \$15\.00/);
+  assert.match(await page.locator("body").innerText(), /Outstanding \$10\.00/);
   assert.equal(await page.locator(".statement .row:visible").count(), 1);
   assert.equal(await page.locator(".statement a:visible").count(), 0);
   assert.ok((await page.pdf({ format: "Letter" })).length > 1000);
@@ -91,7 +103,24 @@ try {
       .reduce((n, p) => n + Math.round(p.amount * 100), 0);
     await page.getByLabel("Actual " + method).fill(String(cents / 100));
   }
+  await page.getByText("Paid to the site, not counted here").waitFor();
+  assert.equal(await page.getByLabel("Actual Third-party site").count(), 0);
+  if (process.env.SHOTS)
+    await page.screenshot({
+      path: process.env.SHOTS + "/close.png",
+      fullPage: true,
+    });
   await button("Close day").click();
+  await page.getByText("Closed", { exact: true }).waitFor();
+  // A site payment logged after the close leaves nothing to recount.
+  await api("payment", {
+    rental,
+    amount: 10,
+    method: "Third-party site",
+    advance: "no",
+  });
+  await button("Refresh").click();
+  await page.getByText("$15.00", { exact: true }).first().waitFor();
   await page.getByText("Closed", { exact: true }).waitFor();
   await page.setViewportSize({ width: 1366, height: 800 });
   await fits();

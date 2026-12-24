@@ -16,6 +16,7 @@ import {
   ledger,
   money,
   outDate,
+  siteMethod,
 } from "./model";
 
 export const contract = (r: Rental) =>
@@ -322,6 +323,9 @@ export function InvoicePayment({ d, r }: { d: Data; r: Rental }) {
   const received = bases.reduce((a, b) => a + b, 0) / 100;
   const fee = fees.reduce((a, b) => a + b, 0) / 100;
   const total = received + fee;
+  const onSite =
+    methods.reduce((n, m, j) => n + (m === siteMethod ? bases[j] : 0), 0) / 100;
+  const siteOnly = methods.every((m) => m === siteMethod);
   const validFees = methods.every((m, j) => m !== "SquareFee" || fees[j] > 0);
   return (
     <>
@@ -386,6 +390,7 @@ export function InvoicePayment({ d, r }: { d: Data; r: Rental }) {
               {eligible && (
                 <option value="SquareFee">Credit card + 5% fee</option>
               )}
+              <option>{siteMethod}</option>
             </select>
           </label>
           <label>
@@ -407,6 +412,12 @@ export function InvoicePayment({ d, r }: { d: Data; r: Rental }) {
               }}
             />
           </label>
+          {method === siteMethod && (
+            <small>
+              Enter the full price the driver paid on the site. Do not collect
+              it again.
+            </small>
+          )}
           {method === "SquareFee" && (
             <>
               {count > 1 && (
@@ -498,7 +509,16 @@ export function InvoicePayment({ d, r }: { d: Data; r: Rental }) {
       <p aria-live="polite">
         {!withFee && (
           <>
-            Collect <b>{money(received)}</b>
+            {!siteOnly && (
+              <>
+                Collect <b>{money(received - onSite)}</b>
+              </>
+            )}
+            {onSite > 0 && (
+              <>
+                {!siteOnly && " · "}Paid on the site <b>{money(onSite)}</b>
+              </>
+            )}
           </>
         )}
         {amount != null && (

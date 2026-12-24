@@ -19,6 +19,9 @@ import {
   sum,
   time,
   call,
+  siteMethod,
+  countedMethods,
+  paymentMethods,
 } from "./model";
 
 export function ExtraDays({
@@ -89,7 +92,6 @@ type Props = {
   query: string;
   render: (p: Payment[]) => ReactNode;
 };
-const methods = ["Cash", "Zelle", "Wire transfer", "Square"];
 const latest = (rows: Payment[]) => rows.reduce((n, p) => Math.max(n, p.id), 0);
 const byMethod = (rows: Payment[], method: string) =>
   sum(rows.filter((p) => p.method === method));
@@ -103,10 +105,13 @@ export function PaymentsDesk(props: Props) {
   const rows = payments.filter((p) => matching.has(p.rental));
   const today = day(new Date());
   const daily = d.payments.filter((p) => day(p.created) === date);
+  const counted = daily.filter((p) => p.method !== siteMethod);
+  const onSite = daily.filter((p) => p.method === siteMethod);
   const closes = (d.closes || []).filter((c) => c.business_day === date);
-  const closed = closes[0]?.last_receipt === latest(daily);
+  const closed = closes[0]?.last_receipt === latest(counted);
   const latestByDay = new Map<string, number>();
   for (const p of d.payments) {
+    if (p.method === siteMethod) continue;
     const key = day(p.created);
     latestByDay.set(key, Math.max(p.id, latestByDay.get(key) || 0));
   }
@@ -139,7 +144,7 @@ export function PaymentsDesk(props: Props) {
           <section>
             <h2>Net receipts {money(sum(rows))}</h2>
             <div className="folioSummary">
-              {methods.map((m) => (
+              {paymentMethods.map((m) => (
                 <p key={m}>
                   {m} <b>{money(byMethod(rows, m))}</b>
                 </p>
@@ -206,7 +211,7 @@ export function PaymentsDesk(props: Props) {
                 <Count
                   key={date}
                   date={date}
-                  rows={daily}
+                  rows={counted}
                   scopeVersion={d.reportScope?.version}
                   reload={props.reload}
                 />
@@ -218,7 +223,7 @@ export function PaymentsDesk(props: Props) {
                     {d.employees.find((e) => e.id === c.employee)?.name} ·{" "}
                     {time(c.created)}
                   </b>
-                  {methods.map((m) => (
+                  {countedMethods.map((m) => (
                     <p key={m}>
                       {m} · {money(c.counted[m] ?? 0)}
                       <small>
@@ -232,6 +237,12 @@ export function PaymentsDesk(props: Props) {
                   {c.explanation && <p>{c.explanation}</p>}
                 </div>
               ))}
+              {onSite.length > 0 && (
+                <p>
+                  {siteMethod} <b>{money(sum(onSite))}</b> · Paid to the site,
+                  not counted here
+                </p>
+              )}
               <h3>Employee receipts · {money(sum(daily))}</h3>
               {d.employees.map((e) => {
                 const list = daily.filter((p) => p.employee === e.id);
@@ -240,7 +251,7 @@ export function PaymentsDesk(props: Props) {
                     <summary>
                       {e.name} · {list.length} entries · {money(sum(list))}
                       <small>
-                        {methods
+                        {paymentMethods
                           .map((m) => m + " " + money(byMethod(list, m)))
                           .join(" / ")}
                       </small>
@@ -275,7 +286,7 @@ function Count({
   const [snapshot, review] = useState(latest(rows));
   const changed = snapshot !== latest(rows);
   const delta = (m: string) => difference(Number(values[m]), byMethod(rows, m));
-  const variance = methods.some((m) => values[m] && delta(m) !== 0);
+  const variance = countedMethods.some((m) => values[m] && delta(m) !== 0);
   return (
     <form
       className="countDay"
@@ -303,7 +314,7 @@ function Count({
         }
       }}
     >
-      {methods.map((m) => (
+      {countedMethods.map((m) => (
         <div className="countLine" key={m}>
           <span>
             <strong>{m}</strong>

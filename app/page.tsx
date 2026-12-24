@@ -15,6 +15,7 @@ import {
   discountTotal,
   localTrial,
   lockTrial,
+  paymentMethods,
 } from "./model";
 import { BackdatedCheckout } from "./backdate";
 import { PriorWalk } from "./prior-walk";
@@ -1684,18 +1685,16 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
                       <section>
                         <h2>Cash activity</h2>
                         <dl>
-                          {["Cash", "Zelle", "Wire transfer", "Square"].map(
-                            (m) => (
-                              <div key={m}>
-                                <dt>{m}</dt>
-                                <dd>
-                                  {money(
-                                    sum(payments.filter((x) => x.method === m)),
-                                  )}
-                                </dd>
-                              </div>
-                            ),
-                          )}
+                          {paymentMethods.map((m) => (
+                            <div key={m}>
+                              <dt>{m}</dt>
+                              <dd>
+                                {money(
+                                  sum(payments.filter((x) => x.method === m)),
+                                )}
+                              </dd>
+                            </div>
+                          ))}
                           <div className="subtotal">
                             <dt>Receipts after adjustments</dt>
                             <dd>{money(sum(payments))}</dd>
