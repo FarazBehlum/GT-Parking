@@ -64,6 +64,16 @@ HTTP redirects to HTTPS. Both / and /book redirect temporarily to the existing [
 
 See [opening requirements](online-booking.md#customer-booking-host). Keep the proxy closed until separately approved. No new database, payment or mail changes were included.
 
+## December 24 third-party site release
+
+With owner approval, the employee database received the [third-party site](../supabase/migrations/20261224200000_third_party_site.sql) payment method and the staff app switched to [608b8b7](https://github.com/FarazBehlum/GT-Parking/commit/608b8b71a7626580c5171524b933f30a221cdf67) at 08:57 UTC. Rollback is 28c013b, which also works with the updated database, except that it cannot close a day whose latest receipt is a site payment. Do not reapply the migration. It was run directly, so Supabase's migration history does not list it.
+
+- **Only this option.** The release is the previous live commit 28c013b plus the third-party site change, on the `release/third-party-site` branch. It leaves out [blocking spaces reserved for later](decisions.md#d-107--block-spaces-reserved-later) and the [new booking alert](decisions.md#d-110--email-the-owner-about-new-online-bookings). The release helper only builds main, so a temporary copy pointed at that branch. Every other check in it was unchanged, and the copy was removed.
+- **Database.** A fresh backup passed its restore, and the change passed a rehearsal on that copy, including a practice site payment and Daily close. The update was set to cancel unless the live rules matched the backup and the result matched the rehearsal. The block-space migration still applies after it.
+- **Afterwards.** A second backup also restored. Every record was identical, and only the payment method rule and the internal parking function changed.
+- **App.** The test suite, build and phone check passed on the release branch on the operator's PC. [GitHub checks](https://github.com/FarazBehlum/GT-Parking/actions/runs/51548673300) passed for the same change on main, but do not run on release branches. The private candidate checks passed before the switch. Afterwards the sign-in gate, blocked guest calls, cleanup timer and request form passed. The other website, booking page, payment receiver and wallet worker were not restarted.
+- No signed-in check or test payment ran on the live app. Check the first real site payment on its stay and in Daily close.
+
 ## December 23 custom rate release
 
 With owner approval, the employee database received the [custom daily rate](../supabase/migrations/20261223200000_custom_daily_rate.sql) and the staff app switched to [28c013b](https://github.com/FarazBehlum/GT-Parking/commit/28c013bf563b81bd5ef7321a05b65f1fdba5dd6e). Rollback is bcda7f2, which also works with the updated database. Do not reapply the migration. It was run directly, so Supabase's migration history does not list it.

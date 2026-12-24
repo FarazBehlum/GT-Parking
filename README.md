@@ -228,7 +228,7 @@ Another company lists the lot on its site, takes the driver's payment there and 
 - The app does not track the site's payouts. Compare them with the **Third-party site** total for the same dates. If the site keeps a share, record that under **Expenses**.
 - If a site payment was logged under another method, a manager can correct it with a reason, then record it again as **Third-party site**.
 
-**Not on the live app yet.** See [D-112](docs/decisions.md#d-112--third-party-site-payments).
+Live since [December 24, 2026](docs/production.md#december-24-third-party-site-release). Refresh the page if the option is missing. See [D-112](docs/decisions.md#d-112--third-party-site-payments).
 
 ### Daily checkout
 
@@ -486,7 +486,7 @@ The backup covers the public, gt_internal, gt_links, gt_receiver and gt_booking 
 
 The [employee database already has the six booking migrations](docs/production.md#december-23-employee-database-migration). Use `verify` for current backups. Only on a pre-migration archive, run `node tools/live-backup.mjs rehearse "<backup folder>"` to test the [six booking migrations](docs/production.md#december-23-booking-rehearsal) on the disposable restore. This uses the same private Windows tools as verification. It skips email, checks the original table contents and function permissions, tries a disabled employee with a local sign-in stub and verifies rollback.
 
-The employee database already has the [custom daily rate](#custom-daily-rate). `node tools/live-backup.mjs rehearse-rate "<backup folder>"` was its rehearsal and only works on a backup taken before the update. `node tools/live-backup.mjs rehearse-receiver "<backup folder>"` tried the [payment receiver access](docs/receiver-installation.md#stage-1-results) and only works on a backup taken before it was installed. `node tools/live-backup.mjs rehearse-booking "<backup folder>"` tried the [booking page access](docs/online-launch.md#step-2-result) and only works on a backup taken before it was installed. Restores need OpenSSL, which Git for Windows includes. If a backup stops with **Records changed during the backup**, run it again.
+The employee database already has the [custom daily rate](#custom-daily-rate). `node tools/live-backup.mjs rehearse-rate "<backup folder>"` was its rehearsal and only works on a backup taken before the update. `node tools/live-backup.mjs rehearse-site "<backup folder>"` was the same for [third-party site payments](#third-party-site-payments). `node tools/live-backup.mjs rehearse-receiver "<backup folder>"` tried the [payment receiver access](docs/receiver-installation.md#stage-1-results) and only works on a backup taken before it was installed. `node tools/live-backup.mjs rehearse-booking "<backup folder>"` tried the [booking page access](docs/online-launch.md#step-2-result) and only works on a backup taken before it was installed. Restores need OpenSSL, which Git for Windows includes. If a backup stops with **Records changed during the backup**, run it again.
 
 ## Automatic daily backup
 

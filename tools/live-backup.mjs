@@ -2,6 +2,7 @@
 //   node tools/live-backup.mjs                  back up, then test the restore
 //   node tools/live-backup.mjs verify <folder>  test an existing backup again
 //   node tools/live-backup.mjs rehearse-rate <folder>
+//   node tools/live-backup.mjs rehearse-site <folder>
 //                                               try the custom daily rate on it
 //   node tools/live-backup.mjs rehearse-receiver <folder>
 //                                               try the payment receiver access on it
@@ -492,6 +493,12 @@ async function restore(b, action) {
         "Custom daily rate rehearsal passed locally. Rollback verified.",
       );
     }
+    if (action === "rehearse-site") {
+      await rehearseSite(go, data, b, folder);
+      console.log(
+        "Third-party site rehearsal passed locally. Rollback verified.",
+      );
+    }
     const count = (t) => Number(b.prints["public." + t].split(":")[0]);
     console.log(
       `Restore test passed: ${b.tables.length} tables, ${b.functions.length} functions, ${b.constraints.length - skipped.length} rules, ${b.triggers.length} triggers`,
@@ -617,10 +624,145 @@ async function rehearseRate(go, data, b) {
   assert.deepEqual(await state(), before);
 }
 
+// Adds the third-party site payment method to the disposable restore, records
+// and closes one, then writes a live script that stops if anything differs.
+async function rehearseSite(go, data, b, folder) {
+  const at = (
+    await go(
+      "select host(inet_server_addr()) ip, current_setting('data_directory') directory",
+    )
+  ).rows[0];
+  assert.equal(at.ip, "127.0.0.1");
+  assert.equal(at.directory.replaceAll("\\", "/"), data.replaceAll("\\", "/"));
+  const target = "gt_internal.parking_before_discounts(text,jsonb)";
+  const state = async () =>
+    (
+      await go(
+        `select ${prints} as prints,(select jsonb_object_agg(p.oid::regprocedure::text,jsonb_build_object('def',pg_get_functiondef(p.oid),'acl',p.proacl::text,'owner',p.proowner)) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where ${ours} and ${notExtension("p.oid", "pg_proc")}) as functions,
+        md5(pg_get_functiondef('${target}'::regprocedure)) as hash,
+        (select pg_get_constraintdef(oid) from pg_constraint where conname='payments_method_check') as rule`,
+      )
+    ).rows[0];
+  const before = await state();
+  const migration = (name) =>
+    readFileSync("supabase/migrations/" + name + ".sql", "utf8");
+  const sql = migration("20261224200000_third_party_site");
+  let after;
+  await go("begin");
+  try {
+    await go(sql);
+    after = await state();
+    assert.deepEqual(after.prints, b.prints, "Existing records changed");
+    const { def, ...access } = after.functions[target];
+    const { def: old, ...oldAccess } = before.functions[target];
+    assert.notEqual(def, old);
+    assert.deepEqual(access, oldAccess, "Function access changed");
+    assert.deepEqual(
+      { ...after.functions, [target]: 0 },
+      { ...before.functions, [target]: 0 },
+      "Another function changed",
+    );
+    await go(sql);
+    assert.deepEqual(await state(), after, "Replaying changed something");
+
+    // Local stand-ins for a signed-in admin.
+    await go(`alter table auth.sessions add user_id uuid, add created_at timestamptz default now(), add aal text, add not_after timestamptz;
+      create function auth.uid() returns uuid language sql as $$ select current_setting('gt.actor')::uuid $$;
+      create function auth.jwt() returns jsonb language sql as $$ select current_setting('gt.jwt')::jsonb $$;
+      select set_config('gt.actor',(select id::text from public.employees where role='admin' order by id limit 1),true);
+      select set_config('gt.jwt',jsonb_build_object('session_id',current_setting('gt.actor'),'aal','aal2')::text,true);
+      insert into auth.sessions(id,user_id,aal) values(auth.uid(),auth.uid(),'aal2');
+      select public.employee_session('start')`);
+    const call = async (op, p) =>
+      (
+        await go("select public.parking($1,$2::jsonb) v", [
+          op,
+          JSON.stringify(p),
+        ])
+      ).rows[0].v;
+    // Nearly every space has a stay or reservation, so book two years ahead.
+    const { space, today, start, end } = (
+      await go(`select (select min(id) from public.spaces s where blocked is null and not exists(select from public.rentals where space=s.id and state in ('active','reserved') and (departure is null or departure>now()+interval '729 days'))) space,
+        (now() at time zone 'America/New_York')::date::text today,
+        ((now() at time zone 'America/New_York')::date+730)::text start,
+        ((now() at time zone 'America/New_York')::date+733)::text as end`)
+    ).rows[0];
+    assert(space, "No free space for the rehearsal booking");
+    const { rental } = await call("reserve", {
+      name: "Rehearsal only",
+      space,
+      arrivalDate: start,
+      departureDate: end,
+      terms: "advance",
+      ratePlan: "standard",
+      price: 90,
+    });
+    const count = async () =>
+      (
+        await go(
+          `select coalesce(max(id),0)::int "lastReceipt",
+            coalesce(sum(amount) filter(where method='Cash'),0)::float "Cash",
+            coalesce(sum(amount) filter(where method='Zelle'),0)::float "Zelle",
+            coalesce(sum(amount) filter(where method='Wire transfer'),0)::float "Wire transfer",
+            coalesce(sum(amount) filter(where method='Square'),0)::float "Square"
+          from public.payments where method<>'Third-party site'
+            and (created at time zone 'America/New_York')::date=$1::date`,
+          [today],
+        )
+      ).rows[0];
+    const pay = (method, amount) =>
+      call("payment", { rental, method, amount, advance: "no" });
+    await pay("Cash", 10);
+    const counted = await count();
+    await pay("Third-party site", 80);
+    assert.deepEqual(await count(), counted);
+    await call("closeDay", { day: today, ...counted });
+    const close = (
+      await go(
+        "select expected,last_receipt from public.daily_closes order by id desc limit 1",
+      )
+    ).rows[0];
+    assert.equal(+close.expected.Cash, counted.Cash);
+    assert.equal(close.last_receipt, counted.lastReceipt);
+    assert(!("Third-party site" in close.expected));
+    // The waiting block-space change must still apply afterwards.
+    await go(migration("20261224060000_block_open_space"));
+  } finally {
+    await go("rollback");
+  }
+  assert.deepEqual(await state(), before);
+
+  const guard = (hash, rule, message) => `do $guard$ begin
+  if md5(pg_get_functiondef('${target}'::regprocedure))<>'${hash}'
+    or (select pg_get_constraintdef(oid) from pg_constraint where conname='payments_method_check') is distinct from $rule$${rule}$rule$
+  then raise exception '${message}'; end if;
+end $guard$;\n`;
+  const live =
+    "begin;\nset local lock_timeout='5s';\nset local statement_timeout='30s';\n" +
+    guard(before.hash, before.rule, "Live rules differ from the backup") +
+    sql +
+    "\n" +
+    guard(after.hash, after.rule, "Result differs from the rehearsal") +
+    "commit;\n";
+  // The same guarded script must work on the restore, exactly as on the live side.
+  await go(live);
+  const { prints: rows, functions } = await state();
+  assert.deepEqual(rows, b.prints);
+  assert.deepEqual(functions, after.functions);
+  await assert.rejects(go(live), /Live rules differ/);
+  await go("rollback");
+  writeFileSync(join(folder, "third-party-site.sql"), live);
+  // The wider method list stays: site receipts may already exist.
+  writeFileSync(
+    join(folder, "third-party-site-undo.sql"),
+    before.functions[target].def + ";\n",
+  );
+}
+
 const [action, folder] = process.argv.slice(2);
 if (action === undefined) await verify(await backup());
 else {
-  assert(["verify", "rehearse", "rehearse-rate", "rehearse-receiver", "rehearse-booking"].includes(action) && folder && process.argv.length === 4,
-    "Use verify, rehearse, rehearse-rate, rehearse-receiver or rehearse-booking with a <folder>");
+  assert(["verify", "rehearse", "rehearse-rate", "rehearse-site", "rehearse-receiver", "rehearse-booking"].includes(action) && folder && process.argv.length === 4,
+    "Use verify, rehearse, rehearse-rate, rehearse-site, rehearse-receiver or rehearse-booking with a <folder>");
   await verify(folder);
 }

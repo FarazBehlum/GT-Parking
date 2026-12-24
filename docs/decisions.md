@@ -621,4 +621,4 @@ On December 24, 2026 the owner explained that another company lists the lot, tak
 - **Daily close.** Staff count money in hand, so these receipts are shown but not counted, and never reopen a closed day. This narrows [D-027](#d-027--shared-daily-close).
 - **Not chosen.** Tracking payouts and what the site still owes would add a step for staff. The owner checks payouts outside the app.
 - Payments already recorded stay as they are.
-- The [migration](../supabase/migrations/20261224200000_third_party_site.sql) must be applied before the app code. The live database change and release need the owner's approval.
+- **[Live since December 24, 2026](production.md#december-24-third-party-site-release)** with owner approval, as the only change in that release. [D-107](#d-107--block-spaces-reserved-later) and [D-110](#d-110--email-the-owner-about-new-online-bookings) still wait for theirs.
