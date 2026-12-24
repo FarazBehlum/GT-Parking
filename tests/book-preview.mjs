@@ -65,7 +65,7 @@ try {
         ),
       );
     await fits();
-    assert.match(await summary.innerText(), /\$30.00/);
+    assert.match(await summary.innerText(), /\$100\.00/);
     assert.equal(await button(/Weekly/).count(), 0);
     await button(/Monthly/).click();
     await page.getByLabel("Arrival").fill("2035-01-31");

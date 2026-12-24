@@ -573,3 +573,11 @@ On December 24, 2026 the owner asked to block spaces that are open now. Nearly e
 - A parked truck, a stay due today and a late arrival still stop a block. So does a customer paying for that space online, for up to 15 minutes.
 - Repair holds in Maintenance keep their stricter rule.
 - The live database change and app release need the owner's approval.
+
+## D-108 · Temporary online day rate
+
+On December 24, 2026 the owner set the online daily price to $100 for now. It replaces the $30 daily price in [D-105](#d-105--online-booking-opened) until the owner asks for it back. Nothing changes it back automatically.
+
+- The $750 monthly price and the $30 front desk rate stay.
+- A booking keeps the daily rate it was sold at, also when staff change its dates.
+- A customer with the old price on screen is asked to check the new one before paying.

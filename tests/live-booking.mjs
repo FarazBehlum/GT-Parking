@@ -12,6 +12,7 @@ import {
   liveHealth,
   settings,
 } from "../.local-book/book/api/service.js";
+import options from "../.local-book/book/options.js";
 import {
   bookingInstall,
   bookingInstallOnly,
@@ -20,6 +21,7 @@ import {
   receiverInstall,
 } from "./booking-fixture.mjs";
 
+const rate = options.onlineRates.daily;
 const dir = mkdtempSync(join(tmpdir(), "gt-live-booking-"));
 try {
   const file = (name, value) => writeFileSync(join(dir, name), value);
@@ -172,7 +174,7 @@ try {
   const guest = {
     ...stay,
     op: "checkout",
-    cents: 3000,
+    cents: rate,
     name: "Test Driver",
     phone: "954-555-0142",
     email: "driver@example.com",
@@ -209,14 +211,14 @@ try {
     (
       await as(
         "gt_payment_receiver",
-        "select gt_receiver.record_payment('event','payment','payment.updated','COMPLETED','order2',true,3000,'USD',now(),null) as v",
+        `select gt_receiver.record_payment('event','payment','payment.updated','COMPLETED','order2',true,${rate},'USD',now(),null) as v`,
       )
     ).v,
     "confirmed",
   );
   const done = await call({ op: "status", token: paid });
   assert.equal(done.state, "confirmed");
-  assert.equal(done.cents, 3000);
+  assert.equal(done.cents, rate);
   rmSync(join(dir, "paused"));
 
   // Cleanup, and what the health check sees.

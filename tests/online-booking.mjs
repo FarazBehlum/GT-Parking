@@ -5,6 +5,7 @@ import {
   settings,
   sandboxNotification,
 } from "../.local-book/book/api/service.js";
+import options from "../.local-book/book/options.js";
 import { PGlite } from "@electric-sql/pglite";
 import assert from "node:assert/strict";
 import { bootstrapBookings } from "./booking-fixture.mjs";
@@ -12,6 +13,10 @@ import { readFileSync } from "node:fs";
 const db = new PGlite();
 await bootstrapBookings(db);
 
+// Follow the current online rate, so a price change needs no test edits.
+const rate = options.onlineRates.daily;
+const usd = (cents) =>
+  (cents / 100).toLocaleString("en-US", { style: "currency", currency: "USD" });
 const actor = randomUUID(),
   origin = "https://booking.example.com";
 await db.exec(`insert into auth.users(id) values ('${actor}');
@@ -260,7 +265,7 @@ const checkout = {
   plan: "daily",
   arrival: "2035-01-01",
   departure: "2035-01-15",
-  cents: 42000,
+  cents: 14 * rate,
   token: randomUUID(),
   name: "Test Driver",
   phone: "954-555-0123",
@@ -318,7 +323,7 @@ assert.equal(
 );
 assert.equal(
   (await call({ ...checkout, op: "availability", rates: { daily: 1 } })).cents,
-  42000,
+  14 * rate,
 );
 // Weekly was dropped from online booking (D-085): the server and the database refuse it.
 assert.equal(
@@ -335,7 +340,10 @@ await assert.rejects(
 assert.equal((await call({ ...checkout, cents: 1 })).status, 409);
 assert.equal((await status(checkout.token)).state, "unknown");
 assert.equal((await call(checkout)).status, 200);
-assert.deepEqual(links.get(checkout.token), { currency: "USD", amount: 42000 });
+assert.deepEqual(links.get(checkout.token), {
+  currency: "USD",
+  amount: 14 * rate,
+});
 assert.equal((await call({ ...checkout, op: "availability" })).state, "full");
 assert.equal(
   (
@@ -362,7 +370,7 @@ payment = {
   order_id: "order-" + checkout.token,
   location_id: "another",
   status: "COMPLETED",
-  total_money: { amount: 42000, currency: "USD" },
+  total_money: { amount: 14 * rate, currency: "USD" },
 };
 await hook("wrong");
 payment.location_id = cfg.location;
@@ -393,8 +401,8 @@ assert.deepEqual(
     {
       state: "reserved",
       space: 2,
-      price: 420,
-      amount: 420,
+      price: (14 * rate) / 100,
+      amount: (14 * rate) / 100,
       method: "Square",
       is_advance: true,
     },
@@ -417,7 +425,7 @@ const daily = {
   plan: "daily",
   arrival: "2035-03-10",
   departure: "2035-03-12",
-  cents: 6000,
+  cents: 2 * rate,
 };
 assert.equal((await call(daily)).status, 200);
 assert.equal(await pay(daily, 1), "review");
@@ -455,7 +463,7 @@ for (const part of [
   "Arrival: Monday, January 1, 2035",
   "Departure: Monday, January 15, 2035",
   "Vehicle plate: TEST-ONLINE",
-  "Paid: $420.00 through Square",
+  "Paid: " + usd(14 * rate) + " through Square",
   "(864) 524-8244",
 ])
   assert(firstMail.TextBody.includes(part), part);
@@ -906,12 +914,12 @@ assert.deepEqual(await claim(), ["retry-1"]);
 // weekly checkout while preserving the six amounts in the Sandbox count.
 const beforeClose = await one("select max(id) as last from payments");
 for (const [arrival, departure, cents] of [
-  ["2036-03-01", "2036-03-02", 3000],
-  ["2036-03-10", "2036-03-17", 21000],
+  ["2036-03-01", "2036-03-02", rate],
+  ["2036-03-10", "2036-03-17", 7 * rate],
   ["2036-04-01", "2036-04-30", 75000],
-  ["2036-05-01", "2036-05-03", 6000],
-  ["2036-05-10", "2036-05-12", 6000],
-  ["2036-05-20", "2036-05-22", 6000],
+  ["2036-05-01", "2036-05-03", 2 * rate],
+  ["2036-05-10", "2036-05-12", 2 * rate],
+  ["2036-05-20", "2036-05-22", 2 * rate],
 ]) {
   const q = {
     ...(cents === 75000 ? month : daily),
@@ -949,10 +957,11 @@ await db.exec(`set demo.actor='${staff}';
 const desk = async (op, p = {}) =>
   (await one("select public.parking($1,$2) as result", [op, JSON.stringify(p)]))
     .result;
-const amounts = { Cash: 0, Zelle: 0, "Wire transfer": 0, Square: 1170 };
+const square = (14 * rate + 75000) / 100;
+const amounts = { Cash: 0, Zelle: 0, "Wire transfer": 0, Square: square };
 const close = { day, lastReceipt: last, ...amounts };
 await assert.rejects(
-  desk("closeDay", { ...close, Square: 1169.99 }),
+  desk("closeDay", { ...close, Square: square - 0.01 }),
   /difference/,
 );
 await desk("closeDay", close);
@@ -963,7 +972,9 @@ assert.equal(saved[0].employee, staff);
 assert.deepEqual(saved[0].expected, amounts);
 assert.deepEqual(saved[0].counted, amounts);
 console.log(
-  "Staff close reconciled six online advances at $1,170 and rejected a duplicate",
+  "Staff close reconciled six online advances at $" +
+    square +
+    " and rejected a duplicate",
 );
 // Fictional capacity, independent of the payment fixtures above.
 await db.exec(
@@ -976,7 +987,7 @@ const requests = Array.from({ length: 13 }, (_, i) => ({
   plate: "LIMIT" + i,
   arrival: "2038-06-01",
   departure: "2038-06-02",
-  cents: 3000,
+  cents: rate,
   network: randomUUID(),
 }));
 const attempt = (i, ip) => call(requests[i], "", { "x-real-ip": ip });

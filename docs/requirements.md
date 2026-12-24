@@ -162,7 +162,7 @@
 
 - R-095. For [split payments](../README.md#card-processing-fee), calculate and round the fee only on each receipt marked for the credit fee. Preview the card amount and total, clear confirmation after changes, save all parts together and keep each fee tied to its receipt for adjustments.
 
-- R-096. Offer [online reservations](../README.md#online-reservations) at $30 daily and $750 monthly until changed (weekly removed by R-102). Automatically hold any available unblocked numbered space for the full stay during checkout. Require the full amount up front through Square without a separate manual card fee. Confirm a paid PMS reservation once per verified payment. Route late or mismatched payments to staff review. Keep preview and test payments separate from real bookings.
+- R-096. Offer [online reservations](../README.md#online-reservations) at $30 daily and $750 monthly until changed (daily is temporarily $100, [D-108](decisions.md#d-108--temporary-online-day-rate); weekly removed by R-102). Automatically hold any available unblocked numbered space for the full stay during checkout. Require the full amount up front through Square without a separate manual card fee. Confirm a paid PMS reservation once per verified payment. Route late or mismatched payments to staff review. Keep preview and test payments separate from real bookings.
 
 - R-097. Allow [Square webhook registration](online-booking.md#register-the-notification-url) before the signing key is available. Connectivity checks must have no side effects. Keep rejecting unverified payment events and disabled checkout requests.
 

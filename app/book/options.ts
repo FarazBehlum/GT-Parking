@@ -9,7 +9,8 @@ export const vehicleTypes = [
 export const plans = { daily: "Daily", monthly: "Monthly" };
 export type Plan = keyof typeof plans;
 export type Rates = Record<Plan, number>;
+// Temporary $100 online day rate since 2026-12-24 (D-108). It was 3000.
 export const onlineRates: Rates = {
-  daily: 3000,
+  daily: 10000,
   monthly: 75000,
 };

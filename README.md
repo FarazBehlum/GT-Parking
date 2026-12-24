@@ -18,7 +18,7 @@ The [December 22 launch review](docs/production.md#december-22-launch-review) tr
 
 Try **[Book and pay](https://app.gttruckparking.com/book/preview)** with fictional driver details and simulated payment. The preview never checks the real lot, reserves a space or charges a card.
 
-Online rates are **$30 daily and $750 monthly** until changed. Weekly stays were removed from online booking ([D-085](docs/decisions.md#d-085--online-booking-without-weekly-stays)). The checkout reserves an available, unblocked space for 15 minutes and requires full payment through Square. Square checkout offers card payment and requests Apple Pay on eligible devices at the same price. Online payments carry no extra manual card fee. A monthly booking covers the first month only.
+Online rates are **$100 daily** ([temporary](docs/decisions.md#d-108--temporary-online-day-rate), normally $30) **and $750 monthly**. Weekly stays were removed from online booking ([D-085](docs/decisions.md#d-085--online-booking-without-weekly-stays)). The checkout reserves an available, unblocked space for 15 minutes and requires full payment through Square. Square checkout offers card payment and requests Apple Pay on eligible devices at the same price. Online payments carry no extra manual card fee. A monthly booking covers the first month only.
 
 A customer who leaves Square without paying can continue to the same payment or start over, which releases their space. A payment made in time is confirmed even if Square's notification is delayed, and staff review any duplicate payment ([D-083](docs/decisions.md#d-083--payment-review-fixes-and-hold-release)).
 

@@ -46,7 +46,7 @@ try {
       const next = page.locator("button.bookNext");
       assert.match(
         await page.getByLabel("Booking summary").innerText(),
-        /Total due\s+\$30\.00/i,
+        /Total due\s+\$100\.00/i,
       );
       assert((await next.boundingBox()).height >= 44);
       await next.click();
