@@ -543,3 +543,12 @@ The public booking page signs in to the staff database with its own limited logi
 - Live confirmation emails stay off in the code until [D-082](#d-082--booking-confirmation-emails) resumes. They need extra database access.
 - A break-in to the page could still create or release holds, or send a customer to a wrong payment link. It could not list customers or mark a booking as paid.
 - Applying the login to the staff database needs the owner's approval.
+
+## D-105 · Online booking opened
+
+The owner approved opening online booking to all customers on December 23, 2026, at $30 per day and $750 for the first month, tax included. It completes [D-103](#d-103--launch-first-then-keep-testing).
+
+- The website links to it. The request form and phone number stay.
+- Online customers can book any open space. Staff block spaces to keep them back.
+- Confirmation emails remain off under [D-082](#d-082--booking-confirmation-emails).
+- The [step 4 result](online-launch.md#step-4-result) has the checks and how to pause.

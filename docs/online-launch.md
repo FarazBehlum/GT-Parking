@@ -1,6 +1,6 @@
 # Online payment launch plan
 
-**Status, December 23, 2026: steps [1](#step-1-result), [2](#step-2-result) and [3](#step-3-result) are done with owner approval. Step 4 is not approved.** The booking page is installed but closed to customers. Square's Production payment notices are on. One real booking was paid and refunded. Customer emails are off.
+**Status, December 23, 2026: steps [1](#step-1-result), [2](#step-2-result), [3](#step-3-result) and [4](#step-4-result) are done with owner approval. Online booking is open to customers** and linked from the website. Customer emails are off. See [pausing](#step-4-open) and the [daily checks](#step-4-result).
 
 The owner asked for the quickest route, with remaining tests after launch ([D-103](decisions.md#d-103--launch-first-then-keep-testing)). The booking page is already designed and tested in the [Sandbox](online-booking.md#private-sandbox-checkout). This plan connects it to the real Square account and the staff database. It does not redesign it.
 
@@ -109,6 +109,19 @@ Completed on December 23 (04:12 to 04:46 UTC on December 24) with owner approval
 6. Compare Square with the staff app after the first few bookings and at the end of each day for the first week.
 
 **To pause.** Create the pause file. New visitors go to the request form. Point the website there too if the pause will last. Leave the receiver, notices and cleanup running until every open payment link is settled. Square [retries a failed notice for up to 24 hours](https://developer.squareup.com/docs/webhooks/troubleshooting).
+
+### Step 4 result
+
+Opened on December 23 (04:54 UTC on December 24) with owner approval. The website link went live about three minutes later.
+
+- **Before opening.** A backup passed its restore test. The owner was given the open space counts, late arrivals and prices, and approved $30 per day and $750 for the first month.
+- **Booking page.** The proxy now admits everyone. Private routes, health and cleanup still return 404, and an unsigned notice is refused. The [page check](../tests/public-booking.mjs) passed on phone and desktop with real availability and nothing held.
+- **Website.** **Reserve online** is in the header, hero, reservation section, phone bar and booking question on gttruckparking.com. The hero link to the request form now says **Request a spot**. The form, phone numbers and fleet page are unchanged. The [website check](../tests/public-request.mjs) follows the button to the booking page and submits nothing.
+- **Unchanged.** The staff app, the other website and all services kept running without a restart. The scheduled alert check passed after opening.
+
+**To undo.** Pause first with the pause file. To close fully, restore the closed proxy file. For the website, switch back to the earlier version in Netlify Activity. That version sends every button to the request form.
+
+**Each day for the first week.** Take a backup, compare Square with the staff app and read the shift notes. Extend stays for regular customers before their end date, because online customers can book any space that shows open.
 
 ## What can wait until after launch
 

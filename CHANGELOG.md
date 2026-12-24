@@ -2,6 +2,8 @@
 
 ## 2026-12-23
 
+- **Opened [online booking](docs/online-launch.md#step-4-result) to customers** with owner approval ([D-105](docs/decisions.md#d-105--online-booking-opened)) and added **Reserve online** to gttruckparking.com. The request form and phone number stay. Added a [check of the public booking page](tests/public-booking.mjs) that holds nothing.
+
 - Completed [launch step 3](docs/online-launch.md#step-3-result). The owner made the first real online booking with Apple Pay, then refunded and cancelled it. Each record appeared once. Private access is removed and customers still see the request form. The proxy template now serves the booking page's tab icon.
 
 - Completed [launch step 2](docs/online-launch.md#step-2-result) with owner approval. The booking page and its limited login are installed and closed to customers, and Square's Production payment notices now go to the receiver. No online payment has been taken. Backups before and after matched.

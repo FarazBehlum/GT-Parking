@@ -2,15 +2,15 @@
 
 [Booking preview](https://app.gttruckparking.com/book/preview) · [Decision](decisions.md#d-078--online-reservations) · [Release review](production.md#release-review)
 
-The preview uses a fictional driver, simulated availability and simulated payment. It never submits customer details. While checkout is disabled or in Sandbox, `/book` sends customers back to the [current request form](https://gttruckparking.com/#reserve). Interactive booking requests return 503 when disabled and 403 without employee access in Sandbox.
+**[Online booking](https://book.gttruckparking.com/book) opened to customers on December 23, 2026.** See the [launch result](online-launch.md#step-4-result). Never use it for tests, because every booking is real.
 
-The [launch plan](online-launch.md) covers opening it to customers.
+The preview uses a fictional driver, simulated availability and simulated payment. It never submits customer details. While checkout is disabled or in Sandbox, `/book` sends customers back to the [current request form](https://gttruckparking.com/#reserve). Interactive booking requests return 503 when disabled and 403 without employee access in Sandbox.
 
 ## Customer booking host
 
-**Installed with checkout closed, December 23.** See the [step 2 result](online-launch.md#step-2-result). The [hostname checks](production.md#december-23-closed-customer-hostname) passed. The [nginx template](../deploy/book.conf.template) defaults to closed. Do not advertise paid booking until the owner approves opening it.
+**Open to customers since December 23.** See the [step 4 result](online-launch.md#step-4-result). The [hostname checks](production.md#december-23-closed-customer-hostname) passed. The [nginx template](../deploy/book.conf.template) defaults to closed. The installed file is open.
 
-1. Keep the dedicated loopback destination separate from the staff and private Sandbox processes. The live booking service runs on loopback port 3201 and the payment receiver on 3202. Keep booking_open at zero until the owner approves opening. The proxy overwrites incoming client IP headers. Recheck the trusted address chain if another proxy is introduced.
+1. Keep the dedicated loopback destination separate from the staff and private Sandbox processes. The live booking service runs on loopback port 3201 and the payment receiver on 3202. To stop new bookings, use the [pause file](online-launch.md#step-1-result) instead of booking_open, so paying customers can still see their result. The proxy overwrites incoming client IP headers. Recheck the trusted address chain if another proxy is introduced.
 2. Preserve the HTTP certificate challenge route, fixed HTTPS redirect and automatic renewal. Test nginx syntax and check both existing sites before and after approved changes. Keep the deployed private configuration separate from the generic template.
 3. While closed, check that / and /book redirect to the existing request form. The booking API, staff routes, Sandbox and preview must be inaccessible except for the [Square setup checks](#square-production-preparation). The Apple Pay association file is served directly. Run [the offline host checks](../tests/booking-host.sh) with Docker on Linux. They use plain HTTP and a dummy upstream so they complement the public checks. The production app still needs separate verification.
 4. At an approved opening, use GT_BOOKING_ORIGIN=https://book.gttruckparking.com with /book for customers and /book/api?webhook for Square. Verify return URLs, signed delivery, cleanup and the correct merchant before accepting traffic. Only the customer site may receive this configuration. Keep the staff app private and the current request form available. Do not use the closed template to pause a running checkout with outstanding payments because it blocks notifications too.
@@ -200,6 +200,8 @@ Run `npm run test:book` for the separate save test in disposable Postgres. It su
 The public [reservation request form](https://gttruckparking.com/#reserve) is the customer path while payments are in Sandbox. It offers daily and monthly parking. Submitting a request does not reserve inventory or collect money. Staff confirm availability, pricing and payment instructions. The staff app and website deploy separately.
 
 ### Reserve space online button on Netlify
+
+The owner approved the **Reserve online** links and they were [published on December 23](online-launch.md#step-4-result). The steps below apply to later changes.
 
 On December 22, 2026 the header and reservation section both linked to Sandbox. Both links and the weekly offer were removed from the published site. The old checkout address now redirects to the request form. Employees use [private Sandbox checkout](#private-sandbox-checkout). Do not link the public site to Sandbox, the preview or the wallet test.
 

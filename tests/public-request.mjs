@@ -1,5 +1,5 @@
-// Manual prelaunch check of the public Netlify site. Never submit a request.
-// Retire the no-checkout assertion only after production checkout is approved.
+// Manual check of the public Netlify site. Never submits a request or a booking.
+// Online booking links must use the approved customer address only.
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
 
@@ -27,12 +27,26 @@ try {
     );
     assert.doesNotMatch(
       await page.locator("body").textContent(),
-      /\bweekly\b|\$210\b|reserve space online/i,
+      /\bweekly\b|\$210\b/i,
     );
     assert.doesNotMatch(
       await page.locator('meta[name="description"]').getAttribute("content"),
       /\bweekly\b/i,
     );
+    const online = page.locator('a[href*="book.gttruckparking.com"]');
+    assert.equal(await online.count(), 5);
+    for (const link of await online.all())
+      assert.equal(
+        await link.getAttribute("href"),
+        "https://book.gttruckparking.com/book",
+      );
+    assert(
+      await page
+        .locator(".hero")
+        .getByRole("link", { name: "Reserve online" })
+        .isVisible(),
+    );
+    assert((await page.locator('a[href^="tel:"]').count()) >= 4);
     const link = page.locator('.hero a[href="#reserve"]').first();
     await link.focus();
     await page.keyboard.press("Enter");
@@ -73,6 +87,15 @@ try {
         () => document.documentElement.scrollWidth <= window.innerWidth,
       ),
     );
+    await page.goto(site);
+    await page
+      .locator(".hero")
+      .getByRole("link", { name: "Reserve online" })
+      .click();
+    await page
+      .getByRole("heading", { name: "When are you parking?" })
+      .waitFor();
+    assert.equal(page.url(), "https://book.gttruckparking.com/book");
     const result = await page.goto(new URL(action, site).href);
     assert.equal(result.status(), 200);
     assert.match(
@@ -82,7 +105,7 @@ try {
     assert.deepEqual(errors, []);
     console.log(
       width +
-        "px passed. Daily and monthly form available, no checkout links or submission.",
+        "px passed. Online booking links and the request form are available. Nothing was submitted.",
     );
     await page.close();
   }
