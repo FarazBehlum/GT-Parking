@@ -328,6 +328,7 @@ export function PriorWalk({
                 <option>Zelle</option>
                 <option>Wire transfer</option>
                 <option>Square</option>
+                <option>Third-party site</option>
               </select>
             </label>
             <button

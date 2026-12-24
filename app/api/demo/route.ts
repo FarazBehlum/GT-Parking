@@ -264,12 +264,19 @@ async function withDiscounts(pending: Promise<PGlite>) {
       "utf8",
     ),
   );
-  await db.exec(
-    readFileSync(
-      process.cwd() + "/supabase/migrations/20261222230300_wire_transfer.sql",
-      "utf8",
-    ),
+  // Replaying the older payment method list would reject third-party receipts.
+  const { rows: methodRule } = await db.query(
+    `select from pg_constraint where conname='payments_method_check'
+      and pg_get_constraintdef(oid) like '%Third-party site%'`,
   );
+  if (!methodRule.length)
+    for (const file of [
+      "20261222230300_wire_transfer.sql",
+      "20261224200000_third_party_site.sql",
+    ])
+      await db.exec(
+        readFileSync(process.cwd() + "/supabase/migrations/" + file, "utf8"),
+      );
   await db.exec(
     readFileSync(
       process.cwd() +

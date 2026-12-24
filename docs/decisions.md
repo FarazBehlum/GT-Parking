@@ -611,3 +611,14 @@ On December 24, 2026 the owner asked for a premium design for the online payment
 - **Brand.** Keep the navy, amber and truck drawing, and use the blue from gttruckparking.com for actions. Use the phone's own font. A web font would slow the page on weak signal, and its security policy allows fonts only from the site itself.
 - **Unchanged.** Prices, holds, refund terms, payment checks and the Square handoff. Square's own checkout page is styled in the Square account, not here.
 - **Live since December 24, 2026** (07:54 UTC) with owner approval. The release is the previous live commit 3323332 plus the four page files from 900ade8. It leaves out the [new booking alert](#d-110--email-the-owner-about-new-online-bookings), which still needs its own approval. A [live backup](../README.md#live-database-backup) passed its restore test first and no checkout was open. The live page was checked at phone and desktop widths with real availability and simulated payment replies, so nothing was held or paid. The owner reviewed the live page afterward and approved it.
+
+## D-112 · Third-party site payments
+
+On December 24, 2026 the owner explained that another company lists the lot, takes payment on its own site and pays GT Parking later. They asked to log those payments separately and chose a label only.
+
+- **Recording.** Add **[Third-party site](../README.md#third-party-site-payments)** as a payment method with no fee. Staff enter the full price the driver paid, so the balance clears. Refunds keep the method.
+- **Reports.** It has its own line and counts in receipts and net cash on the day it is recorded. Net cash can therefore include money the site has not paid yet.
+- **Daily close.** Staff count money in hand, so these receipts are shown but not counted, and never reopen a closed day. This narrows [D-027](#d-027--shared-daily-close).
+- **Not chosen.** Tracking payouts and what the site still owes would add a step for staff. The owner checks payouts outside the app.
+- Payments already recorded stay as they are.
+- The [migration](../supabase/migrations/20261224200000_third_party_site.sql) must be applied before the app code. The live database change and release need the owner's approval.

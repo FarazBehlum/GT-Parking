@@ -198,5 +198,6 @@
 - R-119. On an unfinished online checkout, offer payment only after the system confirms the booking is unpaid. Let a customer whose checkout was interrupted by a reload release the hold and start again in the same tab ([D-109](decisions.md#d-109--check-before-offering-payment)). Extends R-101.
 - R-120. Email the owner once for each new paid online booking with its confirmation number, space, plan, dates and amount, and no customer details. A failed alert must not affect the booking and must leave a shift note after its last try ([D-110](decisions.md#d-110--email-the-owner-about-new-online-bookings)).
 - R-121. Design online booking and payment for phones first. Show the dates and total before the payment button, and fit the confirmation number, dates and amount paid in one phone screenshot ([D-111](decisions.md#d-111--phone-first-payment-page)).
+- R-122. Record payments made on [another company's site](../README.md#third-party-site-payments) under their own method, without a fee ([D-112](decisions.md#d-112--third-party-site-payments)). Show them separately in payments and reports, and leave them out of the Daily close count.
 
 [Setup](../README.md)

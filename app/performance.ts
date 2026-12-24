@@ -78,6 +78,7 @@ export function performanceReport(data: Snapshot, from: string, to: string) {
     Zelle: 0,
     "Wire transfer": 0,
     Square: 0,
+    "Third-party site": 0,
   };
   const collections = { ...tenders };
   const balances: {

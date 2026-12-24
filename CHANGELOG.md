@@ -2,6 +2,8 @@
 
 ## 2026-12-24
 
+- Added **[Third-party site](README.md#third-party-site-payments)** as a payment method, at the owner's request ([D-112](docs/decisions.md#d-112--third-party-site-payments)), for drivers who pay on another company's site. It has its own line in payments and reports. Daily close shows it without asking for a count. Tested with fictional data. **Not on the live app yet.** It needs the [migration](supabase/migrations/20261224200000_third_party_site.sql) first.
+
 - Redesigned the [online booking and payment page](docs/online-booking.md#page-design), phone first, at the owner's request ([D-111](docs/decisions.md#d-111--phone-first-payment-page)). Phones now show the dates and total before the payment button, and the confirmation is a parking pass that fits one screenshot. Prices, holds, terms and payment handling are unchanged. The [return test](tests/checkout-return.mjs) now waits for the page to start, because it could act too early and fail. Tested with fictional data. Put on the live booking page on December 24 with owner approval, after a verified backup. A follow-up lets the header wrap with very wide fonts and corrects a layout check that failed on GitHub. **That follow-up is not live yet.**
 
 - Fixed the [wallet trial test](tests/wallet-trial.mjs), which still used the $30 day rate and had failed GitHub's checks since the [temporary $100 rate](docs/decisions.md#d-108--temporary-online-day-rate). It now follows the page's price. Only the test changed.

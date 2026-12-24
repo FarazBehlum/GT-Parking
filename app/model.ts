@@ -256,6 +256,11 @@ export type Data = {
   }[];
 };
 export const dailyRate = 30;
+// Customers pay the other company, which pays the lot later. Daily close skips
+// these receipts because there is no money to count that day.
+export const siteMethod = "Third-party site";
+export const countedMethods = ["Cash", "Zelle", "Wire transfer", "Square"];
+export const paymentMethods = [...countedMethods, siteMethod];
 // Whole cents, so a rate such as $45.55 totals exactly what the database expects.
 export const dailyTotal = (days: number, rate: number) =>
   (days * Math.round(rate * 100)) / 100;

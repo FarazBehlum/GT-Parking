@@ -498,7 +498,7 @@ export async function renderReportPdf(
   );
 
   // ---- Payment methods and open balances, side by side ----
-  ensure(240);
+  ensure(290);
   const colW = (R - M - 28) / 2,
     rightX = M + colW + 28;
   const top = y;
@@ -514,7 +514,7 @@ export async function renderReportPdf(
   let ly = y + 40;
   for (const [name, value] of methods) {
     text(name, M, ly, { size: 9.5, strong: true });
-    text(share(value, gross), M + 74, ly, { size: 8.5, fill: muted });
+    text(share(value, gross), M + 88, ly, { size: 8.5, fill: muted });
     text(usd(value), M + colW, ly, { size: 9.5, align: "right" });
     rounded(M, ly + 6, colW, 7, track);
     if (value > 0) bar(M, ly + 6, (colW * value) / gross, 7, receipts);

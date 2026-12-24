@@ -88,7 +88,7 @@ module.exports = function trialReporting(initialTests) {
       jsonb_build_object('Cash',coalesce(sum(amount) filter(where method='Cash'),0),
                           'Zelle',coalesce(sum(amount) filter(where method='Zelle'),0),
                           'Square',coalesce(sum(amount) filter(where method='Square'),0)) as expected
-      from public.payments where created >= ($1::date::timestamp at time zone 'America/New_York')
+      from public.payments where method<>'Third-party site' and created >= ($1::date::timestamp at time zone 'America/New_York')
       and created < (($1::date+1)::timestamp at time zone 'America/New_York')
       and not (rental=any(array(select jsonb_array_elements_text($2::jsonb)::integer)))`,
       [date, JSON.stringify(policy.stays)],

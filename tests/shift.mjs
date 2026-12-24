@@ -281,6 +281,7 @@ async function reconcile(zelle) {
     Zelle: zelle * 100,
     "Wire transfer": 0,
     Square: 6150,
+    "Third-party site": 0,
   });
   assert.equal(report.collections.Zelle, 61500);
   // A refund of a prior period's payment leaves the collection shares intact.
@@ -300,6 +301,7 @@ async function reconcile(zelle) {
     Cash: 10000,
     Square: 0,
     "Wire transfer": 0,
+    "Third-party site": 0,
     Zelle: 0,
   });
   assert.equal(mixed.tenders.Square, -2000);

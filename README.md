@@ -219,6 +219,17 @@ Any approved employee can undo a check-in on the Eastern day it was entered. Aft
 
 The departure must be after check-in and in the past. The original minimum and any already billed days remain in effect. The system adds only the extra 24-hour periods started by the actual departure. Payments and discounts are preserved. The space reopens and the change log separates the departure time from when the employee recorded it. A changed stay or new receipt requires a fresh review. Monthly agreements, leases and previously closed stays are excluded.
 
+### Third-party site payments
+
+Another company lists the lot on its site, takes the driver's payment there and pays GT Parking later. In **Record payment**, choose **Third-party site** and enter the full price the driver paid. Put the site's booking number under **Reference or note**. Do not collect the money again. It also works in a split payment and on a backdated check-in.
+
+- The payment counts in receipts, reports and net cash on the day it is recorded, not the day the site pays. They have their own **Third-party site** line.
+- **Daily close** shows the amount but does not ask for a count. A site payment logged after the close needs no recount.
+- The app does not track the site's payouts. Compare them with the **Third-party site** total for the same dates. If the site keeps a share, record that under **Expenses**.
+- If a site payment was logged under another method, a manager can correct it with a reason, then record it again as **Third-party site**.
+
+**Not on the live app yet.** See [D-112](docs/decisions.md#d-112--third-party-site-payments).
+
 ### Daily checkout
 
 The folio shows when the billed window ends. For daily parking, each started 24-hour period from actual check-in costs one day at the agreed rate. Exactly 24 hours uses one day. A stay of 24 hours and one second uses two. Days already billed count toward coverage, including extensions. Moving spaces does not restart the clock.
@@ -226,7 +237,7 @@ The folio shows when the billed window ends. For daily parking, each started 24-
 At **Check out**, review the additional days, amount and resulting balance. Check the box to confirm and complete checkout. The app records the new price and billable days in the change log. Collect any unpaid balance separately. Monthly terms, leases and stays without a daily rate are excluded.
 
 - **Payments → Outstanding** includes unpaid invoices after checkout. Filter monthly charges or overdue balances, select a customer for a printable statement, or open a text or email draft for review. Check filters before printing. Unpriced stays are excluded from totals.
-- **Payments → Daily close** covers all employees on one Eastern calendar day. Compare each employee’s receipts against actual Cash, Zelle, Wire transfer and Square collections, net of refunds and corrections. Leave out opening cash and expenses. Explain any difference. Later entries require a recount and retain the prior count.
+- **Payments → Daily close** covers all employees on one Eastern calendar day. Compare each employee’s receipts against actual Cash, Zelle, Wire transfer and Square collections, net of refunds and corrections. Leave out opening cash and expenses. [Third-party site payments](#third-party-site-payments) are shown but not counted. Explain any difference. Later entries require a recount and retain the prior count.
 - The app records money received externally. It never initiates a charge or sends a reminder automatically.
 
 ## Finding a reservation
@@ -368,7 +379,7 @@ Choose **Save changes**, then **Change log** on the profile to review the employ
 
 - **Customers and vehicles.** Search by confirmation number, space, name, phone or plate. Reuse contacts and vehicles for returning customers and companies.
 - **Reservations and stays.** Book a numbered space, check in a walk-in without a fixed departure, extend a stay or move a vehicle while keeping its payment history.
-- **Payments and expenses.** Record cash, Zelle, wire transfer and manual Square receipts against a stay. Track partial payments, balances, expenses and receipts. Admins and managers can record refunds and corrections with a reason.
+- **Payments and expenses.** Record cash, Zelle, wire transfer, manual Square and third-party site receipts against a stay. Track partial payments, balances, expenses and receipts. Admins and managers can record refunds and corrections with a reason.
 - **Reporting.** Review occupancy, departures and receipts by payment method. Net cash is recorded receipts after adjustments less recorded expenses. Unpaid balances are shown separately.
 
 ## Technology and roadmap
