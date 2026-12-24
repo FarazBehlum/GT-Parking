@@ -18,6 +18,7 @@ import {
   paymentMethods,
 } from "./model";
 import { BackdatedCheckout } from "./backdate";
+import { AdjustFields, ReceiptSummary, canAdjust } from "./adjust";
 import { PriorWalk } from "./prior-walk";
 import { PaymentsDesk, ExtraDays, DiscountPanel, ChargePanel } from "./folio";
 import {
@@ -2003,8 +2004,13 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
             )}
             {op === "adjust" && (
               <>
-                {btn("refund")}
-                {btn("correction")}
+                <ReceiptSummary d={d} id={original} />
+                {canAdjust(d, original) && (
+                  <>
+                    {btn("refund")}
+                    {btn("correction")}
+                  </>
+                )}
               </>
             )}
             {op === "documents" && (
@@ -2532,20 +2538,12 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
                   "cancel",
                   "noShow",
                   "undoCheckin",
-                  "refund",
-                  "correction",
                 ].includes(op) && field("reason", "Reason", true)}
                 {op === "payment" && r && <InvoicePayment d={d} r={r} />}
-                {["refund", "correction"].includes(op) &&
-                  d.rentals.some((x) =>
-                    x.charges?.some((c) => c.cardReceipt === original),
-                  ) && (
-                    <p>
-                      Enter the full amount reversed in Square, including the
-                      fee. The invoice fee will decrease proportionally.
-                    </p>
-                  )}
-                {["expense", "refund", "correction"].includes(op) &&
+                {["refund", "correction"].includes(op) && (
+                  <AdjustFields key={original} d={d} id={original} />
+                )}
+                {op === "expense" &&
                   field("amount", "Amount ($)", true, "number")}
                 {op === "expense" && (
                   <>

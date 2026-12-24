@@ -219,6 +219,14 @@ Any approved employee can undo a check-in on the Eastern day it was entered. Aft
 
 The departure must be after check-in and in the past. The original minimum and any already billed days remain in effect. The system adds only the extra 24-hour periods started by the actual departure. Payments and discounts are preserved. The space reopens and the change log separates the departure time from when the employee recorded it. A changed stay or new receipt requires a fresh review. Monthly agreements, leases and previously closed stays are excluded.
 
+### Refunds and corrections
+
+**Admins and managers** can choose **Adjust** beside a payment on the stay or in **Payments**. The receipt shows the customer, the amount **Paid**, anything already refunded or reversed and what is **Left to refund**, so there is no need to open the invoice.
+
+Choose **Record refund** when money goes back to the customer, or **Reverse payment amount** when the payment was entered by mistake. The same amounts stay on screen. Type an amount or select **Use full amount**, then give a reason. The app stops an amount above what is left on that receipt.
+
+If the stay has more than one payment, the receipt says so. Adjust each one separately. These entries never move money. Not on the live app yet. See [D-113](docs/decisions.md#d-113--show-the-paid-amount-when-refunding).
+
 ### Third-party site payments
 
 Another company lists the lot on its site, takes the driver's payment there and pays GT Parking later. In **Record payment**, choose **Third-party site** and enter the full price the driver paid. Put the site's booking number under **Reference or note**. Do not collect the money again. It also works in a split payment and on a backdated check-in.
@@ -446,6 +454,8 @@ Run `node tests/phone.mjs` with Edge installed on a fresh demo. Run `node tests/
 Run `node tests/prior-walk.mjs` on a fresh demo for a backdated check-in, draft recovery and a prior payment on a phone.
 
 Run `node tests/undo-phone.mjs` on a fresh demo for [undoing a check-in](#undo-check-in) on a phone, including a paid walk-in. Roles and database rules are covered by `npm test`.
+
+Run `node tests/adjust-phone.mjs` on a fresh demo for [refund and correction amounts](#refunds-and-corrections), including the limit, the full amount button, the keyboard and the phone layout.
 
 Run `node tests/document-image.mjs` on a fresh demo for **Copy image** and **Download JPG** on customer documents, including the keyboard and the phone layout. Run `node tests/extra-charges.mjs` on a fresh demo for the payment method switch, itemized card fee and extra charges on a stay, the invoice PDF, removal rules, a customer link and a group invoice. Run `node tests/desk-dates.mjs` on a fresh demo for Front desk arrivals and departures on other days. Run `node tests/desk-staying.mjs` on a fresh demo for the Front desk **Staying** list, including search, the keyboard and the phone layout. Run `node tests/group-links.mjs` on a fresh demo for a company group lease, the group invoice and customer links, including the customer page on a phone, a reload and turning a link off. Run `node tests/inspection-report.mjs` on a fresh demo for marking the rest of an inspection empty and the performance report PDF, including a download after a simulated deployment. Run `node tests/resume.mjs` on a fresh demo for space quick actions and reopening pages and unfinished walk-ins after a reload. For the sign-out warning, also run `npm run qa:hosted` in another terminal, then `node tests/session.mjs`. That server runs hosted mode against a Supabase address that does not exist; the test answers those requests itself, blocks real Supabase addresses and reads lot data from the fictional demo, so no account or key is used.
 

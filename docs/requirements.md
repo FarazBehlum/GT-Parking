@@ -199,5 +199,6 @@
 - R-120. Email the owner once for each new paid online booking with its confirmation number, space, plan, dates and amount, and no customer details. A failed alert must not affect the booking and must leave a shift note after its last try ([D-110](decisions.md#d-110--email-the-owner-about-new-online-bookings)).
 - R-121. Design online booking and payment for phones first. Show the dates and total before the payment button, and fit the confirmation number, dates and amount paid in one phone screenshot ([D-111](decisions.md#d-111--phone-first-payment-page)).
 - R-122. Record payments made on [another company's site](../README.md#third-party-site-payments) under their own method, without a fee ([D-112](decisions.md#d-112--third-party-site-payments)). Show them separately in payments and reports, and leave them out of the Daily close count.
+- R-123. Show the amount paid, already returned and left on the receipt while recording a [refund or correction](../README.md#refunds-and-corrections), and offer the full remaining amount in one step ([D-113](decisions.md#d-113--show-the-paid-amount-when-refunding)).
 
 [Setup](../README.md)

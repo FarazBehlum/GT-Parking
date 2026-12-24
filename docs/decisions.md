@@ -622,3 +622,12 @@ On December 24, 2026 the owner explained that another company lists the lot, tak
 - **Not chosen.** Tracking payouts and what the site still owes would add a step for staff. The owner checks payouts outside the app.
 - Payments already recorded stay as they are.
 - **[Live since December 24, 2026](production.md#december-24-third-party-site-release)** with owner approval, as the only change in that release. [D-107](#d-107--block-spaces-reserved-later) and [D-110](#d-110--email-the-owner-about-new-online-bookings) still wait for theirs.
+
+## D-113 · Show the paid amount when refunding
+
+On December 24, 2026 the owner asked to see the recorded payment while entering a refund or reversal, without looking it up on the invoice.
+
+- Show the paid, returned and remaining amounts on [the receipt and both forms](../README.md#refunds-and-corrections). They are per receipt, because each refund is recorded against one receipt and keeps its method.
+- Leave the amount blank and offer **Use full amount**. Filling it in automatically could turn a partial refund into a full one by accident.
+- Hide both actions when nothing is left. The database limit and the roles in [D-031](#d-031--employee-permissions) are unchanged, and no database update is needed.
+- Not on the live app yet. The release needs the owner's approval under [D-097](#d-097--hosted-staff-app-is-live).

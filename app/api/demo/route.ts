@@ -291,9 +291,15 @@ async function withDiscounts(pending: Promise<PGlite>) {
       "utf8",
     ),
   );
-  // Blocking a space checks for an online checkout in progress.
+  // Blocking a space checks for an online checkout in progress. The booking
+  // tables can only be created once, so skip them after a hot reload.
+  const { rows: booking } = await db.query(
+    "select 1 where to_regclass('gt_internal.online_bookings') is not null",
+  );
   for (const file of [
-    "20261222001007_online_reservation_checkout.sql",
+    ...(booking.length
+      ? []
+      : ["20261222001007_online_reservation_checkout.sql"]),
     "20261224060000_block_open_space.sql",
   ])
     await db.exec(
