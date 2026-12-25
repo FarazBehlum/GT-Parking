@@ -1,17 +1,17 @@
 # Production cutover checklist
 
-[Setup](../README.md#hosted-staging) · [Migration review](import.md#readiness-dashboard) · [Open decisions](roadmap.md#open-questions-before-live-use)
+[Setup](../README.md#hosted-staff-app) · [Migration review](import.md#readiness-dashboard) · [Open decisions](roadmap.md#open-questions-before-live-use)
 
 > **The hosted staff app holds real records.** Older entries below call it staging. Follow [D-097](decisions.md#d-097--hosted-staff-app-is-live) before any change there.
 
 ## Release review
 
-**Keep checkout private.** See the [December 22 launch review](#december-22-launch-review). Use these checkpoints in order. Keep customer records, host details and evidence of access controls private.
+**Online booking is open.** Customers have booked and paid at book.gttruckparking.com [since December 23, 2026](online-launch.md#step-4-result), and employees use the staff app for real records. Only the [Sandbox checkout](online-booking.md#private-sandbox-checkout) stays private. Use these checkpoints for later releases. Keep customer records, host details and evidence of access controls private.
 
 | Stage | Required evidence |
 | --- | --- |
 | Local release | Clean build, application and migration tests, [fictional browser workflows](../README.md#fictional-browser-tests) and a [restore rehearsal](../README.md#local-recovery-rehearsal). |
-| Private staging | Confirm admin MFA and recovery, manager and staff access, disabled account denial, signup restrictions and alerts. Rehearse simultaneous bookings and recovery with disposable accounts on the intended platform. |
+| Private staging | Confirm admin MFA and recovery, manager and staff access, disabled account denial, signup restrictions and alerts. Rehearse simultaneous bookings and recovery with disposable accounts on a separate test project, never the live one. |
 | Hosting | Verify the isolated runtime, TLS, rollback and unchanged operation of the other site before directing traffic. |
 | Real operations | Confirm tax and early lease settlement rules. Reconcile physical inventory, customer links, payment exceptions and [opening balances](import.md#opening-balances). Verify the latest independent backup and a real recovery contact. |
 
@@ -48,7 +48,7 @@ The owner chose to [keep the secrets on the server](decisions.md#d-100--square-s
 
 Square Developer Console showed one **Disabled** Production subscription for the [booking endpoint](online-booking.md#square-production-preparation) with two events. The console creation form lacked an off switch, so the operator used Square API Explorer with enabled set to false. Square returned HTTP 200 and the reloaded subscription list confirmed the disabled state. The separate Sandbox subscription remained enabled. No production receiver or payment was activated.
 
-The public Apple Pay file still matched Square. After the owner accepted the [merchant terms](https://developer.apple.com/terms/apple-pay-web), Square Production showed book.gttruckparking.com as Verified. The subscription still showed Disabled and the public root redirected to the existing reservation form. Keep the webhook disabled pending receiver setup and signature verification. Do not create another subscription or send payment events to the readiness endpoint.
+The public Apple Pay file still matched Square. After the owner accepted the [merchant terms](https://developer.apple.com/terms/apple-pay-web), Square Production showed book.gttruckparking.com as Verified. The subscription still showed Disabled and the public root redirected to the existing reservation form. It was [enabled later that day](online-launch.md#step-2-result) with owner approval. Do not create another subscription or send payment events to the readiness endpoint.
 
 ## December 23 Square setup checks
 
@@ -62,7 +62,7 @@ The owner approved DNS, TLS and closed routing for [book.gttruckparking.com](htt
 
 HTTP redirects to HTTPS. Both / and /book redirect temporarily to the existing [reservation request form](https://gttruckparking.com/#reserve). The API, webhook, cleanup, employee and Sandbox paths returned 404 on the booking host. No production booking process was started. The [private access checks](../tests/private-booking.mjs) and [public form checks](../tests/public-request.mjs) passed without login or submission. The other website remained reachable. The shared nginx configuration passed validation with listener protocol warnings on the other site. Its configuration was left alone.
 
-See [opening requirements](online-booking.md#customer-booking-host). Keep the proxy closed until separately approved. No new database, payment or mail changes were included.
+See [opening requirements](online-booking.md#customer-booking-host). The proxy [opened to customers later that day](online-launch.md#step-4-result) with owner approval. No new database, payment or mail changes were included.
 
 ## December 24 refund amounts release
 
@@ -182,7 +182,9 @@ The owner approved the application update only. After a fresh [backup and local 
 
 The [launch plan](online-launch.md) sets which of these checks come before opening and which follow ([D-103](decisions.md#d-103--launch-first-then-keep-testing)).
 
-**Paid online bookings remain on hold as of December 22, 2026.** Customers can still [request parking](https://gttruckparking.com/#reserve). The staff-only Sandbox uses fictional inventory. Keep live credentials and email delivery off.
+> **Superseded.** Online booking [opened on December 23](online-launch.md#step-4-result) under [D-105](decisions.md#d-105--online-booking-opened). This review is kept as a dated record. For what is still open, see the [launch plan](online-launch.md#what-can-wait-until-after-launch) and [open questions](roadmap.md#open-questions-before-live-use).
+
+On December 22, 2026 paid online bookings were on hold. Customers could [request parking](https://gttruckparking.com/#reserve). The staff-only Sandbox used fictional inventory. Live credentials and email delivery were off.
 
 | Area | Verified | Still needed before paid bookings |
 | --- | --- | --- |

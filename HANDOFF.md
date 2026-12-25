@@ -14,6 +14,10 @@ Codex and Claude take turns in this folder. Pull `main`, check `git status` and 
 
 **New-booking alert.** The [owner email alert](docs/online-booking.md#new-booking-alerts) is built and tested on fictional data, not live. It waits for the owner's Postmark account and approval. Nothing has been applied to the live database or server.
 
+**Lost connections.** [Keeping the staff screen open](docs/decisions.md#d-114--keep-the-screen-through-a-lost-connection) is built and tested on fictional data, not live. It changes the staff app only, with no database change. A release needs the owner's approval and must start from the live commit a49dad0, not `main`.
+
+**December 24 backup.** The 9 PM backup passed its restore test, but OneDrive did not upload the encrypted copy and the failure alert was sent. OneDrive on the PC had stopped uploading at about 3:43 AM. The owner was asked to check it. Confirm the next night's copy uploads.
+
 **Live booking page.** It runs commit 3323332 since December 24, with the [$100 day rate](docs/decisions.md#d-108--temporary-online-day-rate) and the [unfinished checkout fixes](docs/decisions.md#d-109--check-before-offering-payment). `main` is ahead of it: the new-booking alert is not approved for release, so release a named reviewed commit, not the latest one. [Blocking a space reserved later](docs/decisions.md#d-107--block-spaces-reserved-later) also waits for approval, in the staff app.
 
 ### Claude, resume here
@@ -23,19 +27,21 @@ The owner handed off the remaining work. **Square credentials are stored and ver
 1. The [storage review](docs/production.md#december-23-credential-storage-review) found that Hetzner leaves disk and backup encryption to the client. The Hetzner Console check found no disk copies or API tokens. The owner chose [encrypted files on the server](docs/decisions.md#d-100--square-secrets-on-the-server). The account access follow-ups were confirmed on December 23. All five encrypted files now exist. Do not ask the owner to enter them again.
 2. The owner entered the Square token and signing key through the hidden prompt on December 23. The merchant and location IDs came from Square. If a value ever needs replacing, the owner uses the same prompt from the private notes. Never request credentials in chat. Preserve existing material and do not rotate the Production token again by default.
 3. The [credential check](docs/production.md#december-23-square-credential-check) records what was verified with Square and what was simulated. The [installed receiver](docs/receiver-installation.md#stage-3-result) has since passed its own checks with the real credentials. Genuine Square notices [arrive and are recorded correctly](docs/online-launch.md#step-3-result). The [database access script](deploy/receiver/install.sql) is already applied.
-4. **Stop before any deployment, live migration, activation or real transaction.** Credential approval does not authorize those steps. Checkout and the Production webhook are on with owner approval. Leave them on. Keep Sandbox private and email off. Keep the existing website reservation form unchanged. No replay, test charge, refund or wallet worker restart.
+4. **Stop before any deployment, live migration, activation or real transaction.** Credential approval does not authorize those steps. Checkout and the Production webhook are on with owner approval. Leave them on. Keep Sandbox private and email off. Keep the website's reservation form. No replay, test charge, refund or wallet worker restart.
 
 ### Verified state
 
-- The latest recorded [staff release](docs/production.md#december-23-custom-rate-release) is 28c013b with rollback bcda7f2. The custom daily rate migration was applied directly. Do not reapply it even if missing from migration history.
+- The latest [staff release](docs/production.md#december-24-refund-amounts-release) is a49dad0 with rollback 608b8b7. The custom daily rate and third-party site migrations were applied directly. Do not reapply them even if missing from migration history.
 - The [six booking migrations](docs/production.md#december-23-employee-database-migration), [employee hold limits](docs/production.md#december-23-employee-hold-limits) and [disabled ledger identity](docs/production.md#december-23-ledger-account) are complete. Do not recreate or enable that identity. The live employee database is called GT Parking Staging.
 - The [Sandbox missing-payment test](docs/production.md#december-23-missing-payment-alert) passed. Its webhook was restored. Preserve the expired test exception. The [customer hostname](docs/production.md#december-23-closed-customer-hostname) has DNS and TLS and redirects to the existing form.
 - The [Production subscription](docs/production.md#december-23-disabled-production-webhook) already exists. Do not duplicate it. Square verified the Apple Pay domain. The owner paid the first real booking with Apple Pay. Google Pay is untested. The Production location GET matched the Dashboard ID and returned the associated merchant ID, active status and USD.
 - Hosted grants were reviewed read-only. The restricted login passed seven payment races and 20 denial checks per connection on disposable PostgreSQL. Five fictional encrypted values passed through a temporary Linux service. The Square secrets are [stored encrypted](docs/production.md#december-23-square-credential-check). The proxy passes Square's notices to the receiver. End-to-end Production verification passed in [launch step 3](docs/online-launch.md#step-3-result).
-- Recheck inventory and overdue stays read-only before launch. Preserve D-095 through D-097. The owner chose refunds under the agreed terms, tax included, any staff member with Square access handling payment problems, and emails later. Only after final approval follow the [Netlify steps](docs/online-booking.md#reserve-space-online-button-on-netlify).
+- Preserve D-095 through D-097. The owner chose refunds under the agreed terms, tax included, any staff member with Square access handling payment problems, and emails later. For any website change, get approval and follow the [Netlify steps](docs/online-booking.md#reserve-space-online-button-on-netlify).
 - By **December 29**, follow the iPhone test worker cleanup notes. Keep the Apple Pay verification file. Do not restart the worker.
 
 ## Earlier notes
+
+These are dated records. Where they say live payments are off or checkout is hidden, online booking has [since opened](docs/online-launch.md#step-4-result).
 
 **December 22, 2026.** [Isolated staging](docs/production.md#current-staging-host) runs ed1030c on the existing server. Use the new private release instructions. The former pm2 app and its cleanup cron entry are retired. Keep the separate wallet worker running. The staging [cancellation letter migration](docs/decisions.md#d-092--cancellation-letter) and app are deployed. Reconcile recorded versions and applied SQL before any migration. Keep paid customer bookings and email delivery off pending the [remaining launch work](docs/production.md#december-22-launch-review).
 

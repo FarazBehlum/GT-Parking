@@ -264,7 +264,7 @@ Allow administrators to record an earlier actual departure on an eligible active
 
 ## D-058 · Session restore on refresh
 
-Store the hosted and desktop trial session credentials in browser tab storage so a reload can restore a valid session. Validate active employee access and session expiry on the server before opening the workspace. Use a 45-minute inactivity timeout for hosted and desktop trial sessions. Restoring a session does not count as activity. Follow the existing administrator verification and session limits in [hosted staging](../README.md#hosted-staging).
+Store the hosted and desktop trial session credentials in browser tab storage so a reload can restore a valid session. Validate active employee access and session expiry on the server before opening the workspace. Use a 45-minute inactivity timeout for hosted and desktop trial sessions. Restoring a session does not count as activity. Follow the existing administrator verification and session limits in [hosted staging](../README.md#hosted-staff-app).
 
 ## D-059 · Interface polish and search exclusion
 
@@ -631,3 +631,15 @@ On December 24, 2026 the owner asked to see the recorded payment while entering 
 - Leave the amount blank and offer **Use full amount**. Filling it in automatically could turn a partial refund into a full one by accident.
 - Hide both actions when nothing is left. The database limit and the roles in [D-031](#d-031--employee-permissions) are unchanged, and no database update is needed.
 - **[Live since December 24, 2026](production.md#december-24-refund-amounts-release)** with owner approval, as the only change in that release. [D-107](#d-107--block-spaces-reserved-later) and [D-110](#d-110--email-the-owner-about-new-online-bookings) still wait for theirs.
+
+## D-114 · Keep the screen through a lost connection
+
+On December 24, 2026 an audit showed that one failed 30-second refresh closed the whole staff screen and lost a half-entered payment. On the hosted app, a tap or returning to the tab while offline also signed the employee out. The owner asked for a fix.
+
+- **Lost connection.** No reply, a server fault or too many requests keeps the last data, the open form and the sign-in. A [notice](../README.md#if-the-connection-drops) shows when the lot was last updated, on the page and inside the open panel. The page retries every 30 seconds and when the device comes back online.
+- **Refusal.** An expired session or removed access still closes the lot at once. This keeps [D-031](#d-031--employee-permissions) unchanged. The 45-minute and 12-hour limits keep running while offline, and the server checks access again on every request.
+- **Accepted limit.** Data already on screen can stay there during an outage, until a sign-in limit ends or the server replies.
+- **Saving.** A save with no reply may already be recorded, so the message asks staff to check first. Edits to a stay that changed in the meantime are still refused, as before.
+- Text typed into a payment or edit is still lost after a reload or sign-out, as set by [D-062](#d-062--resuming-work-after-a-reload-or-sign-out).
+- The desktop trial still locks if its local server stops answering.
+- No database change. **Not live.** A release needs the owner's approval.

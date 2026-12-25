@@ -4,15 +4,15 @@ GT Truck Parking is an internal web app for the team managing 130 truck parking 
 
 **The hosted staff app holds [real records](docs/decisions.md#d-097--hosted-staff-app-is-live). Never use it for tests.**
 
-**Current stage - local trial and private staging.** Public hosting is on hold for [release review](docs/production.md#release-review). The [staging app](#hosted-staging) passed separate employee sign-in checks. The local demo uses fictional records. [Opening balances](docs/import.md#opening-balances) and [historical agreements](docs/import.md#agreements-and-dates) are under private review. Staff can [apply approved date corrections](docs/import.md#applying-approved-dates) to a private copy. [Reviewed opening folios](docs/import.md#reviewed-opening-folios) separate agreed rates, payments and documented discounts. Local booking concurrency and recovery tests passed with fictional records.
+**Current stage: in use.** Employees use the [hosted staff app](#hosted-staff-app) for real records, and [online booking](#online-reservations) has taken real payments since December 23, 2026. `main` holds changes that are [not live yet](HANDOFF.md#start-here-december-23-2026). The local demo uses fictional records. [Opening balances](docs/import.md#opening-balances) and [historical agreements](docs/import.md#agreements-and-dates) are under private review. Staff can [apply approved date corrections](docs/import.md#applying-approved-dates) to a private copy. [Reviewed opening folios](docs/import.md#reviewed-opening-folios) separate agreed rates, payments and documented discounts. Local booking concurrency and recovery tests passed with fictional records.
 
 ## Online reservations
 
-The [customer booking host and unpaid hold limits](docs/production.md#december-23-booking-host-preparation) are documented separately from checkout activation. The [employee database limits](docs/production.md#december-23-employee-hold-limits) match Booking Test. The [updated private app](docs/production.md#december-23-network-limit-release) is deployed. The [booking hostname](docs/production.md#december-23-closed-customer-hostname) directs visitors to the current request form.
+The [customer booking host and unpaid hold limits](docs/production.md#december-23-booking-host-preparation) are documented separately from checkout activation. The [employee database limits](docs/production.md#december-23-employee-hold-limits) match Booking Test. The [private Sandbox checkout](docs/production.md#december-23-network-limit-release) uses the same limits.
 
-Customers use the [reservation request form](https://gttruckparking.com/#reserve) for daily and monthly parking. Both checkout links are hidden while payments are in Sandbox. Staff confirm requests separately. Run [the public website check](docs/online-booking.md#reserve-space-online-button-on-netlify) after updates.
+**Customers can [book and pay online](https://book.gttruckparking.com/book), and every booking there is real. Never use it for tests.** It [opened on December 23, 2026](docs/online-launch.md#step-4-result) and gttruckparking.com links to it. See [how to pause it](docs/online-launch.md#step-4-result). Customers can also send the [reservation request form](https://gttruckparking.com/#reserve), which staff confirm separately. Run [the public website check](docs/online-booking.md#reserve-space-online-button-on-netlify) after updates.
 
-The old `/book` link also sends customers to the request form. Employees can sign in to [private Sandbox checkout](docs/online-booking.md#private-sandbox-checkout) for testing with fictional data. Live payments and confirmation emails remain disabled.
+The old `/book` link on the staff app still sends customers to the request form. To test checkout, employees sign in to the [private Sandbox checkout](docs/online-booking.md#private-sandbox-checkout), which uses a separate database and test cards. Confirmation emails remain off.
 
 The [December 22 launch review](docs/production.md#december-22-launch-review) tracks the remaining hosting, recovery, inventory, payment and policy decisions. The [release image check](tests/release-image.sh) runs in GitHub Actions with external networking disabled during testing.
 
@@ -22,7 +22,7 @@ Online rates are **$100 daily** ([temporary](docs/decisions.md#d-108--temporary-
 
 A customer who leaves Square without paying can continue to the same payment or start over, which releases their space. A payment made in time is confirmed even if Square's notification is delayed, and staff review any duplicate payment ([D-083](docs/decisions.md#d-083--payment-review-fixes-and-hold-release)).
 
-Real checkout defaults to off. [Sandbox verification](docs/online-booking.md#verify-the-sandbox-connection) checks signed payment notifications while keeping the booking form closed. The [Square notification URL](docs/online-booking.md#register-the-notification-url) can be registered before configuring checkout. Follow the [Square sandbox and launch guide](docs/online-booking.md) before enabling it. Run `npm run test:book` for isolated checkout tests.
+In a new installation, real checkout stays off until it is configured. [Sandbox verification](docs/online-booking.md#verify-the-sandbox-connection) checks signed payment notifications while keeping the booking form closed. The [Square notification URL](docs/online-booking.md#register-the-notification-url) can be registered before configuring checkout. Follow the [Square sandbox and launch guide](docs/online-booking.md). Run `npm run test:book` for isolated checkout tests.
 
 Automatic [confirmation emails](docs/online-booking.md#confirmation-emails) through Postmark are built but **on hold**. Customers get no email yet. They see their confirmation number on screen after paying.
 
@@ -101,11 +101,19 @@ After a reload, or after signing back in on the same tab, GT Parking reopens the
 
 This is kept only in that browser tab for up to 12 hours. **Sign out** clears it, and a different employee signing in on the tab never sees it. See [D-062](docs/decisions.md#d-062--resuming-work-after-a-reload-or-sign-out).
 
+### If the connection drops
+
+GT Parking refreshes every 30 seconds. If it can’t reach the server, the screen and any open form stay as they are, and a notice shows when the lot was last updated. Other employees’ changes since then may be missing. The page keeps trying, and refreshes at once when the device is back online. Choose **Try again** to check sooner.
+
+You stay signed in, but the 45-minute and 12-hour limits still apply. If a save gets no reply, look at the stay before saving again, because it may already be recorded. If the server refuses access, the lot closes as before. See [D-114](docs/decisions.md#d-114--keep-the-screen-through-a-lost-connection). **Not live yet.** Today the hosted app closes the screen or signs out instead, and unsaved payments and edits are lost.
+
+### Automatic sign-out
+
 Five minutes before an automatic sign-out or lock, a warning shows the time left. Choose **Stay signed in** to continue. The 12-hour limit on hosted sign-ins cannot be extended; choose **OK** and sign in again when it ends.
 
 ## Employee access and activity
 
-In hosted staging, each person signs in with an individual Supabase Auth account. See [private trial employee access](#private-trial-employee-access) for the desktop version. Admins open **Team → Grant access** after inviting a user through Supabase Auth. Enter the user UUID once. For an existing employee, choose **Edit access**, set the role and enter a reason. Disabled accounts retain their history. An admin cannot change their own access.
+In the hosted staff app, each person signs in with an individual Supabase Auth account. See [private trial employee access](#private-trial-employee-access) for the desktop version. Admins open **Team → Grant access** after inviting a user through Supabase Auth. Enter the user UUID once. For an existing employee, choose **Edit access**, set the role and enter a reason. Disabled accounts retain their history. An admin cannot change their own access.
 
 For a duplicate or unused account, open **Team → Edit access → Delete employee**. Check the name and account identifier, enter a reason, select the confirmation checkbox and choose **Delete permanently**. This removes the employee and their login. Transactions and other linked work such as inspection checks prevent deletion. In that case set the role to **Disabled**. Admins can review deletions in **Team → Activity → Access**.
 
@@ -286,7 +294,7 @@ GT Parking’s office number is **(864) 524-8244**. The office email is **gt.bus
 2. Check the parking stay, then preview the invoice, receipt or confirmation. Unpriced stays have a confirmation only. Receipts require a transaction. A cancelled reservation has a [cancellation letter](#cancellation-letter) instead.
 3. Verify the recipient. **Create email draft** downloads an unsent email file with the PDF attached. Open it in a compatible mail client and review before sending. If it opens read-only, use **Download PDF** and attach the file manually. Editing this recipient leaves the customer record unchanged.
 
-   In the fictional demo, **Send confirmation** (or **Send invoice** or **Send receipt**) sends the selected PDF in one step. The demo delivers nothing. It shows who it would go to and when, and lists the send as **Document emailed** in **Team → Activity**. Hosted staging and the desktop trial keep **Create email draft** until an email service is connected. See [D-061](docs/decisions.md#d-061--one-click-email-in-the-demo).
+   In the fictional demo, **Send confirmation** (or **Send invoice** or **Send receipt**) sends the selected PDF in one step. The demo delivers nothing. It shows who it would go to and when, and lists the send as **Document emailed** in **Team → Activity**. The hosted app and the desktop trial keep **Create email draft** until an email service is connected. See [D-061](docs/decisions.md#d-061--one-click-email-in-the-demo).
 4. Choose **Text** to review the customer's phone number and edit the summary. Use **Open Messages** and send from your messaging app. Use **Copy message** if the device does not prefill the text. Changes to the number apply only to the draft.
 5. To text the full file, choose **Share PDF**, select Messages and verify the recipient there. Devices without file sharing download the PDF for manual attachment. **Print** opens a printable copy.
 
@@ -377,6 +385,8 @@ Block a space to keep it from staff bookings and [online customers](#online-rese
 
 You can block a space that is reserved for a later day. The reservation stays, and the app shows its arrival date. **Reopen the space before that day**, or the driver cannot be checked in.
 
+**Not live yet.** The hosted app still refuses to block a space that has any later reservation, and it does not check whether a customer is paying for the space online. Before blocking there, make sure no online payment is under way. The update waits for the owner's approval ([D-107](docs/decisions.md#d-107--block-spaces-reserved-later)).
+
 A parked truck, a stay due today or a late arrival must be moved or cancelled first. If a customer is paying for the space online, try again in 15 minutes. Run `node tests/block-open.mjs` for the rules and `node tests/block-phone.mjs` on a fresh demo for the phone and desktop screens.
 
 ## Customer corrections
@@ -400,7 +410,7 @@ The app uses Next.js, React and TypeScript. Supabase provides PostgreSQL and emp
 
 1. **Pilot with staff.** Confirm marker positions on site and test booking conflicts and role permissions with separate employee accounts.
 2. **Prepare for daily use.** Reconcile the [legacy exports](docs/import.md), rehearse the migration and verify balances before importing approved records.
-3. **Later integrations.** Verify [online reservations](#online-reservations) with Square Sandbox before launch. Review reminders and gate access separately.
+3. **Online booking.** [Open since December 23, 2026](docs/online-launch.md#step-4-result). Continue the [remaining work](docs/online-launch.md#what-can-wait-until-after-launch). Review reminders and gate access separately.
 
 ## Private trial employee access
 
@@ -449,9 +459,11 @@ Use Node 24, npm and a fresh checkout. Run `npm ci` then `npm test`. Copy .env.e
 
 ### Fictional browser tests
 
-Use a disposable checkout with dependencies installed and no private configuration. Run `npm run qa:demo` in a separate terminal. The browser tests check for the fictional server marker on loopback port 3197 before launching. They can reserve spaces, collect payments and close a day. Restart the test server between suites for a fresh lot. Keep `tests/staging.mjs` separate and use disposable staging accounts.
+Use a disposable checkout with dependencies installed and no private configuration. Run `npm run qa:demo` in a separate terminal. The browser tests check for the fictional server marker on loopback port 3197 before launching. They can reserve spaces, collect payments and close a day. Restart the test server between suites for a fresh lot. Never run `tests/staging.mjs` against the [live staff app](docs/decisions.md#d-097--hosted-staff-app-is-live).
 
-Run `node tests/phone.mjs` with Edge installed on a fresh demo. Run `node tests/concurrency.mjs` to race two browser sessions for one space and check both display the same reservation within the refresh window. These tests use one fictional operator and an embedded database. Repeat with separate staff accounts against staging before rollout.
+Run `node tests/phone.mjs` with Edge installed on a fresh demo. Run `node tests/concurrency.mjs` to race two browser sessions for one space and check both display the same reservation within the refresh window. These tests use one fictional operator and an embedded database. To repeat with separate staff accounts, use a separate test project, never the [live staff app](docs/decisions.md#d-097--hosted-staff-app-is-live).
+
+Run `node tests/connection.mjs` with `npm run qa:demo` and `npm run qa:hosted` running to check [lost connections](#if-the-connection-drops) at phone and desktop widths.
 
 Run `node tests/prior-walk.mjs` on a fresh demo for a backdated check-in, draft recovery and a prior payment on a phone.
 
@@ -463,26 +475,28 @@ Run `node tests/document-image.mjs` on a fresh demo for **Copy image** and **Dow
 
 The demo bypasses sign-in only in development and uses an in-memory PGlite database seeded with fictional records. Restart to reset it. Keep it on loopback. Never enter live records in this mode.
 
-## Hosted staging
+## Hosted staff app
 
-The [current staging service](docs/production.md#current-staging-host) uses its own account and resource limits on the existing server. Follow the private release instructions for builds, activation and rollback. GitHub also checks the [Docker option](docs/production.md#isolated-staging-deployment).
+**This app and its database hold real records.** Older notes, the [host record](docs/production.md#current-staging-host) and the `staging` command names still call it staging. Never add test records or test accounts here ([D-097](docs/decisions.md#d-097--hosted-staff-app-is-live)).
+
+The [current service](docs/production.md#current-staging-host) uses its own account and resource limits on the existing server. Follow the private release instructions for builds, activation and rollback. GitHub also checks the [Docker option](docs/production.md#isolated-staging-deployment).
 
 Refreshing the same tab restores an active employee session. Sign in again after closing the tab or after the session expires. Every page asks search engines not to index it. Only hosted administrators require an authenticator app. Managers and staff sign in with email and password. Existing authenticator enrollments remain intact. At first admin sign-in, choose **Set up authenticator**, scan the private code and enter the current six digits. Keep the setup screen private. Sign out before leaving a shared device. An idle session ends after 45 minutes and every session ends within 12 hours, each with a five-minute warning. See [release checks](docs/production.md#access-and-recovery-checks) before enabling access.
 
-Use the [production cutover checklist](docs/production.md) for rehearsal results, release checks and rollback steps. Complete [security sign-off](docs/production.md#security-sign-off) before accepting traffic. Real-data migration remains on hold.
+Use the [production checklist](docs/production.md) for release records, checks and rollback steps. The [security sign-off](docs/production.md#security-sign-off) lists what is still open. Importing the [older records](docs/import.md) remains on hold.
 
-Use Node 22.12+ and put the staging project's NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY in the ignored .env.staging.local file with NEXT_PUBLIC_DEMO=false. Run **npm run staging** and visit http://127.0.0.1:3002 on this computer. This uses the shared staging database and a separate build directory. Keep public signup off and gt_internal outside exposed schemas. Never put a service key here.
+Use Node 22.12+ and put the project's NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY in the ignored .env.staging.local file with NEXT_PUBLIC_DEMO=false. Run **npm run staging** and visit http://127.0.0.1:3002 on this computer. **This connects to the live database**, so anything saved is real. It uses a separate build directory. Keep public signup off and gt_internal outside exposed schemas. Never put a service key here.
 
-The first staging admin is already provisioned. Skip bootstrap on existing projects. Compare migration names and SQL with hosted history before deploying updates because hosted version timestamps can differ. Do not replay migrations by timestamp alone.
+The first admin is already provisioned. Skip bootstrap on existing projects. Compare migration names and SQL with hosted history before deploying updates because hosted version timestamps can differ. Do not replay migrations by timestamp alone.
 
-For a fresh access test, provision disposable accounts for STAFF, MANAGER, ADMIN and DISABLED. Set QA_<ROLE>_EMAIL and QA_<ROLE>_PASSWORD for each in the test process only. Run **node --env-file=.env.staging.local tests/staging.mjs** with the staging server running and Edge installed. The automated test stops at the second factor for admins. Verify admin access after enrollment in a private browser session. Remove test identities and temporary credentials afterward. See [remaining checks](docs/roadmap.md#open-questions-before-live-use).
+Run the access test only on a separate test project with its own settings file, never with the live project's `.env.staging.local`. Provision disposable accounts there for STAFF, MANAGER, ADMIN and DISABLED. Set QA_<ROLE>_EMAIL and QA_<ROLE>_PASSWORD for each in the test process only. Start the app against that test project, then run **node --env-file=YOUR_TEST_PROJECT.env tests/staging.mjs** with Edge installed. The automated test stops at the second factor for admins. Verify admin access after enrollment in a private browser session. Remove test identities and temporary credentials afterward. See [remaining checks](docs/roadmap.md#open-questions-before-live-use).
 
 ## Supabase setup
 
 1. Create an isolated Supabase project. Disable public signups. Apply [the initial migration](supabase/migrations/202612140001_lot.sql), [the office rows migration](supabase/migrations/20261214223631_office_rows.sql), [stay pricing](supabase/migrations/20261215071844_stay_pricing.sql), [date-only stays](supabase/migrations/20261215144951_date_only_stays.sql), [date editing](supabase/migrations/20261215151234_edit_stay_dates.sql), [reservation details and history](supabase/migrations/20261215154153_reservation_details.sql), [company accounts](supabase/migrations/20261215160133_customer_accounts.sql), [front desk](supabase/migrations/20261215210352_front_desk.sql), [monthly parking and leases](supabase/migrations/20261215211908_monthly_parking.sql), [reservation names](supabase/migrations/20261215214028_reservation_names.sql), [reservation folio](supabase/migrations/20261216021513_reservation_folio.sql), [lot inspections](supabase/migrations/20261216023706_lot_inspections.sql), [maintenance and incidents](supabase/migrations/20261216024528_maintenance_incidents.sql), [performance reports](supabase/migrations/20261216025518_performance_snapshot.sql), [team permissions](supabase/migrations/20261216030429_team_permissions.sql), [private implementations](supabase/migrations/20261216140156_private_implementations.sql), [folio discounts](supabase/migrations/20261216153000_folio_discounts.sql), [daily checkout](supabase/migrations/20261216160000_daily_overstay.sql) and [lot history](supabase/migrations/20261216170000_lot_timeline.sql) in order, then the remaining files in [supabase/migrations](supabase/migrations) in filename order, ending with [group billing and customer links](supabase/migrations/20261218201500_group_billing_links.sql) and [extra charges](supabase/migrations/20261218233000_extra_charges.sql). Skip migrations already applied. Never run demo SQL there.
 2. Create an employee in Supabase Auth. Substitute that user's UUID and name in the bootstrap statement below and run in the SQL editor.
 3. Set NEXT_PUBLIC_DEMO=false, NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY in .env.local or the deployment environment. Keep service keys out of the app. Run `npm run build` and `npm start`.
-4. Sign in as the administrator. Invite other users via Supabase Auth and grant access by UUID in [Team](#employee-access-and-activity). Verify staff cannot edit the layout, correct receipts or change employee roles. Test two concurrent booking attempts in staging before going live.
+4. Sign in as the administrator. Invite other users via Supabase Auth and grant access by UUID in [Team](#employee-access-and-activity). Verify staff cannot edit the layout, correct receipts or change employee roles. Test two concurrent booking attempts in this new project before it holds real records.
 
 ```sql
 insert into public.employees (id,name,role) values ('REPLACE_WITH_AUTH_UUID','First administrator','admin');
@@ -521,7 +535,7 @@ Healthchecks.io check settings: schedule type Cron, expression `0 21 * * *`, tim
 
 On Windows x64, install pg@8 and @embedded-postgres/windows-x64@17.12.0-beta.19 with npm in a dedicated scratch directory outside the repo using --ignore-scripts. From the repository run **node tests/rehearsal.mjs "absolute scratch directory"**. Reserve loopback port 55673. The test creates a fresh password-protected cluster and loads all migrations. It races two employee bookings, then tests a competing desk request during an online hold. A simulated payment creates one advance. The cold restore compares spaces, customers, rentals, payments and the booking audit. Each run leaves two fictional data directories under its own run folder. Never supply a live database directory.
 
-Test hosted recovery separately before launch. Keep encrypted backups outside the project, restore into an isolated target and verify access, balances, records and attachments before any cutover. See [Supabase backup guidance](https://supabase.com/docs/guides/platform/backups).
+Test hosted recovery separately. It has not been rehearsed yet. Keep encrypted backups outside the project, restore into an isolated target and verify access, balances, records and attachments before any cutover. See [Supabase backup guidance](https://supabase.com/docs/guides/platform/backups).
 
 ## Operations
 

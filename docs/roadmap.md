@@ -29,9 +29,9 @@ The [staff usability review](staff-review.md) prioritizes clear payment and chec
 Proposed order after the December 18 review:
 
 1. Shift quick wins: the sign-out warning, reopening work after a reload and space quick actions. Done on December 18 ([D-062](decisions.md#d-062--resuming-work-after-a-reload-or-sign-out)).
-2. Keep [staging isolated](production.md#current-staging-host) and test a separate production environment under expected load before cutover.
+2. Keep the live app [isolated on its host](production.md#current-staging-host) and test it under expected load on a separate copy. The staff app is [already in use](decisions.md#d-097--hosted-staff-app-is-live), and online bookings [share its database](decisions.md#d-101--online-bookings-use-the-staff-database).
 3. A Needs attention panel on Front desk for overdue trucks, unpaid balances, renewals due and expiring leases, plus consistent tables and status badges.
-4. Keep [Sandbox checkout private](online-booking.md#private-sandbox-checkout). The iPhone Apple Pay test passed and the first review findings were fixed on December 22 ([D-083](decisions.md#d-083--payment-review-fixes-and-hold-release)). The [staff rehearsal](production.md#sandbox-staff-verification) matched six advances totaling $1,170. Recheck outstanding links, refund handling, payouts and the [release review](production.md#release-review) before launch. Automatic [confirmation emails](online-booking.md#confirmation-emails) remain on hold. Review monthly autopay separately.
+4. Online booking [opened on December 23](online-launch.md#step-4-result). Keep the [Sandbox checkout private](online-booking.md#private-sandbox-checkout). The iPhone Apple Pay test passed and the first review findings were fixed on December 22 ([D-083](decisions.md#d-083--payment-review-fixes-and-hold-release)). The [staff rehearsal](production.md#sandbox-staff-verification) matched six advances totaling $1,170. Keep checking outstanding links, refund handling and payouts through the [remaining work](online-launch.md#what-can-wait-until-after-launch). Automatic [confirmation emails](online-booking.md#confirmation-emails) remain on hold. Review monthly autopay separately.
 5. Company billing with credit limits and statements, one payment across a group’s spaces, an accounting export and carrier details such as USDOT and MC numbers and insurance expiry. Group leases and one invoice per group were added on December 18 ([D-068](decisions.md#d-068--group-leases-and-group-documents)).
 6. An installable phone app, then plate capture, gate access and driver self-service.
 
@@ -42,11 +42,14 @@ Also added on December 18 at the operator’s request: marking the rest of an in
 | Area | Proposed changes |
 | --- | --- |
 | Payments | Define fee and credit policies. All approved employees can finalize the daily close. |
-| Later integrations | Test customer booking and payment separately before launch. Evaluate automated messages and gate access later. |
+| Later integrations | Customer booking and payment are [open](online-launch.md#step-4-result). Evaluate automated messages and gate access later. |
 
 ## Open questions before live use
 
-Track evidence and open decisions in the [December 22 launch review](production.md#december-22-launch-review). Local recovery and container tests passed. Hosted recovery, cutover approval and the business decisions below remain open.
+The staff app and online booking are already in use. Earlier evidence is in the [December 22 launch review](production.md#december-22-launch-review). Local recovery and container tests passed. A hosted recovery rehearsal and the decisions below remain open.
+
+- **Which daily price should gttruckparking.com show?** It advertises $30 a day beside the link to online booking, which charges [$100 for now](decisions.md#d-108--temporary-online-day-rate). Its $30 offer also says it runs through December 31, 2026.
+- **How should online customers learn that a day is 24 hours?** They book by date, but [checkout](../README.md#daily-checkout) bills each started 24 hours from check-in. A one-day $100 stay that leaves after 26 hours owes another $100. The booking page does not say so. The choices are to state the rule before payment or allow a grace period.
 
 - Settled by [D-100](decisions.md#d-100--square-secrets-on-the-server): Square secrets stay on the server in encrypted files. Still open: how to back up the whole server without copying them.
 - Settled by [D-101](decisions.md#d-101--online-bookings-use-the-staff-database): live online bookings use the current staff database.
@@ -65,6 +68,6 @@ Track evidence and open decisions in the [December 22 launch review](production.
 
 - Do agreed prices include sales tax? Do [extra charges](../README.md#extra-charges) for services need it?
 - Which spaces are between the workshop and office?
-- Will the team enable [leaked-password protection](https://supabase.com/docs/guides/auth/password-security) on a qualifying paid plan before production?
+- Will the team enable [leaked-password protection](https://supabase.com/docs/guides/auth/password-security) on a qualifying paid plan?
 - Repeat the [local concurrency and recovery rehearsal](../README.md#local-recovery-rehearsal) in an isolated hosted environment. Resolve payment and space exceptions and verify [opening balances](import.md#opening-balances) before importing.
-- Staging has [a separate service account and resource limits](production.md#current-staging-host). Before live use, confirm shared-host capacity, administrative access, backup recovery and a separate production Supabase project. Revisit separate hosting if load or recovery checks fail.
+- The live app has [a separate service account and resource limits](production.md#current-staging-host). Still confirm shared-host capacity, administrative access and backup recovery. Revisit separate hosting if load or recovery checks fail.

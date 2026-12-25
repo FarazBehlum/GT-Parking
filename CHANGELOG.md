@@ -2,6 +2,12 @@
 
 ## 2026-12-24
 
+- The staff screen now [stays open through a lost connection](README.md#if-the-connection-drops), at the owner's request after an audit ([D-114](docs/decisions.md#d-114--keep-the-screen-through-a-lost-connection)). One missed refresh used to close it, lose a half-entered payment and could sign the employee out. A refusal from the server still closes it. The [connection test](tests/connection.mjs) covers phone and desktop widths with fictional data. **Not live yet.** No database change.
+
+- Fixed the [block test](tests/block-open.mjs), which failed after 9 PM Eastern because its driver shared a plate with a truck in the fictional lot. Only the test changed.
+
+- Corrected outdated status text in the [README](README.md#online-reservations), [production checklist](docs/production.md#release-review), [roadmap](docs/roadmap.md#open-questions-before-live-use), [booking guide](docs/online-booking.md) and [handoff](HANDOFF.md). They now say the staff app is in use and online booking takes real payments. **Removed instructions to run account tests against the live staff app.** Marked [blocking a space reserved later](README.md#block-a-space) as not live. Added two open questions on the website price and the 24-hour day.
+
 - [Refunds and corrections](README.md#refunds-and-corrections) now show the amount paid, already returned and left on the receipt, with a **Use full amount** button, at the owner's request ([D-113](docs/decisions.md#d-113--show-the-paid-amount-when-refunding)). Tested with fictional data on phone and desktop widths. Put on the [live staff app](docs/production.md#december-24-refund-amounts-release) on December 24 with owner approval, after a verified backup. No database change. Also fixed the fictional demo failing after a code reload.
 
 - Added **[Third-party site](README.md#third-party-site-payments)** as a payment method, at the owner's request ([D-112](docs/decisions.md#d-112--third-party-site-payments)), for drivers who pay on another company's site. It has its own line in payments and reports. Daily close shows it without asking for a count. Tested with fictional data. Put on the [live staff app](docs/production.md#december-24-third-party-site-release) on December 24 with owner approval, after a verified backup and a [rehearsal](tools/live-backup.mjs) on its restored copy. That release leaves out blocking spaces reserved for later and the new booking alert.
@@ -184,7 +190,7 @@
 
 - Added [admin-only backdated checkout](README.md#backdated-checkout) with charge review and change history.
 
-- Refined the [sign-in and loading screens](README.md#hosted-staging), aligned receipt and stay lists, matched hover colors to the app palette and added a skip link for keyboard users. Map spaces now keep their status color on hover. Every page asks search engines not to index it. Staging no longer reveals the [web server version](docs/production.md#current-staging-host). See [D-059](docs/decisions.md#d-059--interface-polish-and-search-exclusion).
+- Refined the [sign-in and loading screens](README.md#hosted-staff-app), aligned receipt and stay lists, matched hover colors to the app palette and added a skip link for keyboard users. Map spaces now keep their status color on hover. Every page asks search engines not to index it. Staging no longer reveals the [web server version](docs/production.md#current-staging-host). See [D-059](docs/decisions.md#d-059--interface-polish-and-search-exclusion).
 
 - Activated [private staging](docs/production.md#current-staging-host) on the shared server with nginx, an automatically renewed certificate and a deploy script. The other site was unchanged. See [D-056](docs/decisions.md#d-056--staging-on-the-shared-host).
 
@@ -196,9 +202,9 @@
 
 - Restored admin-only MFA for hosted sign-in. Added direct [customer editing and profile history](README.md#customer-corrections) for all approved roles and an [isolated staging build](docs/production.md#isolated-staging-deployment).
 
-- Extended [hosted two-step verification](README.md#hosted-staging) to managers and added tests for password-only access and mismatched authentication levels.
+- Extended [hosted two-step verification](README.md#hosted-staff-app) to managers and added tests for password-only access and mismatched authentication levels.
 
-- Added [hosted administrator verification](README.md#hosted-staging), database session checks, production response headers, image handling and [offline recovery guidance](docs/production.md#access-and-recovery-checks). Added isolated security regression tests.
+- Added [hosted administrator verification](README.md#hosted-staff-app), database session checks, production response headers, image handling and [offline recovery guidance](docs/production.md#access-and-recovery-checks). Added isolated security regression tests.
 
 - Added a [release security checklist](docs/production.md#security-sign-off). Keep operational evidence and findings private.
 
@@ -242,7 +248,7 @@
 
 - Added [opening balance checks](docs/import.md#opening-balances) with identity matching independent of space changes. Verified concurrent booking rejection and cold-copy recovery on local PostgreSQL using fictional data.
 
-- Verified [hosted staging](README.md#hosted-staging) logins for staff, managers, admins and disabled employees. Disabled public signup and moved elevated implementations out of the public API schema.
+- Verified [hosted staging](README.md#hosted-staff-app) logins for staff, managers, admins and disabled employees. Disabled public signup and moved elevated implementations out of the public API schema.
 - Added a [private migration review](docs/import.md) with export fingerprints, candidate links and receipt reconciliation. No historical records were imported.
 
 ## 2026-12-15
