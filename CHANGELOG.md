@@ -2,6 +2,8 @@
 
 ## 2026-12-24
 
+- The 9 PM [daily backup](README.md#automatic-daily-backup) passed its restore test but its encrypted copy did not upload, because OneDrive on the PC had stalled. The failure alert reached the owner. OneDrive was restarted, the copy uploaded, and a second full backup passed and checked in. No files were deleted. The README now says what to do if this happens again.
+
 - The staff screen now [stays open through a lost connection](README.md#if-the-connection-drops), at the owner's request after an audit ([D-114](docs/decisions.md#d-114--keep-the-screen-through-a-lost-connection)). One missed refresh used to close it, lose a half-entered payment and could sign the employee out. A refusal from the server still closes it. The [connection test](tests/connection.mjs) covers phone and desktop widths with fictional data. **Not live yet.** No database change.
 
 - Fixed the [block test](tests/block-open.mjs), which failed after 9 PM Eastern because its driver shared a plate with a truck in the fictional lot. Only the test changed.

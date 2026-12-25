@@ -58,6 +58,8 @@ The staff app and online booking are already in use. Earlier evidence is in the 
 
 - When should customer emails resume? They are on hold. Postmark is the email service and `reservations@gttruckparking.com` the sender ([D-082](decisions.md#d-082--booking-confirmation-emails)), replacing the open service question in [D-061](decisions.md#d-061--one-click-email-in-the-demo). The business domain needs its sender records before live use. Should staff one-click sending move to Postmark too?
 
+- Should this project folder move out of OneDrive? Its temporary build files were most of the upload queue when the [December 24 backup copy](../README.md#automatic-daily-backup) stalled. The daily backup task and the private settings files would have to move with it.
+
 - How long should inspection photos, incident records and repair attachments be retained?
 
 - Is 30 days the right life for customer document links ([D-069](decisions.md#d-069--customer-document-links)), and should a paid receipt link last longer?

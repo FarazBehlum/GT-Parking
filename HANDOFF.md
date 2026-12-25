@@ -16,7 +16,7 @@ Codex and Claude take turns in this folder. Pull `main`, check `git status` and 
 
 **Lost connections.** [Keeping the staff screen open](docs/decisions.md#d-114--keep-the-screen-through-a-lost-connection) is built and tested on fictional data, not live. It changes the staff app only, with no database change. A release needs the owner's approval and must start from the live commit a49dad0, not `main`.
 
-**December 24 backup.** The 9 PM backup passed its restore test, but OneDrive did not upload the encrypted copy and the failure alert was sent. OneDrive on the PC had stopped uploading at about 3:43 AM. The owner was asked to check it. Confirm the next night's copy uploads.
+**December 24 backup.** The 9 PM backup passed its restore test, but OneDrive did not upload the encrypted copy and the failure alert was sent. OneDrive on the PC had stopped uploading at about 3:43 AM. With the owner's approval OneDrive was restarted that night. The waiting copy uploaded about four minutes later, and a second full backup passed, uploaded and checked in. Why OneDrive stalled is not known. Confirm the next night's copy uploads. Moving this folder out of OneDrive is an [open question](docs/roadmap.md#open-questions-before-live-use).
 
 **Live booking page.** It runs commit 3323332 since December 24, with the [$100 day rate](docs/decisions.md#d-108--temporary-online-day-rate) and the [unfinished checkout fixes](docs/decisions.md#d-109--check-before-offering-payment). `main` is ahead of it: the new-booking alert is not approved for release, so release a named reviewed commit, not the latest one. [Blocking a space reserved later](docs/decisions.md#d-107--block-spaces-reserved-later) also waits for approval, in the staff app.
 

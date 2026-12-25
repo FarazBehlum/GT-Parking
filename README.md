@@ -523,6 +523,7 @@ The Windows task **GT Parking - Daily live database backup** runs [the daily run
 - **Off-PC copy.** Encrypted files go to **GT Parking - Encrypted Live Backups** in the OneDrive account and with the recovery key already set up for the [portable backups](#portable-onedrive-backups). Each copy is opened and compared, and the run waits until Windows shows it as uploaded.
 - **How long copies are kept.** Nothing is deleted automatically. A backup is about 0.1 MB. Never remove one without the owner's approval.
 - **Alerts.** A failed run reports to Healthchecks.io at once. It also emails the owner if no check-in arrives by 9 AM. No message text or business details are sent.
+- **If the log says OneDrive has not uploaded the encrypted copy,** the backup itself passed and is on the PC. Restart OneDrive, wait until the copy shows as uploaded, then run the task again from Task Scheduler. Delete nothing.
 - **History.** Read `daily-log.txt` in **GT Parking Live Backups**. The private alert address is in the same folder.
 
 It depends on this project folder, its private `.env.staging.local`, the Windows Supabase CLI login, the local Postgres tools and the OneDrive sign-in. Do not log out of the Supabase CLI. If one of them stops working, the alert email arrives.
