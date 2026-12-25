@@ -1,5 +1,11 @@
 # Change log
 
+## 2026-12-25
+
+- The [daily backup](README.md#automatic-daily-backup) now restarts OneDrive once by itself if it stops uploading, and raises the alert only if that does not help ([D-116](docs/decisions.md#d-116--restart-a-stalled-onedrive)). Tested with fictional files and a stand-in program that was closed, running or stuck. A full scheduled run then passed its restore test, uploaded and checked in. **The restart has not yet been needed with the real OneDrive.**
+
+- Found that the up and down alert emails since the evening of December 24 match the [payment receiver's check](docs/receiver-installation.md#repeated-failures-on-december-25), not the backup's. It keeps failing on a few Square notices. No online booking payment was missed. **Not fixed yet.**
+
 ## 2026-12-24
 
 - The 9 PM [daily backup](README.md#automatic-daily-backup) passed its restore test but its encrypted copy did not upload, because OneDrive on the PC had stalled. The failure alert reached the owner. OneDrive was restarted, the copy uploaded, and a second full backup passed and checked in. No files were deleted. The README now says what to do if this happens again.

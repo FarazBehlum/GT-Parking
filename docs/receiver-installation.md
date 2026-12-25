@@ -138,6 +138,14 @@ On December 23 the owner created the account and its check, and entered the priv
 
 Set the check to a period of 5 minutes and a grace time of 10 minutes, with email to the owner. During stage 3, stop the receiver briefly and confirm that the alert and the recovery email both arrive.
 
+### Repeated failures on December 25
+
+Between 03:16 and 19:20 UTC on December 25, six Square notices failed on every delivery. Square kept resending them. Three failures in a row mark the receiver as failing until any other notice succeeds, so the alert went down and up several times. It cleared at 20:55 UTC.
+
+- **No booking was affected.** The verified backup taken that afternoon has no online booking created on December 25, and both confirmed online bookings have their payment recorded. Other sales' notices were handled normally throughout.
+- **What is known.** Each group was followed within about two minutes by an unfinished payment and then a completed, unrelated sale. That fits declined card attempts at the counter, but it is not proven. The failures leave no reason in the log, by design.
+- **Next.** Read those payments once in Square to see what the [lookup](../tools/square-lookup.mjs) refuses, add a test for it, then release the fix. Both the read and the release need the owner's approval.
+
 ## What this will not prove
 
 - That Square can deliver a real notice. This needs the public route and the Production subscription, both closed here.

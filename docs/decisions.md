@@ -643,3 +643,11 @@ On December 24, 2026 an audit showed that one failed 30-second refresh closed th
 - Text typed into a payment or edit is still lost after a reload or sign-out, as set by [D-062](#d-062--resuming-work-after-a-reload-or-sign-out).
 - The desktop trial still locks if its local server stops answering.
 - No database change. **Not live.** A release needs the owner's approval.
+
+## D-116 · Restart a stalled OneDrive
+
+On December 25, 2026 the owner asked to fix the failed [daily backup](../README.md#automatic-daily-backup) alerts. This extends [D-106](#d-106--automatic-daily-backup).
+
+- **Cause.** On December 24 OneDrive stayed open but stopped uploading at about 3:45 AM, during heavy syncing of this project's temporary build files. The 9 PM encrypted copy waited until OneDrive was restarted that night. The build files are the likely trigger, not proven.
+- **Fix.** After five minutes without an upload, the backup asks OneDrive to close, ends it only if it is stuck after 30 seconds, and opens it again. It then waits up to 20 more minutes before it reports a failure. No file is deleted.
+- **Limit.** This recovers from a stall but does not prevent one. Moving the project folder out of OneDrive is still an [open question](roadmap.md#open-questions-before-live-use).

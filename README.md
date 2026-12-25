@@ -520,10 +520,10 @@ The Windows task **GT Parking - Daily live database backup** runs [the daily run
 
 - **If staff save something during the read,** it tries up to three times, two minutes apart.
 - **If the PC is off, asleep or signed out,** the backup runs once the PC is on and signed in. The PC is set not to sleep on mains power.
-- **Off-PC copy.** Encrypted files go to **GT Parking - Encrypted Live Backups** in the OneDrive account and with the recovery key already set up for the [portable backups](#portable-onedrive-backups). Each copy is opened and compared, and the run waits until Windows shows it as uploaded.
+- **Off-PC copy.** Encrypted files go to **GT Parking - Encrypted Live Backups** in the OneDrive account and with the recovery key already set up for the [portable backups](#portable-onedrive-backups). Each copy is opened and compared, and the run waits until Windows shows it as uploaded. If that takes more than five minutes, it restarts OneDrive once and waits up to 20 more ([D-116](docs/decisions.md#d-116--restart-a-stalled-onedrive)).
 - **How long copies are kept.** Nothing is deleted automatically. A backup is about 0.1 MB. Never remove one without the owner's approval.
 - **Alerts.** A failed run reports to Healthchecks.io at once. It also emails the owner if no check-in arrives by 9 AM. No message text or business details are sent.
-- **If the log says OneDrive has not uploaded the encrypted copy,** the backup itself passed and is on the PC. Restart OneDrive, wait until the copy shows as uploaded, then run the task again from Task Scheduler. Delete nothing.
+- **If the log says OneDrive has not uploaded the encrypted copy,** the backup itself passed and is on the PC, and the automatic restart did not help. Restart OneDrive by hand, wait until the copy shows as uploaded, then run the task again from Task Scheduler. Delete nothing.
 - **History.** Read `daily-log.txt` in **GT Parking Live Backups**. The private alert address is in the same folder.
 
 It depends on this project folder, its private `.env.staging.local`, the Windows Supabase CLI login, the local Postgres tools and the OneDrive sign-in. Do not log out of the Supabase CLI. If one of them stops working, the alert email arrives.

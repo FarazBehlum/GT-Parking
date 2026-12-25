@@ -5,6 +5,7 @@
 // tools/live-backup.mjs does the read-only backup and its restore test. This
 // adds retries, an encrypted OneDrive copy and a check-in with Healthchecks.io,
 // which emails the owner after a failure or when no check-in arrives.
+// If OneDrive stalls, it is restarted once before the run counts as failed.
 // Nothing is ever deleted. The check-in carries no text.
 import { execFileSync, spawn } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -86,7 +87,7 @@ export async function daily({
         await pause(wait);
       }
     log(basename(folder) + " passed its restore test");
-    await copy(folder);
+    await copy(folder, log);
     log("Encrypted copy checked and uploaded to OneDrive");
     ok = true;
   } catch (error) {
@@ -106,6 +107,67 @@ export async function daily({
     return false;
   }
   return ok;
+}
+
+// OneDrive can stay open but stop uploading. Restarting it clears that.
+export async function waitForUpload({
+  uploaded,
+  restart,
+  log,
+  sleep = pause,
+  now = Date.now,
+}) {
+  // Five minutes, then a restart and up to 20 more. Windows stops the task
+  // after an hour, so leave time for the backup before and the alert after.
+  for (const minutes of [5, 20]) {
+    const end = now() + minutes * 60000;
+    while (now() < end) {
+      if (await uploaded()) return;
+      await sleep(15000);
+    }
+    if (minutes === 5) {
+      log("OneDrive has not uploaded the copy. Restarting OneDrive");
+      try {
+        await restart();
+      } catch {
+        log("OneDrive did not restart. Still waiting for the upload");
+      }
+    }
+  }
+  throw Error("OneDrive has not uploaded the encrypted copy");
+}
+
+// Ask OneDrive to close, end it only if it is stuck, then open it again.
+// It continues its uploads from where they were. No file is touched.
+export function restartOneDrive(program) {
+  execFileSync(
+    "powershell.exe",
+    [
+      "-NoProfile",
+      "-NonInteractive",
+      "-Command",
+      `$ErrorActionPreference='Stop'
+$exe=$env:GT_ONEDRIVE
+$name=[IO.Path]::GetFileNameWithoutExtension($exe)
+$session=(Get-Process -Id $PID).SessionId
+function Get-Running { @(Get-Process $name -ErrorAction SilentlyContinue | Where-Object { $_.SessionId -eq $session -and $_.Path -eq $exe }) }
+if (Get-Running) {
+  Start-Process $exe '/shutdown'
+  $end=(Get-Date).AddSeconds(30)
+  while ((Get-Running) -and (Get-Date) -lt $end) { Start-Sleep 1 }
+  Get-Running | Stop-Process -Force
+}
+Start-Process $exe '/background'
+$end=(Get-Date).AddSeconds(20)
+while (-not (Get-Running)) { if ((Get-Date) -ge $end) { exit 1 }; Start-Sleep 1 }`,
+    ],
+    {
+      stdio: "ignore",
+      windowsHide: true,
+      timeout: 120000,
+      env: { ...process.env, GT_ONEDRIVE: program },
+    },
+  );
 }
 
 function liveBackup(env = process.env) {
@@ -135,7 +197,7 @@ function liveBackup(env = process.env) {
 
 // Uses the encryption key and OneDrive account that the owner already set up
 // for the trial backups (README, Portable OneDrive backups).
-async function oneDriveCopy(folder) {
+async function oneDriveCopy(folder, log) {
   const offsite = join(
     process.env.LOCALAPPDATA,
     "GT Parking Backups",
@@ -152,6 +214,7 @@ async function oneDriveCopy(folder) {
       {
         encoding: "utf8",
         windowsHide: true,
+        timeout: 60000,
         env: { ...process.env, ...env },
       },
     ).trim();
@@ -184,16 +247,25 @@ async function oneDriveCopy(folder) {
   if (digest(decrypt(file)) !== digest(plain))
     throw Error("The encrypted copy does not match the backup");
   // Windows reports 1, 2 or 3 once OneDrive has the file online.
-  for (let attempt = 1; ; attempt++) {
-    const state = powershell(
-      "$f=(New-Object -ComObject Shell.Application).Namespace($env:GT_FOLDER);$f.ParseName($env:GT_FILE).ExtendedProperty('System.StorageProviderState')",
-      { GT_FOLDER: target, GT_FILE: name },
-    );
-    if (["1", "2", "3"].includes(state)) return;
-    if (attempt === 20)
-      throw Error("OneDrive has not uploaded the encrypted copy");
-    await pause(15000);
-  }
+  await waitForUpload({
+    uploaded: () => {
+      try {
+        const state = powershell(
+          "$f=(New-Object -ComObject Shell.Application).Namespace($env:GT_FOLDER);$f.ParseName($env:GT_FILE).ExtendedProperty('System.StorageProviderState')",
+          { GT_FOLDER: target, GT_FILE: name },
+        );
+        return ["1", "2", "3"].includes(state);
+      } catch {
+        // Windows can stop answering while OneDrive is stuck.
+        return false;
+      }
+    },
+    restart: () =>
+      restartOneDrive(
+        join(process.env.LOCALAPPDATA, "Microsoft", "OneDrive", "OneDrive.exe"),
+      ),
+    log,
+  });
 }
 
 async function main(action) {

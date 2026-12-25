@@ -11,7 +11,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { alertAddress, daily } from "../tools/daily-backup.mjs";
+import { alertAddress, daily, waitForUpload } from "../tools/daily-backup.mjs";
 
 const work = mkdtempSync(join(tmpdir(), "gt-daily-"));
 const pings = [];
@@ -115,6 +115,48 @@ try {
   // Without an address the backup still runs, but the run is not called good.
   r = await run({ address: null });
   assert.deepEqual([r.ok, r.attempts, r.copied.length], [false, 1, 1]);
+
+  // A stalled OneDrive is restarted once, and only after a fair wait.
+  const upload = async (doneAt, restart) => {
+    let clock = 0,
+      restarts = 0;
+    const lines = [];
+    const result = await waitForUpload({
+      uploaded: async () => doneAt({ clock, restarts }),
+      restart: async () => {
+        restarts++;
+        await restart?.();
+      },
+      log: (line) => lines.push(line),
+      sleep: async (ms) => (clock += ms),
+      now: () => clock,
+    }).then(
+      () => "uploaded",
+      (error) => error.message,
+    );
+    return { result, restarts, lines, minutes: clock / 60000 };
+  };
+  let u = await upload(({ clock }) => clock >= 60000);
+  assert.deepEqual([u.result, u.restarts, u.lines], ["uploaded", 0, []]);
+  u = await upload(({ restarts }) => restarts === 1);
+  assert.deepEqual([u.result, u.restarts], ["uploaded", 1]);
+  assert.match(u.lines.join(), /Restarting OneDrive/);
+  u = await upload(() => false);
+  assert.deepEqual(
+    [u.result, u.restarts],
+    ["OneDrive has not uploaded the encrypted copy", 1],
+  );
+  // The Windows task is stopped after an hour, before it could send an alert.
+  assert(u.minutes <= 30, "The wait leaves no time for the alert");
+  // A restart that fails still leaves OneDrive its second chance.
+  u = await upload(
+    ({ clock }) => clock >= 600000,
+    () => {
+      throw Error("private detail");
+    },
+  );
+  assert.equal(u.result, "uploaded");
+  assert.doesNotMatch(u.lines.join(), /private detail/);
 
   const id = "01234567-89ab-cdef-0123-456789abcdef";
   assert.equal(
