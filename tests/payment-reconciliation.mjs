@@ -164,6 +164,27 @@ export async function testReconciliation(source, checkout) {
       assert.deepEqual(rows, [{ state: "review", rental: null }]);
     }
     assert.equal(await receipts(), before + 1);
+
+    // A free sale on the Square register is not a booking and needs no retry.
+    const free = { total_money: { amount: 0, currency: "USD" } };
+    current = { ...original, ...free, id: "free", order_id: "desk", note: "" };
+    await deliver("free-sale");
+    // On a booking, or with a broken amount, it is still refused.
+    current = { ...original, ...free, id: "free-booking" };
+    await deliver("free-booking", 503);
+    current = { ...original, ...free, id: "free-tagged", order_id: "desk" };
+    await deliver("free-tagged", 503);
+    for (const [index, amount] of [-1, 0.5, "0", null].entries()) {
+      current = {
+        ...original,
+        id: "broken",
+        order_id: "desk",
+        note: "",
+        total_money: { amount, currency: "USD" },
+      };
+      await deliver("broken-" + index, 503);
+    }
+    assert.equal(await receipts(), before + 1);
     console.log(
       "Signed reconciliation, rollback, retries, duplicate and refund checks passed",
     );

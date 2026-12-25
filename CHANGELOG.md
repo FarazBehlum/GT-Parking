@@ -4,7 +4,7 @@
 
 - The [daily backup](README.md#automatic-daily-backup) now restarts OneDrive once by itself if it stops uploading, and raises the alert only if that does not help ([D-116](docs/decisions.md#d-116--restart-a-stalled-onedrive)). Tested with fictional files and a stand-in program that was closed, running or stuck. A full scheduled run then passed its restore test, uploaded and checked in. **The restart has not yet been needed with the real OneDrive.**
 
-- Found that the up and down alert emails since the evening of December 24 match the [payment receiver's check](docs/receiver-installation.md#repeated-failures-on-december-25), not the backup's. It keeps failing on a few Square notices. No online booking payment was missed. **Not fixed yet.**
+- Found why alert emails kept going up and down since the evening of December 24. They match the [payment receiver's check](docs/receiver-installation.md#repeated-failures-on-december-25), not the backup's. The receiver refused $0 sales from the Square register, so Square kept resending them. It now accepts them as unrelated to bookings, and still refuses a $0 payment on a booking. No online booking payment was missed. Tested with fictional data. **Not live yet.**
 
 ## 2026-12-24
 

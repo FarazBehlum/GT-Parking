@@ -140,11 +140,12 @@ Set the check to a period of 5 minutes and a grace time of 10 minutes, with emai
 
 ### Repeated failures on December 25
 
-Between 03:16 and 19:20 UTC on December 25, six Square notices failed on every delivery. Square kept resending them. Three failures in a row mark the receiver as failing until any other notice succeeds, so the alert went down and up several times. It cleared at 20:55 UTC.
+Between 03:16 and 19:20 UTC on December 25, six Square notices, for three sales, failed on every delivery. Square kept resending them. Three failures in a row mark the receiver as failing until any other notice succeeds, so the alert went down and up several times. It cleared at 20:55 UTC.
 
 - **No booking was affected.** The verified backup taken that afternoon has no online booking created on December 25, and both confirmed online bookings have their payment recorded. Other sales' notices were handled normally throughout.
-- **What is known.** Each group was followed within about two minutes by an unfinished payment and then a completed, unrelated sale. That fits declined card attempts at the counter, but it is not proven. The failures leave no reason in the log, by design.
-- **Next.** Read those payments once in Square to see what the [lookup](../tools/square-lookup.mjs) refuses, add a test for it, then release the fix. Both the read and the release need the owner's approval.
+- **Cause.** A read-only look in Square showed that the refused notices were completed $0 sales on the Square register. The [receiver](../tools/payment-reconciliation.mjs) required an amount above zero before checking whether a sale was a booking. The declined cards that followed those sales were handled correctly.
+- **Fix.** A $0 sale is now accepted and recorded as unrelated. The database still refuses a $0 payment on a booking, and broken amounts are still refused. The [test](../tests/payment-reconciliation.mjs) covers each case. No database change.
+- **Status.** Not live. The release needs the owner's approval. Until then another $0 sale can bring the alert back.
 
 ## What this will not prove
 

@@ -21,11 +21,12 @@ export function reconciler({ db, getPayment, location }) {
     const money = p.total_money;
     const refunded = p.refunded_money?.amount ?? 0;
     const refund = refunded > 0 || !!p.refund_ids?.length;
+    // A free register sale is normal. The database refuses one on a booking.
     if (p.status === "COMPLETED" && p.order_id) {
       requireMatch(validId(p.order_id));
       requireMatch(
         Number.isSafeInteger(money?.amount) &&
-          money.amount > 0 &&
+          money.amount >= 0 &&
           money.amount <= 2147483647 &&
           typeof money.currency === "string" &&
           /^[A-Z]{3}$/.test(money.currency) &&
