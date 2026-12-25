@@ -58,9 +58,12 @@ import {
   X,
   RefreshCw,
 } from "lucide-react";
+import { isAuthRetryableFetchError } from "@supabase/supabase-js";
+import { ConnectionNotice } from "./connection-notice";
 import {
   call,
   client,
+  ConnectionError,
   demo,
   Data,
   Input,
@@ -825,16 +828,44 @@ export default function Page() {
 function Session() {
   const [d, D] = useState<Data>(),
     [error, E] = useState(""),
+    [lost, setLost] = useState(false),
+    [seen, setSeen] = useState(0),
     [ready, R] = useState(false);
+  const started = useRef(0),
+    settled = useRef(0);
   async function load() {
+    const turn = ++started.current;
+    // A slow reply must not replace the result of a later refresh.
+    const current = () => {
+      if (turn < settled.current) return false;
+      settled.current = turn;
+      return true;
+    };
     try {
-      if (demo || (client && (await client.auth.getSession()).data.session)) {
-        D(await call("read"));
-        E("");
-      }
+      if (client) {
+        const { data, error } = await client.auth.getSession();
+        if (error && isAuthRetryableFetchError(error))
+          throw new ConnectionError();
+        if (!data.session) return;
+      } else if (!demo) return;
+      const next = await call("read");
+      if (!current()) return;
+      D(next);
+      setSeen(Date.now());
+      setLost(false);
+      E("");
     } catch (e) {
-      E((e as Error).message);
-      D(undefined);
+      if (!current()) return;
+      const offline = e instanceof ConnectionError;
+      setLost(offline);
+      E(
+        offline
+          ? "Can’t reach GT Parking. Check the connection. This page keeps trying."
+          : (e as Error).message,
+      );
+      // Keep the lot and any open form through a dropped connection. A refusal,
+      // such as an expired session or disabled access, still closes them.
+      if (!offline) D(undefined);
     } finally {
       R(true);
     }
@@ -842,7 +873,13 @@ function Session() {
   useEffect(() => {
     load();
     const t = setInterval(load, 30000);
-    return () => clearInterval(t);
+    window.addEventListener("online", load);
+    window.addEventListener("offline", load);
+    return () => {
+      clearInterval(t);
+      window.removeEventListener("online", load);
+      window.removeEventListener("offline", load);
+    };
   }, []);
   if (!d)
     return (
@@ -855,7 +892,14 @@ function Session() {
               Opening lot…
             </p>
           ) : client ? (
-            <button onClick={signOut}>Sign out</button>
+            <>
+              {lost && (
+                <button className="primary" onClick={load}>
+                  Try again
+                </button>
+              )}
+              <button onClick={signOut}>Sign out</button>
+            </>
           ) : demo ? (
             <p className="loginLead">Demo unavailable</p>
           ) : (
@@ -870,10 +914,20 @@ function Session() {
       key={d.me + ":" + d.employees.find((e) => e.id === d.me)?.role}
       d={d}
       reload={load}
+      staleSince={lost ? seen : 0}
     />
   );
 }
-function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
+function Office({
+  d,
+  reload,
+  staleSince,
+}: {
+  d: Data;
+  reload: () => Promise<void>;
+  // When the last good refresh was, while the server is out of reach.
+  staleSince: number;
+}) {
   useEffect(() => {
     const dialog = document.querySelector<HTMLDialogElement>("dialog.shade");
     if (dialog && !dialog.open) dialog.showModal();
@@ -1441,6 +1495,7 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
         </button>
         {client && <button onClick={signOut}>Sign out</button>}
       </header>
+      <ConnectionNotice since={op ? 0 : staleSince} retry={reload} />
       <Navigation
         page={page}
         admin={admin}
@@ -1896,6 +1951,8 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
               if (form) saveDraft(form);
             }}
           >
+            {/* The page behind an open panel is out of reach, so repeat it here. */}
+            <ConnectionNotice since={staleSince} retry={reload} />
             <button
               className="close"
               aria-label="Close"

@@ -51,19 +51,35 @@ export const client =
       })
     : null;
 export type Input = Record<string, string | number>;
+// The server could not be reached or could not answer. Unlike a refusal, this
+// says nothing about the employee's access, so the screen stays open.
+export class ConnectionError extends Error {
+  constructor(
+    message = "Can’t reach GT Parking. If you were saving, check that it was recorded before trying again.",
+  ) {
+    super(message);
+    this.name = "ConnectionError";
+  }
+}
+// Supabase reports a request that got no reply as status 0.
+export const unreachable = (status?: number) =>
+  status === 0 || status === 429 || (status ?? 200) >= 500;
+async function callDemo(op: string, p: Input, sent: string) {
+  const response = await fetch("/api/demo", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      ...(localTrial ? { "X-Employee": sent } : {}),
+    },
+    body: JSON.stringify({ op, p }),
+  }).catch(() => undefined);
+  if (!response || unreachable(response.status)) throw new ConnectionError();
+  return { ...(await response.json()), status: response.status };
+}
 export async function call(op: string, p: Input = {}) {
   const sent = sessionKey;
-  const { data, error } = demo
-    ? await (
-        await fetch("/api/demo", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            ...(localTrial ? { "X-Employee": sent } : {}),
-          },
-          body: JSON.stringify({ op, p }),
-        })
-      ).json()
+  const { data, error, status } = demo
+    ? await callDemo(op, p, sent)
     : op === "customerHistory"
       ? await client!.rpc("customer_history", { customer_id: p.customer })
       : op === "sharedDocument"
@@ -90,6 +106,12 @@ export async function call(op: string, p: Input = {}) {
       window.dispatchEvent(new Event("trialLocked"));
     }
   }
+  if (error && unreachable(status))
+    throw new ConnectionError(
+      op === "sharedDocument"
+        ? "Can’t load this right now. Check your internet connection and try again."
+        : undefined,
+    );
   if (error) throw Error(error.message || error);
   return data;
 }

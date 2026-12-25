@@ -498,3 +498,38 @@ dialog.sessionWarning::backdrop {
 button.fullAmount {
   min-height: 44px;
 }
+
+/* Refreshes are failing: the page and open panel keep their last data. */
+.connectionStatus {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+@media (min-width: 801px) {
+  header + .connectionStatus {
+    top: var(--header-height);
+  }
+}
+.connectionNotice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 8px 16px;
+  border-bottom: 1px solid #e0b95c;
+  background: #fff4d9;
+  color: #5c3a08;
+}
+.connectionNotice p {
+  flex: 1 1 140px;
+  margin: 0;
+  color: inherit;
+  font-size: 14px;
+  line-height: 1.45;
+}
+article .connectionNotice {
+  margin-bottom: 16px;
+  border: 1px solid #e0b95c;
+  border-radius: 7px;
+  padding: 8px 12px;
+}

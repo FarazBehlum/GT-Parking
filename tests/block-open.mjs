@@ -142,7 +142,7 @@ await online("hold", {
     name: "Test Driver",
     phone: "9545550121",
     vehicle: "Bobtail",
-    plate: "TEST1",
+    plate: "BLOCK9",
   },
 });
 await assert.rejects(

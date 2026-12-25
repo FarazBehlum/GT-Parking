@@ -1,14 +1,23 @@
 import { useEffect, useRef, useState } from "react";
-import { client } from "./model";
+import { client, ConnectionError, unreachable } from "./model";
 import { LoginBrand } from "./login-brand";
 import { SessionWarning, type Warning } from "./session-warning";
 import { signOut } from "./resume";
+
+// Only a refusal ends the session. The idle and 12-hour limits still run here
+// while the server is out of reach, and it checks access again on every request.
+const unlessOffline = (end: () => void) => (e: unknown) => {
+  if (!(e instanceof ConnectionError)) end();
+};
 
 const idleLimit = 45 * 60_000,
   warnBefore = 5 * 60_000;
 
 async function session(action: string) {
-  const { data, error } = await client!.rpc("employee_session", { action });
+  const { data, error, status } = await client!.rpc("employee_session", {
+    action,
+  });
+  if (error && unreachable(status)) throw new ConnectionError();
   if (error)
     throw Error("Employee access required or session expired. Sign in again.");
   return data;
@@ -40,8 +49,13 @@ export function HostedGate({ children }: { children: React.ReactNode }) {
         if (cancelled) return;
         deadline.current = Date.parse(result.expires);
         setStep("open");
-      } catch {
-        if (!cancelled) setError("Session ended. Sign in again.");
+      } catch (e) {
+        if (!cancelled)
+          setError(
+            e instanceof ConnectionError
+              ? "Can’t reach GT Parking. Check the connection, then refresh this page."
+              : "Session ended. Sign in again.",
+          );
       } finally {
         if (!cancelled) setBusy(false);
       }
@@ -101,14 +115,15 @@ export function HostedGate({ children }: { children: React.ReactNode }) {
       check();
       if (last.current - sent.current > 15000) {
         sent.current = last.current;
-        void session("touch").catch(close);
+        void session("touch").catch(unlessOffline(close));
       }
     }
     const timer = setInterval(check, 1000);
     const events = ["pointerdown", "keydown", "wheel", "touchstart"];
     events.forEach((n) => window.addEventListener(n, activity));
     function validateOnFocus() {
-      if (check() && step === "open") void session("check").catch(close);
+      if (check() && step === "open")
+        void session("check").catch(unlessOffline(close));
     }
     window.addEventListener("focus", validateOnFocus);
     window.addEventListener("hostedLogout", close);
@@ -141,8 +156,10 @@ export function HostedGate({ children }: { children: React.ReactNode }) {
                 // Refresh the server session unless activity just did.
                 if (last.current - sent.current > 15000) {
                   sent.current = last.current;
-                  void session("touch").catch(() =>
-                    window.dispatchEvent(new Event("hostedLogout")),
+                  void session("touch").catch(
+                    unlessOffline(() =>
+                      window.dispatchEvent(new Event("hostedLogout")),
+                    ),
                   );
                 }
               }
