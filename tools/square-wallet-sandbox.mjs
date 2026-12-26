@@ -12,7 +12,8 @@ import {
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { PGlite } from "@electric-sql/pglite";
-import { onlineRates, vehicleTypes } from "../app/book/options.ts";
+import { formatInTimeZone } from "date-fns-tz";
+import { onlineRates, taxedRates, vehicleTypes } from "../app/book/options.ts";
 
 const directory = join(homedir(), ".config", "gt-parking");
 const socketPath = join(directory, "wallet-test.sock");
@@ -100,7 +101,10 @@ async function handle(q) {
       )
     )
       return fail("Check the dates and plan.");
-    const dates = { arrival, departure, plan, rates: onlineRates };
+    const rates = taxedRates(
+      formatInTimeZone(new Date(), "America/New_York", "yyyy-MM-dd"),
+    );
+    const dates = { arrival, departure, plan, rates };
     const quote = await booking("availability", dates);
     if (op === "availability") return { body: quote };
     if (

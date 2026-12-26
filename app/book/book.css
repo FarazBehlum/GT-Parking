@@ -511,9 +511,15 @@
   white-space: nowrap;
 }
 .bookRate {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
   margin-top: 12px;
   color: var(--muted);
   font-size: 15px;
+}
+.bookRate + .bookRate {
+  margin-top: 4px;
 }
 .bookTotal {
   position: relative;
@@ -564,6 +570,9 @@
     }
     .bookRate {
       margin-top: 6px;
+    }
+    .bookRate + .bookRate {
+      margin-top: 2px;
     }
     .bookTotal {
       margin-top: 8px;

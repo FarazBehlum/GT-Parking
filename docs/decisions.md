@@ -467,7 +467,7 @@ The owner set these terms on December 22, 2026. They settle the open policy ques
 
 - **Cancellations.** Ask customers to cancel at least 24 hours before arrival. This is a recommendation, not a cutoff. Staff decide each refund.
 - **Early departures.** Staff usually refund a driver who leaves early and tells the office. The amount and approval stay at their discretion. Nothing is calculated or refunded automatically.
-- **Tax.** For now, online prices include tax. Do not add tax at checkout.
+- **Tax.** For now, online prices include tax. Do not add tax at checkout. Replaced by [D-118](#d-118--online-prices-before-sales-tax).
 - **Payment problems.** Any staff member can handle payment reviews and refunds. A Square refund must be issued in Square and recorded separately in GT Parking.
 - **Confirmation.** Emails stay on hold until the business email is ready ([D-082](#d-082--booking-confirmation-emails)). The confirmation page asks customers to take a screenshot.
 
@@ -644,6 +644,10 @@ On December 24, 2026 an audit showed that one failed 30-second refresh closed th
 - The desktop trial still locks if its local server stops answering.
 - No database change. **Not live.** A release needs the owner's approval.
 
+## D-115 · Online daily rate
+
+The owner changed new online bookings from $100 to $50 per day, replacing [D-108](#d-108--temporary-online-day-rate). Monthly parking remains $750 and the desk rate stays $30 per day.
+
 ## D-116 · Restart a stalled OneDrive
 
 On December 25, 2026 the owner asked to fix the failed [daily backup](../README.md#automatic-daily-backup) alerts. This extends [D-106](#d-106--automatic-daily-backup).
@@ -659,3 +663,14 @@ On December 25, 2026 the 9 PM [daily backup](../README.md#automatic-daily-backup
 - **Cause.** The backup read the records in steps over about 25 seconds and stopped if anything differed at the end. Every employee action updates a last-active time, so normal use of the app was enough.
 - **Change.** All rows, their fingerprints and the number sequences are now read in one read-only statement, which shows a single moment. The comparison at the end is gone because nothing can change within that moment. The restore test still compares every row.
 - **Limit.** Sign-in accounts and the database's structure are read separately, seconds apart. If one changes in between, the restore test can fail and the backup tries again. Do not change the database while a backup runs.
+
+## D-118 · Online prices before sales tax
+
+On December 26, 2026 the owner asked to set prices without sales tax. This replaces the tax rule in [D-096](#d-096--online-change-and-refund-terms) for online booking. The rates stay $50 per day and $750 per month, and tax is added at checkout.
+
+- **Rate.** Pompano Beach is in Broward County. Parking lot rentals owe [6% state tax](https://www.flsenate.gov/Laws/Statutes/2026/212.03) plus the county surtax. That is 7% through December 31, 2026. A new 0.25% county surtax makes it [7.25% from January 1, 2027](https://floridarevenue.com/Forms_library/current/dr15dss_27.pdf). The page switches by itself.
+- **Which date counts.** The Eastern payment date sets the rate, even for a later stay. The sources reviewed do not cover parking prepaid across a rate change. Confirm this with the accountant.
+- **Rounding.** Tax is rounded for each day, which [state law allows](https://www.flsenate.gov/Laws/Statutes/2026/212.12). From January 1 a long stay can come out up to 15 cents above tax worked out on the whole amount. This avoids changing the live database.
+- **Shown to the customer.** The summary and the Square item name [state the tax separately](https://www.flsenate.gov/Laws/Statutes/2026/212.07).
+- **Staff app.** The stay records one amount with tax, so a $50 day appears as $53.50 per day and extra days use that rate. The tax is not stored separately. Whether desk prices include tax is still an [open question](roadmap.md#open-questions-before-live-use).
+- **Not live.** A release needs the owner's approval.

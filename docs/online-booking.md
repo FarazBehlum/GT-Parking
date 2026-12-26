@@ -90,14 +90,23 @@ Run `node tests/wallet-trial.mjs` with `GT_BOOKING_MODE=sandbox-verify` on the f
 
 ## Prices and stay dates
 
-The [online rates](../app/book/options.ts) are final USD amounts in cents. They remain in effect until changed. The database computes the total again from the server's rate table before holding a space. Existing holds retain their quoted amount.
+The [online rates](../app/book/options.ts) are USD amounts in cents before sales tax. They remain in effect until changed. The database computes the total again from the server's rates with tax before holding a space. Existing holds retain their quoted amount.
 
 | Plan | Price | Period |
 | --- | ---: | --- |
-| Daily | $100 ([temporary](decisions.md#d-108--temporary-online-day-rate), normally $30) | Eastern departure date minus arrival date, minimum one day, up to 31 days |
+| Daily | $50 ([temporary](decisions.md#d-115--online-daily-rate), normally $30) | Eastern departure date minus arrival date, minimum one day, up to 31 days |
 | Monthly | $750 | Through the day before the next monthly anniversary, with manual renewal |
 
-Prices include tax. Checkout shows the [change and refund terms](decisions.md#d-096--online-change-and-refund-terms) and requires agreement before payment. Staff decide each refund.
+Florida sales tax is added on top ([D-118](decisions.md#d-118--online-prices-before-sales-tax), not live yet). The total changes by payment date in Eastern time:
+
+| Paid | Tax rate | Daily | Monthly |
+| --- | ---: | ---: | ---: |
+| Through December 31, 2026 | 7% | $53.50 | $802.50 |
+| From January 1, 2027 | 7.25% | $53.63 | $804.38 |
+
+The summary lists the tax on its own line, and the Square item name states it. Tax is rounded to the cent for each day, then multiplied. Keep Square's own sales tax off for payment links. If Square adds tax, the amount no longer matches and the payment goes to staff review instead of confirming. Check the [county rate table](https://floridarevenue.com/taxes/taxesfees/Pages/discretionary.aspx) each November and update [the rate](../app/book/options.ts).
+
+Checkout shows the [change and refund terms](decisions.md#d-096--online-change-and-refund-terms) and requires agreement before payment. Staff decide each refund.
 
 A single checkout pays the entire stay. There is no manual 5% fee, split payment or recurring charge. Online customers do not sign in to the employee application or choose a numbered space.
 

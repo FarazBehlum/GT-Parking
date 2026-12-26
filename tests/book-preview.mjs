@@ -65,7 +65,11 @@ try {
         ),
       );
     await fits();
-    assert.match(await summary.innerText(), /\$100\.00/);
+    // The rate is before tax. The summary lists the tax and the full total.
+    assert.match(
+      await summary.innerText(),
+      /1 day × \$50\.00[^]*Florida sales tax \(7(\.25)?%\)\s+\$3\.(50|63)[^]*Total due\s+\$53\.(50|63)/i,
+    );
     assert.equal(await button(/Weekly/).count(), 0);
     await button(/Monthly/).click();
     await page.getByLabel("Arrival").fill("2035-01-31");
@@ -73,7 +77,7 @@ try {
       await page.getByLabel("Park through").inputValue(),
       "Feb 27, 2035",
     );
-    assert.match(await summary.innerText(), /\$750.00/);
+    assert.match(await summary.innerText(), /\$750\.00[^]*\$80(2\.50|4\.38)/);
     if (process.env.BOOK_SHOTS)
       await page.screenshot({
         path: "booking-" + width + ".png",
@@ -91,7 +95,10 @@ try {
       const total = await box(summary);
       const name = await box(page.getByLabel("Full name"));
       assert(total.y >= 0 && total.y + total.height < name.y);
-      assert.match(await button(/Preview checkout/).innerText(), /\$750\.00/);
+      assert.match(
+        await button(/Preview checkout/).innerText(),
+        /\$80(2\.50|4\.38)/,
+      );
     }
     for (const item of await page.locator(".gtBook button:visible").all())
       assert((await box(item)).height >= 44);
@@ -99,7 +106,9 @@ try {
     assert.equal(await page.locator("input[name=website]").isVisible(), false);
     await page.getByText(/at least 24 hours before arrival/).waitFor();
     await page.getByText(/refunds aren’t guaranteed/).waitFor();
-    await page.getByRole("checkbox", { name: /tax included/ }).check();
+    await page
+      .getByRole("checkbox", { name: /including Florida sales tax/ })
+      .check();
     await button(/Preview checkout/).press("Enter");
     await page.getByText(/Apple Pay on supported devices/).waitFor();
     await button(/Simulate payment/).click();

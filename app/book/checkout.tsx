@@ -17,6 +17,8 @@ import {
   vehicleTypes,
   type Plan,
   onlineRates as rates,
+  taxedRates,
+  taxRate,
 } from "./options";
 import WalletTest, { walletRequest, type Hold } from "./wallet-test";
 import "./book.css";
@@ -144,7 +146,8 @@ export default function Checkout({
       ? 1
       : Math.max(1, (Date.parse(last) - Date.parse(start)) / 86400000);
   const [paid, setPaid] = useState<number>();
-  const total = paid ?? rates[plan] * units;
+  const net = rates[plan] * units;
+  const total = paid ?? taxedRates(today)[plan] * units;
   const unit = plan === "daily" ? "day" : "month";
   const period = units + " " + unit + (units === 1 ? "" : "s");
   const bad =
@@ -496,7 +499,9 @@ export default function Checkout({
                       <span>{plans[k]}</span>
                       <strong>{dollars(rates[k]).replace(/\.00$/, "")}</strong>
                       <small>
-                        {k === "daily" ? "per day" : "for one month"}
+                        {k === "daily"
+                          ? "per day + tax"
+                          : "for one month + tax"}
                       </small>
                     </button>
                   ))}
@@ -654,8 +659,9 @@ export default function Checkout({
                   ) : (
                     <span>
                       I agree to pay <strong>{dollars(total)}</strong> in full,
-                      tax included, and to the change and refund terms above. My
-                      space is confirmed only after payment is verified.
+                      including Florida sales tax, and to the change and refund
+                      terms above. My space is confirmed only after payment is
+                      verified.
                     </span>
                   )}
                 </label>
@@ -898,10 +904,26 @@ export default function Checkout({
                     <span>{weekday(end)}</span>
                   </div>
                 </div>
-                <div className="bookRate">
-                  {period} ×{" "}
-                  {dollars(paid === undefined ? rates[plan] : paid / units)}
-                </div>
+                {/* A finished booking may predate the current rates, so show
+                    only what was paid. */}
+                {paid === undefined ? (
+                  <>
+                    <div className="bookRate">
+                      <span>
+                        {period} × {dollars(rates[plan])}
+                      </span>
+                      <span>{dollars(net)}</span>
+                    </div>
+                    <div className="bookRate">
+                      <span>Florida sales tax ({taxRate(today) / 100}%)</span>
+                      <span>{dollars(total - net)}</span>
+                    </div>
+                  </>
+                ) : (
+                  <div className="bookRate">
+                    <span>{period}</span>
+                  </div>
+                )}
                 <div className="bookTotal">
                   <strong>
                     {stage === "confirmed"
@@ -918,7 +940,8 @@ export default function Checkout({
                     ? "Demo checkout · no charge"
                     : wallet
                       ? "Square Sandbox · no charge"
-                      : "Tax included · Payment handled by Square"}
+                      : (paid === undefined ? "" : "Tax included · ") +
+                        "Payment handled by Square"}
                 </small>
               </div>
             )}

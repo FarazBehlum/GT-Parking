@@ -48,8 +48,8 @@ Also added on December 18 at the operator’s request: marking the rest of an in
 
 The staff app and online booking are already in use. Earlier evidence is in the [December 22 launch review](production.md#december-22-launch-review). Local recovery and container tests passed. A hosted recovery rehearsal and the decisions below remain open.
 
-- **Which daily price should gttruckparking.com show?** It advertises $30 a day beside the link to online booking, which charges [$100 for now](decisions.md#d-108--temporary-online-day-rate). Its $30 offer also says it runs through December 31, 2026.
-- **How should online customers learn that a day is 24 hours?** They book by date, but [checkout](../README.md#daily-checkout) bills each started 24 hours from check-in. A one-day $100 stay that leaves after 26 hours owes another $100. The booking page does not say so. The choices are to state the rule before payment or allow a grace period.
+- **Which daily price should gttruckparking.com show?** It advertises $30 a day beside the link to online booking, which charges [$50 for now](decisions.md#d-115--online-daily-rate). Its $30 offer also says it runs through December 31, 2026.
+- **How should online customers learn that a day is 24 hours?** They book by date, but [checkout](../README.md#daily-checkout) bills each started 24 hours from check-in. A one-day $50 stay that leaves after 26 hours owes another $50. The booking page does not say so. The choices are to state the rule before payment or allow a grace period.
 
 - Settled by [D-100](decisions.md#d-100--square-secrets-on-the-server): Square secrets stay on the server in encrypted files. Still open: how to back up the whole server without copying them.
 - Settled by [D-101](decisions.md#d-101--online-bookings-use-the-staff-database): live online bookings use the current staff database.
@@ -68,7 +68,7 @@ The staff app and online booking are already in use. Earlier evidence is in the 
 
 - How should staff settle a lease that ends early if a credit or refund is agreed?
 
-- Do agreed prices include sales tax? Do [extra charges](../README.md#extra-charges) for services need it?
+- Do agreed desk prices include sales tax? Online prices add it at checkout ([D-118](decisions.md#d-118--online-prices-before-sales-tax)). Which rate applies to parking paid before a rate change but used after it? Do [extra charges](../README.md#extra-charges) for services need it?
 - Which spaces are between the workshop and office?
 - Will the team enable [leaked-password protection](https://supabase.com/docs/guides/auth/password-security) on a qualifying paid plan?
 - Repeat the [local concurrency and recovery rehearsal](../README.md#local-recovery-rehearsal) in an isolated hosted environment. Resolve payment and space exceptions and verify [opening balances](import.md#opening-balances) before importing.

@@ -2,7 +2,8 @@ import { isIP } from "node:net";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 
-import { onlineRates, vehicleTypes } from "../options";
+import { formatInTimeZone } from "date-fns-tz";
+import { onlineRates, taxedRates, vehicleTypes, type Plan } from "../options";
 import { limitedCall, type Database } from "./database";
 import {
   alertEmail,
@@ -623,11 +624,14 @@ export async function bookingRequest(
       !["daily", "monthly"].includes(q.plan)
     )
       return invalid();
+    const rates = taxedRates(
+      formatInTimeZone(new Date(), "America/New_York", "yyyy-MM-dd"),
+    );
     const dates = {
       arrival: q.arrival,
       departure: q.departure,
       plan: q.plan,
-      rates: onlineRates,
+      rates,
     };
     if (q.op === "availability") return json(await db("availability", dates));
     const guest = {
@@ -676,6 +680,9 @@ export async function bookingRequest(
         },
         hold.state === "hold_limit" ? 429 : 409,
       );
+    // Florida wants the tax stated on the receipt. Square shows this name there.
+    const gross = rates[q.plan as Plan];
+    const tax = hold.cents - (hold.cents / gross) * onlineRates[q.plan as Plan];
     const { payment_link: link } = await square(
       "online-checkout/payment-links",
       "POST",
@@ -684,7 +691,15 @@ export async function bookingRequest(
         payment_note: bookingNote,
         quick_pay: {
           name:
-            "GT Parking · " + q.plan + " · " + q.arrival + " to " + q.departure,
+            "GT Parking · " +
+            q.plan +
+            " · " +
+            q.arrival +
+            " to " +
+            q.departure +
+            " · includes $" +
+            (tax / 100).toFixed(2) +
+            " Florida sales tax",
           price_money: { amount: hold.cents, currency: "USD" },
           location_id: cfg.location,
         },
