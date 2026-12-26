@@ -64,6 +64,12 @@ HTTP redirects to HTTPS. Both / and /book redirect temporarily to the existing [
 
 See [opening requirements](online-booking.md#customer-booking-host). The proxy [opened to customers later that day](online-launch.md#step-4-result) with owner approval. No new database, payment or mail changes were included.
 
+## December 26 daily price release
+
+At 20:08 UTC the booking service switched to the December 26 sales tax release plus only the [daily rate change](https://github.com/FarazBehlum/GT-Parking/commit/acb1da3eea893e374f2dc640be2fe1df50174b14) in app/book/options.ts. Rollback is the preceding tax release. No database or staff app changes. The earlier same-day backup passed a new restore test before deployment. Attempts to capture a newer snapshot timed out.
+
+Fictional booking tests passed. The private preview and public booking page showed $40 daily and $42.80 due with tax. The public URL returned HTTP 200 from the host. The external phone and desktop availability test timed out before loading. No payment was attempted. The separate Netlify homepage still needed publication at verification time.
+
 ## December 26 sales tax release
 
 With owner approval, the booking page switched to [6e9c442](https://github.com/FarazBehlum/GT-Parking/commit/6e9c442f5bc1ef913d1f30043a78447a890a9ccc) at 17:51 UTC, which [adds Florida sales tax](decisions.md#d-118--online-prices-before-sales-tax) at checkout. The database and the staff app were not changed. Rollback is the December 25 build with the $50 rate and tax included.
