@@ -13,6 +13,7 @@ import {
   settings,
 } from "../.local-book/book/api/service.js";
 import options from "../.local-book/book/options.js";
+import { formatInTimeZone } from "date-fns-tz";
 import {
   bookingInstall,
   bookingInstallOnly,
@@ -21,7 +22,10 @@ import {
   receiverInstall,
 } from "./booking-fixture.mjs";
 
-const rate = options.onlineRates.daily;
+const net = options.onlineRates.daily;
+const rate = options.taxedRates(
+  formatInTimeZone(new Date(), "America/New_York", "yyyy-MM-dd"),
+).daily;
 const dir = mkdtempSync(join(tmpdir(), "gt-live-booking-"));
 try {
   const file = (name, value) => writeFileSync(join(dir, name), value);
@@ -124,6 +128,13 @@ try {
     if (options.method === "POST") {
       const body = JSON.parse(options.body);
       assert.equal(body.quick_pay.location_id, "fictional-location");
+      assert.equal(body.quick_pay.price_money.amount, rate);
+      // Square's receipt states the tax.
+      assert(
+        body.quick_pay.name.endsWith(
+          `includes $${((rate - net) / 100).toFixed(2)} Florida sales tax`,
+        ),
+      );
       assert.equal(
         body.checkout_options.redirect_url,
         origin + "/book?return=1",

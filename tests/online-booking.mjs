@@ -6,6 +6,7 @@ import {
   sandboxNotification,
 } from "../.local-book/book/api/service.js";
 import options from "../.local-book/book/options.js";
+import { formatInTimeZone } from "date-fns-tz";
 import { PGlite } from "@electric-sql/pglite";
 import assert from "node:assert/strict";
 import { bootstrapBookings } from "./booking-fixture.mjs";
@@ -13,8 +14,19 @@ import { readFileSync } from "node:fs";
 const db = new PGlite();
 await bootstrapBookings(db);
 
-// Follow the current online rate, so a price change needs no test edits.
-const rate = options.onlineRates.daily;
+// Rates are before tax. Broward's surtax rises on January 1, 2027 (D-118).
+assert.deepEqual(options.taxedRates("2026-12-31"), {
+  daily: 5350,
+  monthly: 80250,
+});
+assert.deepEqual(options.taxedRates("2027-01-01"), {
+  daily: 5363,
+  monthly: 80438,
+});
+// Follow the current online price, so a rate change needs no other test edits.
+const { daily: rate, monthly: monthRate } = options.taxedRates(
+  formatInTimeZone(new Date(), "America/New_York", "yyyy-MM-dd"),
+);
 const usd = (cents) =>
   (cents / 100).toLocaleString("en-US", { style: "currency", currency: "USD" });
 const actor = randomUUID(),
@@ -415,7 +427,7 @@ const month = {
   plan: "monthly",
   arrival: "2035-01-31",
   departure: "2035-02-27",
-  cents: 75000,
+  cents: monthRate,
 };
 assert.equal((await call(month)).status, 200);
 assert.equal(await pay(month), "confirmed");
@@ -469,7 +481,7 @@ for (const part of [
   assert(firstMail.TextBody.includes(part), part);
 assert(!firstMail.TextBody.includes("first month"));
 assert(firstMail.HtmlBody.includes(firstNumber));
-assert(monthMail.TextBody.includes("Paid: $750.00"));
+assert(monthMail.TextBody.includes("Paid: " + usd(monthRate)));
 assert(monthMail.TextBody.includes("covers the first month"));
 assert.deepEqual(
   (
@@ -916,13 +928,13 @@ const beforeClose = await one("select max(id) as last from payments");
 for (const [arrival, departure, cents] of [
   ["2036-03-01", "2036-03-02", rate],
   ["2036-03-10", "2036-03-17", 7 * rate],
-  ["2036-04-01", "2036-04-30", 75000],
+  ["2036-04-01", "2036-04-30", monthRate],
   ["2036-05-01", "2036-05-03", 2 * rate],
   ["2036-05-10", "2036-05-12", 2 * rate],
   ["2036-05-20", "2036-05-22", 2 * rate],
 ]) {
   const q = {
-    ...(cents === 75000 ? month : daily),
+    ...(cents === monthRate ? month : daily),
     token: randomUUID(),
     arrival,
     departure,
@@ -957,7 +969,7 @@ await db.exec(`set demo.actor='${staff}';
 const desk = async (op, p = {}) =>
   (await one("select public.parking($1,$2) as result", [op, JSON.stringify(p)]))
     .result;
-const square = (14 * rate + 75000) / 100;
+const square = (14 * rate + monthRate) / 100;
 const amounts = { Cash: 0, Zelle: 0, "Wire transfer": 0, Square: square };
 const close = { day, lastReceipt: last, ...amounts };
 await assert.rejects(
