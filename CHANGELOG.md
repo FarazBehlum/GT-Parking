@@ -4,7 +4,9 @@
 
 - The [daily backup](README.md#automatic-daily-backup) now restarts OneDrive once by itself if it stops uploading, and raises the alert only if that does not help ([D-116](docs/decisions.md#d-116--restart-a-stalled-onedrive)). Tested with fictional files and a stand-in program that was closed, running or stuck. A full scheduled run then passed its restore test, uploaded and checked in. **The restart has not yet been needed with the real OneDrive.**
 
-- Found why alert emails kept going up and down since the evening of December 24. They match the [payment receiver's check](docs/receiver-installation.md#repeated-failures-on-december-25), not the backup's. The receiver refused $0 sales from the Square register, so Square kept resending them. It now accepts them as unrelated to bookings, and still refuses a $0 payment on a booking. No online booking payment was missed. Tested with fictional data. **Not live yet.**
+- Found why alert emails kept going up and down since the evening of December 24. They match the [payment receiver's check](docs/receiver-installation.md#repeated-failures-on-december-25), not the backup's. The receiver refused $0 sales from the Square register, so Square kept resending them. It now accepts them as unrelated to bookings, and still refuses a $0 payment on a booking. No online booking payment was missed. Tested with fictional data, then [installed on the live receiver](docs/receiver-installation.md#repeated-failures-on-december-25) at 10:06 PM with the owner's approval, after a verified backup. **No $0 sale has come in since, so the live fix has not been seen handling one.**
+
+- The 9 PM [daily backup](README.md#automatic-daily-backup) failed three tries because employees were using the app while it read. It now reads all records at one moment, so work at the desk no longer stops it ([D-117](docs/decisions.md#d-117--back-up-while-employees-work)). Tested with fictional records changing nonstop. Two full backups later that night passed, uploaded and checked in, the second with this change.
 
 ## 2026-12-24
 

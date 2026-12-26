@@ -46,15 +46,18 @@ const print = (schema, name) =>
   `(xpath('/row/h/text()',query_to_xml(format('select count(*)||'':''||coalesce(md5(string_agg(r,chr(10) order by r collate "C")),'''') as h from (select to_jsonb(row_copy)::text as r from %I.%I row_copy) q',${schema},${name}),false,true,'')))[1]::text`;
 const prints = `(select jsonb_object_agg(n.nspname||'.'||c.relname, ${print("n.nspname", "c.relname")}) from pg_class c join pg_namespace n on n.oid=c.relnamespace where c.relkind in ('r','p') and ${ours})`;
 // Supabase's query service stalls on one very large statement, so read in
-// parts. Table fingerprints before and after prove nothing changed between.
+// parts. All rows, their fingerprints and the sequences are one statement, so
+// they show one moment even while employees work. Never split that part. The
+// restore test then proves the saved rows match those fingerprints.
 const parts = [
-  `'taken',now(),'server',version(),'timezone',current_setting('TimeZone'),
+  `'server',version(),'timezone',current_setting('TimeZone'),
 'extensions',(select jsonb_agg(jsonb_build_object('name',e.extname,'schema',n.nspname)) from pg_extension e join pg_namespace n on n.oid=e.extnamespace),
 'unsupported',(select coalesce(jsonb_agg(c.relname),'[]') from pg_class c join pg_namespace n on n.oid=c.relnamespace where ${ours} and c.relkind in ('m','p','f') and ${notExtension("c.oid", "pg_class")}),
-'types',(select coalesce(jsonb_agg(t.typname),'[]') from pg_type t join pg_namespace n on n.oid=t.typnamespace where ${ours} and t.typtype in ('e','d') and ${notExtension("t.oid", "pg_type")}),
+'types',(select coalesce(jsonb_agg(t.typname),'[]') from pg_type t join pg_namespace n on n.oid=t.typnamespace where ${ours} and t.typtype in ('e','d') and ${notExtension("t.oid", "pg_type")})`,
+  `'taken',now(),
 'sequences',(select coalesce(jsonb_agg(jsonb_build_object('schema',schemaname,'name',sequencename,'type',data_type::text,'last',last_value)),'[]') from pg_sequences where schemaname in ('public','gt_internal','gt_links','gt_receiver','gt_booking')),
-'prints',${prints}`,
-  `'tables',(select jsonb_agg(jsonb_build_object('schema',n.nspname,'name',c.relname,'rls',c.relrowsecurity,'force',c.relforcerowsecurity,
+'prints',${prints},
+'tables',(select jsonb_agg(jsonb_build_object('schema',n.nspname,'name',c.relname,'rls',c.relrowsecurity,'force',c.relforcerowsecurity,
    'columns',(select jsonb_agg(jsonb_build_object('name',a.attname,'type',format_type(a.atttypid,a.atttypmod),'required',a.attnotnull,'identity',a.attidentity,'generated',a.attgenerated,'default',pg_get_expr(ad.adbin,ad.adrelid)) order by a.attnum) from pg_attribute a left join pg_attrdef ad on ad.adrelid=a.attrelid and ad.adnum=a.attnum where a.attrelid=c.oid and a.attnum>0 and not a.attisdropped),
    'data',query_to_xml(format('select coalesce(jsonb_agg(to_jsonb(row_copy)),''[]'')::text as d from %I.%I row_copy',n.nspname,c.relname),false,true,'')::text)) from pg_class c join pg_namespace n on n.oid=c.relnamespace where c.relkind='r' and ${ours})`,
   `'constraints',(select coalesce(jsonb_agg(jsonb_build_object('table',format('%I.%I',n.nspname,c.relname),'name',k.conname,'type',k.contype,'target',(select fn.nspname||'.'||f.relname from pg_class f join pg_namespace fn on fn.oid=f.relnamespace where f.oid=k.confrelid),'def',pg_get_constraintdef(k.oid))),'[]') from pg_constraint k join pg_class c on c.oid=k.conrelid join pg_namespace n on n.oid=c.relnamespace where ${ours} and k.contype in ('p','u','x','c','f')),
@@ -142,12 +145,6 @@ async function backup() {
     b = await fetchPart(parts[0], "0");
     for (let i = 1; i < parts.length; i++)
       Object.assign(b, await fetchPart(parts[i], String(i)));
-    const after = await fetchPart("'prints'," + prints, "after");
-    assert.deepEqual(
-      after.prints,
-      b.prints,
-      "Records changed during the backup. Run it again.",
-    );
   } finally {
     rmSync(work, { recursive: true, maxRetries: 5, retryDelay: 300 });
   }

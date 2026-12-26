@@ -651,3 +651,11 @@ On December 25, 2026 the owner asked to fix the failed [daily backup](../README.
 - **Cause.** On December 24 OneDrive stayed open but stopped uploading at about 3:45 AM, during heavy syncing of this project's temporary build files. The 9 PM encrypted copy waited until OneDrive was restarted that night. The build files are the likely trigger, not proven.
 - **Fix.** After five minutes without an upload, the backup asks OneDrive to close, ends it only if it is stuck after 30 seconds, and opens it again. It then waits up to 20 more minutes before it reports a failure. No file is deleted.
 - **Limit.** This recovers from a stall but does not prevent one. Moving the project folder out of OneDrive is still an [open question](roadmap.md#open-questions-before-live-use).
+
+## D-117 · Back up while employees work
+
+On December 25, 2026 the 9 PM [daily backup](../README.md#automatic-daily-backup) failed all three tries with **Records changed during the backup**. This is part of the owner's request to fix the failed backups and extends [D-106](#d-106--automatic-daily-backup).
+
+- **Cause.** The backup read the records in steps over about 25 seconds and stopped if anything differed at the end. Every employee action updates a last-active time, so normal use of the app was enough.
+- **Change.** All rows, their fingerprints and the number sequences are now read in one read-only statement, which shows a single moment. The comparison at the end is gone because nothing can change within that moment. The restore test still compares every row.
+- **Limit.** Sign-in accounts and the database's structure are read separately, seconds apart. If one changes in between, the restore test can fail and the backup tries again. Do not change the database while a backup runs.

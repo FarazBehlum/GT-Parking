@@ -145,7 +145,7 @@ Between 03:16 and 19:20 UTC on December 25, six Square notices, for three sales,
 - **No booking was affected.** The verified backup taken that afternoon has no online booking created on December 25, and both confirmed online bookings have their payment recorded. Other sales' notices were handled normally throughout.
 - **Cause.** A read-only look in Square showed that the refused notices were completed $0 sales on the Square register. The [receiver](../tools/payment-reconciliation.mjs) required an amount above zero before checking whether a sale was a booking. The declined cards that followed those sales were handled correctly.
 - **Fix.** A $0 sale is now accepted and recorded as unrelated. The database still refuses a $0 payment on a booking, and broken amounts are still refused. The [test](../tests/payment-reconciliation.mjs) covers each case. No database change.
-- **Status.** Not live. The release needs the owner's approval. Until then another $0 sale can bring the alert back.
+- **Status.** Live since 03:06 UTC on December 26 (10:06 PM on December 25, Eastern), with the owner's approval and after a verified backup. The release is commit 3454500, and only that one program file changed. Only the receiver was restarted. Its startup check of Square and the database passed, its next health check passed, and the other services kept running. The previous release stays on the server for a quick return. No $0 sale has arrived since, so the first one is still to be confirmed.
 
 ## What this will not prove
 
