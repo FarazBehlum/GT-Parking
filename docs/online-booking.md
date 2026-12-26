@@ -97,7 +97,7 @@ The [online rates](../app/book/options.ts) are USD amounts in cents before sales
 | Daily | $50 ([temporary](decisions.md#d-115--online-daily-rate), normally $30) | Eastern departure date minus arrival date, minimum one day, up to 31 days |
 | Monthly | $750 | Through the day before the next monthly anniversary, with manual renewal |
 
-Florida sales tax is added on top ([D-118](decisions.md#d-118--online-prices-before-sales-tax), not live yet). The total changes by payment date in Eastern time:
+Florida sales tax is added on top ([D-118](decisions.md#d-118--online-prices-before-sales-tax)). The total changes by payment date in Eastern time:
 
 | Paid | Tax rate | Daily | Monthly |
 | --- | ---: | ---: | ---: |

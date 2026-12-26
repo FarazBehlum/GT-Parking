@@ -64,6 +64,15 @@ HTTP redirects to HTTPS. Both / and /book redirect temporarily to the existing [
 
 See [opening requirements](online-booking.md#customer-booking-host). The proxy [opened to customers later that day](online-launch.md#step-4-result) with owner approval. No new database, payment or mail changes were included.
 
+## December 26 sales tax release
+
+With owner approval, the booking page switched to [6e9c442](https://github.com/FarazBehlum/GT-Parking/commit/6e9c442f5bc1ef913d1f30043a78447a890a9ccc) at 17:51 UTC, which [adds Florida sales tax](decisions.md#d-118--online-prices-before-sales-tax) at checkout. The database and the staff app were not changed. Rollback is the December 25 build with the $50 rate and tax included.
+
+- **Only this change.** The release is the previous live version plus the tax change and a small header fix for very wide fonts, on the `release/online-tax` branch. It leaves out the [new booking alert](decisions.md#d-110--email-the-owner-about-new-online-bookings).
+- **Before.** A fresh live backup passed its restore test and every row matched. The booking tests and type check passed on the release branch, and [GitHub checks](https://github.com/FarazBehlum/GT-Parking/actions/runs/51984941772) passed for the same change on main. The new build showed the tax on a private port before the switch.
+- **Afterwards.** The [public booking check](../tests/public-booking.mjs) passed at phone and desktop widths against live availability, and held nothing. Cleanup ran. The staff app, payment receiver and other website were not restarted.
+- No payment was made. Check that the first real booking shows the tax in Square and confirms by itself.
+
 ## December 24 refund amounts release
 
 With owner approval, the staff app switched to [a49dad0](https://github.com/FarazBehlum/GT-Parking/commit/a49dad0e616bca7c5762707a4490f6df13efd734) at 22:16 UTC, which shows the [paid and remaining amounts](decisions.md#d-113--show-the-paid-amount-when-refunding) on refunds and corrections. The database was not changed. Rollback is 608b8b7.
@@ -192,7 +201,7 @@ On December 22, 2026 paid online bookings were on hold. Customers could [request
 | Operations and access | [Two competing bookings and a cold restore](../README.md#local-recovery-rehearsal) passed locally. | Repeat with fictional data on the chosen hosted platform. Verify independent backups, restored records, operator access, MFA recovery and alert delivery. Complete [security sign-off](#security-sign-off). |
 | Parking records | The fictional import and receipt matching tests passed. | Reconcile current occupied, held and blocked spaces, customer matches, payments and opening balances against the approved export and physical lot. Obtain sign-off before importing. |
 | Live backup | On December 23 a [live backup](../README.md#live-database-backup) was rebuilt locally and every row matched. | [Automatic daily backups](../README.md#automatic-daily-backup) with an encrypted OneDrive copy started on December 24. Repeat a recovery on another device. |
-| Policies | Daily and first-month prices are set and include tax. The owner approved the [change and refund terms](decisions.md#d-096--online-change-and-refund-terms), and checkout shows them before payment. Any staff member handles payment exceptions. | The updated private checkout is deployed. Give the staff who issue refunds access to Square. |
+| Policies | Daily and first-month prices are set, and checkout [adds sales tax](decisions.md#d-118--online-prices-before-sales-tax). The owner approved the [change and refund terms](decisions.md#d-096--online-change-and-refund-terms), and checkout shows them before payment. Any staff member handles payment exceptions. | The updated private checkout is deployed. Give the staff who issue refunds access to Square. |
 | Square and Apple Pay | [Six Sandbox advances](#sandbox-staff-verification) matched $1,170. [Private access and cleanup](#private-sandbox-access) passed. | Verify the intended merchant and location, hosted wallet presentation, notification settings, cleanup, refund and payout reconciliation. Obtain explicit approval before any live transaction or website switch. |
 
 [Confirmation emails](online-booking.md#confirmation-emails) remain a separate owner decision. Checkout supports leaving them disabled. Agree on staff follow-up before accepting paid bookings without email.

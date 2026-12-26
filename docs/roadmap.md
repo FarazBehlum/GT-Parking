@@ -49,7 +49,7 @@ Also added on December 18 at the operator’s request: marking the rest of an in
 The staff app and online booking are already in use. Earlier evidence is in the [December 22 launch review](production.md#december-22-launch-review). Local recovery and container tests passed. A hosted recovery rehearsal and the decisions below remain open.
 
 - **Which daily price should gttruckparking.com show?** It advertises $30 a day beside the link to online booking, which charges [$50 for now](decisions.md#d-115--online-daily-rate). Its $30 offer also says it runs through December 31, 2026.
-- **How should online customers learn that a day is 24 hours?** They book by date, but [checkout](../README.md#daily-checkout) bills each started 24 hours from check-in. A one-day $50 stay that leaves after 26 hours owes another $50. The booking page does not say so. The choices are to state the rule before payment or allow a grace period.
+- **How should online customers learn that a day is 24 hours?** They book by date, but [checkout](../README.md#daily-checkout) bills each started 24 hours from check-in. A one-day stay that leaves after 26 hours owes another day at the same price. The booking page does not say so. The choices are to state the rule before payment or allow a grace period.
 
 - Settled by [D-100](decisions.md#d-100--square-secrets-on-the-server): Square secrets stay on the server in encrypted files. Still open: how to back up the whole server without copying them.
 - Settled by [D-101](decisions.md#d-101--online-bookings-use-the-staff-database): live online bookings use the current staff database.

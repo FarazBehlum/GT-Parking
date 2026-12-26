@@ -2,7 +2,7 @@
 
 ## 2026-12-26
 
-- Online prices are now set before sales tax ([D-118](docs/decisions.md#d-118--online-prices-before-sales-tax)). Checkout adds Florida sales tax on its own line: 7% now and 7.25% from January 1, 2027, when Broward County's new surtax starts. A $50 day comes to $53.50, then $53.63. Tested with fictional bookings at phone and desktop widths. **Not live yet.**
+- Online prices are now set before sales tax ([D-118](docs/decisions.md#d-118--online-prices-before-sales-tax)). Checkout adds Florida sales tax on its own line: 7% now and 7.25% from January 1, 2027, when Broward County's new surtax starts. A $50 day comes to $53.50, then $53.63. Tested with fictional bookings at phone and desktop widths. [Live since 1:51 PM](docs/production.md#december-26-sales-tax-release) with the owner's approval. **No paid booking has come in at the new prices yet.**
 
 ## 2026-12-25
 
