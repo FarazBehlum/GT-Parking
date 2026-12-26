@@ -674,3 +674,7 @@ On December 26, 2026 the owner asked to set prices without sales tax. This repla
 - **Shown to the customer.** The summary and the Square item name [state the tax separately](https://www.flsenate.gov/Laws/Statutes/2026/212.07).
 - **Staff app.** The stay records one amount with tax, so a $50 day appears as $53.50 per day and extra days use that rate. The tax is not stored separately. Whether desk prices include tax is still an [open question](roadmap.md#open-questions-before-live-use).
 - **[Live since December 26, 2026](production.md#december-26-sales-tax-release)** with owner approval, as the only change in that release. [D-110](#d-110--email-the-owner-about-new-online-bookings) still waits for its own.
+
+## D-119 · Online daily price
+
+On December 26, 2026 the owner set the website and online booking rate to $40 per day, replacing [D-115](#d-115--online-daily-rate). Keep [D-118](#d-118--online-prices-before-sales-tax) tax treatment and $750 monthly pricing. Existing agreements and desk rates are unchanged.

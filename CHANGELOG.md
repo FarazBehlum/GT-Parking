@@ -2,6 +2,8 @@
 
 ## 2026-12-26
 
+- Set the [online daily price](docs/decisions.md#d-119--online-daily-price) to $40 before tax. One day totals $42.80 at 7% and $42.90 at 7.25%. Monthly pricing remains $750 before tax.
+
 - Online prices are now set before sales tax ([D-118](docs/decisions.md#d-118--online-prices-before-sales-tax)). Checkout adds Florida sales tax on its own line: 7% now and 7.25% from January 1, 2027, when Broward County's new surtax starts. A $50 day comes to $53.50, then $53.63. Tested with fictional bookings at phone and desktop widths. [Live since 12:51 PM](docs/production.md#december-26-sales-tax-release) with the owner's approval. **No paid booking has come in at the new prices yet.**
 
 ## 2026-12-25

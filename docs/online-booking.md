@@ -94,15 +94,15 @@ The [online rates](../app/book/options.ts) are USD amounts in cents before sales
 
 | Plan | Price | Period |
 | --- | ---: | --- |
-| Daily | $50 ([temporary](decisions.md#d-115--online-daily-rate), normally $30) | Eastern departure date minus arrival date, minimum one day, up to 31 days |
+| Daily | [$40](decisions.md#d-119--online-daily-price) | Eastern departure date minus arrival date, minimum one day, up to 31 days |
 | Monthly | $750 | Through the day before the next monthly anniversary, with manual renewal |
 
 Florida sales tax is added on top ([D-118](decisions.md#d-118--online-prices-before-sales-tax)). The total changes by payment date in Eastern time:
 
 | Paid | Tax rate | Daily | Monthly |
 | --- | ---: | ---: | ---: |
-| Through December 31, 2026 | 7% | $53.50 | $802.50 |
-| From January 1, 2027 | 7.25% | $53.63 | $804.38 |
+| Through December 31, 2026 | 7% | $42.80 | $802.50 |
+| From January 1, 2027 | 7.25% | $42.90 | $804.38 |
 
 The summary lists the tax on its own line, and the Square item name states it. Tax is rounded to the cent for each day, then multiplied. Keep Square's own sales tax off for payment links. If Square adds tax, the amount no longer matches and the payment goes to staff review instead of confirming. Check the [county rate table](https://floridarevenue.com/taxes/taxesfees/Pages/discretionary.aspx) each November and update [the rate](../app/book/options.ts).
 

@@ -16,11 +16,11 @@ await bootstrapBookings(db);
 
 // Rates are before tax. Broward's surtax rises on January 1, 2027 (D-118).
 assert.deepEqual(options.taxedRates("2026-12-31"), {
-  daily: 5350,
+  daily: 4280,
   monthly: 80250,
 });
 assert.deepEqual(options.taxedRates("2027-01-01"), {
-  daily: 5363,
+  daily: 4290,
   monthly: 80438,
 });
 // Follow the current online price, so a rate change needs no other test edits.

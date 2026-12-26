@@ -9,9 +9,9 @@ export const vehicleTypes = [
 export const plans = { daily: "Daily", monthly: "Monthly" };
 export type Plan = keyof typeof plans;
 export type Rates = Record<Plan, number>;
-// Online rates in cents, before sales tax (D-115, D-118).
+// Online rates in cents, before sales tax (D-119, D-118).
 export const onlineRates: Rates = {
-  daily: 5000,
+  daily: 4000,
   monthly: 75000,
 };
 // Florida sales tax on parking plus the Broward County surtax, in hundredths of

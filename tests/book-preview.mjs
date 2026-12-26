@@ -68,7 +68,7 @@ try {
     // The rate is before tax. The summary lists the tax and the full total.
     assert.match(
       await summary.innerText(),
-      /1 day × \$50\.00[^]*Florida sales tax \(7(\.25)?%\)\s+\$3\.(50|63)[^]*Total due\s+\$53\.(50|63)/i,
+      /1 day × \$40\.00[^]*Florida sales tax \(7(\.25)?%\)\s+\$2\.(80|90)[^]*Total due\s+\$42\.(80|90)/i,
     );
     assert.equal(await button(/Weekly/).count(), 0);
     await button(/Monthly/).click();
