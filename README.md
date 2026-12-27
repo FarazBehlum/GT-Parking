@@ -564,3 +564,7 @@ tar.exe -xzf App.tar.gz
 ```
 
 Enter the saved key again when prompted. Open **Open recovery copy.cmd** in the separate recovery folder. Verify the banner, employee permissions, latest stays, payments and balances before switching. Protect the extracted files as private business data. See [the recovery decision](docs/decisions.md#d-048--portable-trial-backups).
+
+### Cancel a closed stay
+
+For an accidental or training entry, a manager or admin can open **Front desk ? Departures**, select the past checkout date and open the stay. Choose **Cancel closed stay**, enter a reason and confirm. This removes charges from reports and keeps the checkout history. Review any payments separately. Cancellation does not issue a refund.

@@ -1447,6 +1447,8 @@ function Office({
         </div>
       );
     });
+  const actionTitle =
+    op === "cancel" && r?.state === "closed" ? "Cancel closed stay" : names[op];
   const showForm =
     names[op] &&
     op !== "reschedule" &&
@@ -1933,7 +1935,7 @@ function Office({
       </main>
       {op && (
         <dialog
-          aria-label={names[op] || op}
+          aria-label={actionTitle || op}
           className="shade"
           onCancel={(e) => {
             e.preventDefault();
@@ -1962,7 +1964,7 @@ function Office({
               <X />
             </button>
             <h2>
-              {names[op] ||
+              {actionTitle ||
                 (
                   {
                     space: "Space " + space,
@@ -2336,6 +2338,11 @@ function Office({
                   !r.monthly_start &&
                   r.rate_plan !== "monthly" &&
                   btn("backdate")}
+                {supervisor && !r.lease_type && r.state === "closed" && (
+                  <button type="button" onClick={() => open("cancel")}>
+                    Cancel closed stay
+                  </button>
+                )}{" "}
                 {!r.lease_type && r.state === "reserved" && (
                   <>
                     {btn("checkin")}
@@ -2595,7 +2602,13 @@ function Office({
                   "cancel",
                   "noShow",
                   "undoCheckin",
-                ].includes(op) && field("reason", "Reason", true)}
+                ].includes(op) && field("reason", "Reason", true)}{" "}
+                {op === "cancel" && r?.state === "closed" && (
+                  <p>
+                    This removes charges from reports. Payments remain on
+                    record. No refund will be issued.
+                  </p>
+                )}
                 {op === "payment" && r && <InvoicePayment d={d} r={r} />}
                 {["refund", "correction"].includes(op) && (
                   <AdjustFields key={original} d={d} id={original} />
@@ -2802,7 +2815,7 @@ function Office({
                       ? "Saving…"
                       : ["details", "editProfile", "editVehicle"].includes(op)
                         ? "Save changes"
-                        : names[op]}
+                        : actionTitle}
                   </button>
                 )}
                 {op === "details" && (

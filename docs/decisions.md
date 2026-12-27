@@ -678,3 +678,7 @@ On December 26, 2026 the owner asked to set prices without sales tax. This repla
 ## D-119 Â· Online daily price
 
 On December 26, 2026 the owner set the website and online booking rate to $40 per day, replacing [D-115](#d-115--online-daily-rate). Keep [D-118](#d-118--online-prices-before-sales-tax) tax treatment and $750 monthly pricing. Existing agreements and desk rates are unchanged.
+
+## D-120 · Closed stay cancellation
+
+Extend cancellation to closed non-lease stays for managers and admins so training entries can be corrected after checkout. Keep the existing revision and reason checks and handle refunds separately.

@@ -353,3 +353,7 @@
 
 - Added confirmation-number search across all stays. Staff can use the same CNF reference shown on customer documents.
 
+
+### 2026-12-27 · Pending rollout
+
+Added [closed stay cancellation](README.md#cancel-a-closed-stay) for managers and admins. Apply the [database change](supabase/migrations/20261227010000_cancel_closed.sql) before deploying the staff app.

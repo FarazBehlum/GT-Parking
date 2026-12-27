@@ -255,7 +255,11 @@ export function ChangeLog({
           <ol>
             {entries.map((e) => (
               <li key={e.id}>
-                <h3>{actions[e.action] || e.action}</h3>
+                <h3>
+                  {e.action === "cancel" && e.before?.state === "closed"
+                    ? "Closed stay cancelled"
+                    : actions[e.action] || e.action}
+                </h3>
                 <p>
                   <strong>{e.actor}</strong>
                   <br />

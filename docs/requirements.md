@@ -203,3 +203,5 @@
 - R-124. Keep the staff screen, open form and sign-in through a [lost connection](../README.md#if-the-connection-drops). Show when the lot was last updated, retry automatically and offer **Try again**. Close the lot only when the server refuses access or a sign-in limit ends. Say when a save may already be recorded ([D-114](decisions.md#d-114--keep-the-screen-through-a-lost-connection)).
 
 [Setup](../README.md)
+
+Managers and admins can cancel a checked-out non-lease stay on any later day with a reason. Preserve the checkout, audit trail and payments.
