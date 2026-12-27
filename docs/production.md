@@ -379,3 +379,7 @@ The public request form passed checks at 375 and 1366 pixels without a submissio
 The [booking audit](../tools/booking-audit.sql) and independent Square check matched six advances and $1,170, with no open review or refund notes. One unpaid draft created before deployment counted as a hold and an outstanding link, contributing zero to receipts. The local tests covered pending holds with and without a link, expiry, retry delays and a batch of 26 links. Keep live payments and confirmation emails off.
 
 At the 15-minute deadline the audit showed zero active holds and one expired link due for cleanup. The next scheduled run marked the order expired. Square independently returned CANCELED with zero tenders and a 404 for the link. The final audit showed no active holds, no links due or waiting for retry and the same six advances totaling $1,170. The draft produced no payment or reservation.
+
+## December 27 closed stay cancellation
+
+After owner approval and a verified restore, the guarded migration was applied directly. The staff app switched from a49dad0 to [2434701](https://github.com/FarazBehlum/GT-Parking/commit/2434701ebe7e3621072a316e94c85781ce684412). Private and public checks passed and a read-only query confirmed the rule. The prior app remains compatible.
