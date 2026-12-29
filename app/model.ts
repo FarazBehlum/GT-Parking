@@ -232,7 +232,11 @@ export type Data = {
     unit: string;
     notes: string;
   }[];
-  contacts: (Person & { customer: number; authorized: boolean })[];
+  contacts: (Person & {
+    customer: number;
+    person_id?: number;
+    authorized: boolean;
+  })[];
   rentals: Rental[];
   payments: Payment[];
   closes?: {

@@ -1,4 +1,5 @@
 "use client";
+import { CustomerTools } from "./customer-tools";
 import { TrialGate } from "./trial-gate";
 import {
   deskLists,
@@ -1907,6 +1908,8 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
                     space: "Space " + space,
                     stay: "Stay #" + id,
                     customerHistory: "Customer change log",
+                    mergeCustomers: "Merge customers",
+                    addToCompany: "Add to company",
                     history: "Change log",
                     documents:
                       r?.state === "cancelled"
@@ -2028,7 +2031,19 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
                   {c.notes}
                 </p>
                 <div className="accountBar">
-                  {btn("editProfile")}
+                  {btn("editProfile")}{" "}
+                  {supervisor && (
+                    <>
+                      <button onClick={() => open("mergeCustomers")}>
+                        Merge duplicate
+                      </button>
+                      <button onClick={() => open("addToCompany")}>
+                        {c.company
+                          ? "Add existing individual"
+                          : "Add to company"}
+                      </button>
+                    </>
+                  )}
                   <button onClick={() => open("customerHistory")}>
                     Change log
                   </button>
@@ -2057,6 +2072,17 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
                     Invoices & receipts
                   </button>
                 </div>
+                {!c.company &&
+                  d.contacts
+                    .filter((x) => x.person_id === c.id)
+                    .map((x) => (
+                      <div className="accountBar" key={x.id}>
+                        <button onClick={() => person(x.customer)}>
+                          {customer(x.customer).name}
+                        </button>
+                        {x.authorized ? "Authorized driver" : "Company contact"}
+                      </div>
+                    ))}
                 <DriverList
                   company={c}
                   d={d}
@@ -2086,6 +2112,25 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
                 <AccountStays d={d} id={cid} rows={rows} />
               </>
             )}
+            {supervisor &&
+              c &&
+              (op === "mergeCustomers" || op === "addToCompany") && (
+                <CustomerTools
+                  key={cid}
+                  current={c}
+                  d={d}
+                  company={op === "addToCompany"}
+                  busy={busy}
+                  lock={B}
+                  back={() => person(cid)}
+                  done={async (n) => {
+                    open("");
+                    Q("");
+                    await reload();
+                    person(n);
+                  }}
+                />
+              )}
             {op === "customerHistory" && c && (
               <ChangeLog d={d} customer={cid} back={() => person(cid)} />
             )}
