@@ -1,3 +1,4 @@
+import { EmployeeReport } from "./employee-report";
 import { useState, useEffect, useMemo } from "react";
 import { Download, FileDown } from "lucide-react";
 import {
@@ -228,14 +229,16 @@ function Results({ data, d, show }: Props & { data: Snapshot }) {
       make(undefined);
     }
   }
-  return (
-    <div className="performance">
-      <div className="cashTabs">
-        {tabs.map((v, i) => (
-          <button key={v} aria-pressed={tab === i} onClick={() => choose(i)}>
-            {v}
-          </button>
-        ))}
+  const admin = d.employees.some((e) => e.id === d.me && e.role === "admin");
+  const employeeTab = admin && tab === 3;
+  const navigation = (
+    <div className="cashTabs">
+      {(admin ? [...tabs, "Admin reports"] : tabs).map((v, i) => (
+        <button key={v} aria-pressed={tab === i} onClick={() => choose(i)}>
+          {v}
+        </button>
+      ))}
+      {!employeeTab && (
         <span className="exports">
           <button disabled={!!error && tab !== 2} onClick={exportRows}>
             <Download size={16} /> Export CSV
@@ -262,7 +265,19 @@ function Results({ data, d, show }: Props & { data: Snapshot }) {
             </button>
           )}
         </span>
+      )}
+    </div>
+  );
+  if (employeeTab)
+    return (
+      <div className="performance">
+        {navigation}
+        <EmployeeReport d={d} show={show} today={today} />
       </div>
+    );
+  return (
+    <div className="performance">
+      {navigation}
       {pdfError && <p role="alert">{pdfError}</p>}
       <p role="status" className="pdfNote">
         {pdfNote}
