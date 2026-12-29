@@ -1,5 +1,9 @@
 # Handoff: online reservations with Square payment
 
+## Combined invoices
+
+Run node tests/combined-invoice.mjs against the disposable fictional QA server. The invoice uses existing billing records. Sending uses the device share sheet or an email draft with one PDF attachment.
+
 ## Customer consolidation
 
 Run node tests/customer-merge.mjs and node tests/customer-merge-ui.mjs against a disposable fictional QA server for the browser test. Requires migration 20261229160000 and a compatible staff release. Do not merge real accounts to test.

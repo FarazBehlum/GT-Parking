@@ -2809,3 +2809,8 @@ section details summary {
 }
 .mergeStay small { display: block; }
 .customerTools input[type=checkbox] { width: 20px; height: 20px; flex-shrink: 0; }
+.invoicePick {
+  border-bottom: 1px solid #8597a655;
+  padding: 10px 0;
+}
+.invoicePick > small { display: block; margin-left: 32px; }

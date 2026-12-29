@@ -1,5 +1,7 @@
 # GT Truck Parking
 
+For one bill across several accounts, open the paying customer and choose [Combined invoice](docs/requirements.md#combined-invoices).
+
 Under Customers, admins and managers can [merge duplicates or link an individual to a company](docs/requirements.md#customer-consolidation) on the customer merge branch. Review the selected profiles and billing before confirming.
 
 Admins can open Reports > Admin reports to [review contributions](docs/requirements.md#employee-contributions) by account and date, compare monthly trends and review collections, exceptions, stay outcomes, open assignments and returning customers.

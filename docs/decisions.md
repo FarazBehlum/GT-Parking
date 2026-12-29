@@ -694,3 +694,7 @@ Use existing staff records with no database change. Shift boundaries are adjusta
 ## D-123 - Customer consolidation
 
 Allow admins and managers to review and confirm same-type merges and selective company transfers inside the existing authenticated parking transaction. Keep customer IDs distinct when linking a company. Use current snapshots and explicit confirmations. Invalidate old live document links when the billing identity changes. Preserve payment rows and record changes in customer history. Never infer authorization from a matching phone or name.
+
+## D-124 - Combined invoices
+
+The selected paying profile supplies the bill-to address. Only selected stays and billing periods contribute to the combined net balance, including credits. Use the existing PDF and draft delivery helpers. Keep shared links scoped to their original documents. No profile merge, company transfer or database migration is needed for the invoice calculation.

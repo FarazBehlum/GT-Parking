@@ -1,5 +1,9 @@
 # Change log
 
+## Pending combined invoices
+
+- Admins and managers can combine selected stays from different customer profiles in one PDF or email draft.
+
 ## Pending customer release
 
 - Added duplicate profile previews, company membership and selective transfers with role checks and customer history.
