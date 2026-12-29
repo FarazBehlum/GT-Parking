@@ -690,3 +690,7 @@ Group by actor ID across all activity pages. Access changes belong to the acting
 ## D-122 - Operational reports
 
 Use existing staff records with no database change. Shift boundaries are adjustable because the app has no saved shift roster. Use checked-in stays for repeat business and latest assignments for current workload. Keep staff releases based on the active staff build.
+
+## D-123 - Customer consolidation
+
+Allow admins and managers to review and confirm same-type merges and selective company transfers inside the existing authenticated parking transaction. Keep customer IDs distinct when linking a company. Use current snapshots and explicit confirmations. Invalidate old live document links when the billing identity changes. Preserve payment rows and record changes in customer history. Never infer authorization from a matching phone or name.

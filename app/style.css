@@ -2779,3 +2779,33 @@ section details summary {
   border-top: 1px solid #cad5de;
   font-weight: 700;
 }
+
+.customerTools, .mergeProfile {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.mergeProfile {
+  gap: 4px;
+  padding: 12px;
+  border: 1px solid currentColor;
+  border-radius: 10px;
+  white-space: pre-wrap;
+}
+.customerTools .mergeOption {
+  display: block;
+  text-align: left;
+  white-space: normal;
+  min-height: 48px;
+}
+.customerTools .mergeOption small { display: block; }
+.customerTools .mergeStay {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  margin: 0;
+}
+.mergeStay small { display: block; }
+.customerTools input[type=checkbox] { width: 20px; height: 20px; flex-shrink: 0; }

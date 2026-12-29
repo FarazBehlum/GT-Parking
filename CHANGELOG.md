@@ -1,5 +1,9 @@
 # Change log
 
+## Pending customer release
+
+- Added duplicate profile previews, company membership and selective transfers with role checks and customer history.
+
 ## 2026-12-29
 
 - Added an admin [employee contributions report](docs/requirements.md#employee-contributions) with individual action and payment detail, monthly trends, shift receipts, exceptions, arrival outcomes, open assignments and retention.

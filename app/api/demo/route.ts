@@ -302,6 +302,7 @@ async function withDiscounts(pending: Promise<PGlite>) {
       : ["20261222001007_online_reservation_checkout.sql"]),
     "20261224060000_block_open_space.sql",
     "20261227010000_cancel_closed.sql",
+    "20261229160000_customer_merge.sql",
   ])
     await db.exec(
       readFileSync(process.cwd() + "/supabase/migrations/" + file, "utf8"),

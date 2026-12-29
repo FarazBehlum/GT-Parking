@@ -1,5 +1,9 @@
 # Handoff: online reservations with Square payment
 
+## Customer consolidation
+
+Run node tests/customer-merge.mjs and node tests/customer-merge-ui.mjs against a disposable fictional QA server for the browser test. Requires migration 20261229160000 and a compatible staff release. Do not merge real accounts to test.
+
 ## Employee reporting branch
 
 Test with node tests/contributions.mjs, node tests/admin-metrics.mjs and node tests/employee-report.mjs against the fictional QA server. No migration. Deployed staff release 6c318c8 on December 29 after owner approval and a successful backup restore. Public bundle and service checks passed.
