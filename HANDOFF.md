@@ -6,7 +6,7 @@ Run node tests/combined-invoice.mjs against the disposable fictional QA server. 
 
 ## Customer consolidation
 
-Run node tests/customer-merge.mjs and node tests/customer-merge-ui.mjs against a disposable fictional QA server for the browser test. Requires migration 20261229160000 and a compatible staff release. Do not merge real accounts to test.
+Run node tests/customer-merge.mjs and node tests/customer-merge-ui.mjs against a disposable fictional QA server for the browser test. Staff release dfcce75 is live with the customer merge migration from 20261229160000. The owner approved deployment. A verified backup, local migration rehearsal, permission checks and public bundle checks passed. The prior staff release is 6c318c8. Do not merge real accounts to test.
 
 ## Employee reporting branch
 

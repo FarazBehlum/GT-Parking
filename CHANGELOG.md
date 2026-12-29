@@ -1,10 +1,10 @@
 # Change log
 
-## Pending combined invoices
+## 2026-12-29 · Combined invoices
 
 - Admins and managers can combine selected stays from different customer profiles in one PDF or email draft.
 
-## Pending customer release
+## 2026-12-29 · Customer consolidation
 
 - Added duplicate profile previews, company membership and selective transfers with role checks and customer history.
 
