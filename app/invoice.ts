@@ -125,26 +125,93 @@ const date = (at: Date) =>
     year: "numeric",
   });
 
+// A selected monthly installment is billed independently, even if another
+// installment from the same stay is also on this invoice.
+export function invoiceLines(d: Data, stays: Rental[]) {
+  return stays.flatMap((stay) =>
+    billingPeriods(stay).map((period, index) => {
+      const prepared = prepareDocument(d, [stay], "Invoice", index);
+      const bill = prepared.bills[0];
+      const received = cents(prepared.transactions.map((p) => p.amount));
+      const discount = discountTotal(bill),
+        extras = chargeTotal(bill);
+      return {
+        key: stay.id + "-" + index,
+        bill,
+        period,
+        index,
+        received,
+        discount,
+        extras,
+        due: cents([bill.price, extras, -discount, -received]),
+        payments: prepared.transactions,
+      };
+    }),
+  );
+}
+export type CombinedLine = ReturnType<typeof invoiceLines>[number];
+export function invoiceTotals(lines: CombinedLine[]) {
+  const add = (fn: (line: CombinedLine) => number) => cents(lines.map(fn));
+  return {
+    base: add((l) => l.bill.price),
+    extras: add((l) => l.extras),
+    discount: add((l) => l.discount),
+    paid: add((l) => l.received),
+    balance: add((l) => l.due),
+  };
+}
+export function createCombinedInvoice(
+  d: Data,
+  payer: number,
+  lines: CombinedLine[],
+) {
+  if (
+    !lines.length ||
+    new Set(lines.map((l) => l.key)).size !== lines.length ||
+    lines.some(
+      (l) =>
+        l.bill.price == null ||
+        l.bill.state === "cancelled" ||
+        d.reportScope?.stays.includes(l.bill.id),
+    )
+  )
+    throw Error("Review the selected stays.");
+  const bills = lines.map((l) => l.bill);
+  return createDocument(
+    { ...d, payments: lines.flatMap((l) => l.payments) },
+    bills[0],
+    "Invoice",
+    undefined,
+    bills,
+    { payer, lines },
+  );
+}
 export async function createDocument(
   d: Data,
   r: Rental,
   kind: Kind,
   monthIndex?: number,
   group?: Rental[],
+  combined?: { payer: number; lines: CombinedLine[] },
 ): Promise<CustomerDocument> {
-  const { customer, vehicle, paid, balance } = ledger(d);
-  const person = customer(r.customer),
+  const { customer, vehicle, paid: stayPaid, balance: stayBalance } = ledger(d);
+  const items = new Map(combined?.lines.map((l) => [l.bill, l] as const));
+  const paid = (s: Rental) => items.get(s)?.received ?? stayPaid(s);
+  const balance = (s: Rental) => items.get(s)?.due ?? stayBalance(s);
+  const person = customer(combined?.payer ?? r.customer),
     truck = vehicle(r.vehicle);
-  const many = !!group && group.length > 1;
+  const many = !!group && (group.length > 1 || !!combined);
   const stays = many ? group : [r];
   const ids = new Set(stays.map((s) => s.id));
   const payments = d.payments
     .filter((p) => ids.has(p.rental))
     .sort((a, b) => a.id - b.id);
   // A group uses G and its first stay's number, e.g. INV-G000041.
-  const serial = many
-    ? "G" + String(r.group_id ?? r.id).padStart(6, "0")
-    : String(r.id).padStart(6, "0");
+  const serial = combined
+    ? "C" + crypto.randomUUID().replaceAll("-", "").slice(0, 12).toUpperCase()
+    : many
+      ? "G" + String(r.group_id ?? r.id).padStart(6, "0")
+      : String(r.id).padStart(6, "0");
   const reference = many ? "CNF-" + serial : confirmationNumber(r.id);
   const number =
     kind === "Confirmation" || kind === "Cancellation"
@@ -152,8 +219,9 @@ export async function createDocument(
       : (kind === "Invoice" ? "INV-" : "RCT-") +
         serial +
         (monthIndex ? "-" + String(monthIndex + 1).padStart(2, "0") : "");
-  const title =
-    kind === "Confirmation"
+  const title = combined
+    ? "Combined invoice"
+    : kind === "Confirmation"
       ? many
         ? stays.every((s) => s.lease_type)
           ? "Group lease confirmation"
@@ -335,8 +403,23 @@ export async function createDocument(
     if (kind === "Invoice") {
       text("Invoice number", 352, 79, 10, false, muted);
       text(number, 572, 79, 11, true, ink, true);
-      text("Confirmation number", 352, 96, 10, false, muted);
-      text(reference, 572, 96, 11, true, teal, true);
+      text(
+        combined ? "Stays" : "Confirmation number",
+        352,
+        96,
+        10,
+        false,
+        muted,
+      );
+      text(
+        combined ? String(ids.size) : reference,
+        572,
+        96,
+        11,
+        true,
+        teal,
+        true,
+      );
     } else {
       text(number, 572, 81, 12, true, teal, true);
     }
@@ -357,13 +440,15 @@ export async function createDocument(
     text(
       cancelled
         ? cancelled
-        : monthIndex === undefined && r.months?.length
-          ? "Per invoice"
-          : r.terms === "advance"
-            ? "In advance"
-            : r.lease_type
-              ? "At term end"
-              : "At departure",
+        : combined
+          ? "See line items"
+          : monthIndex === undefined && r.months?.length
+            ? "Per invoice"
+            : r.terms === "advance"
+              ? "In advance"
+              : r.lease_type
+                ? "At term end"
+                : "At departure",
       572,
       134,
       10,
@@ -399,7 +484,9 @@ export async function createDocument(
   }
   start();
   text(cancelled ? "TO" : "BILL TO", 40, 191, 9, true, teal);
-  const { name, company } = bookingNames(person, r);
+  const { name, company } = combined
+    ? { name: person.name, company: "" }
+    : bookingNames(person, r);
   const both = !!(name && company);
   text(name || company, 40, both ? 207 : 212, 14, true, ink, false, 268);
   if (both) text(company, 40, 221, 11, true, teal, false, 268);
@@ -430,8 +517,9 @@ export async function createDocument(
       s.checked_out && !s.lease_type ? day(s.checked_out) : outDate(s);
     text("PARKING DETAILS", 328, 191, 9, true, teal);
     text(
-      stays.length +
-        " spaces" +
+      (combined
+        ? ids.size + (ids.size === 1 ? " stay" : " stays")
+        : stays.length + " spaces") +
         (kind === "Invoice" ? "" : "   /   " + reference),
       328,
       212,
@@ -469,7 +557,7 @@ export async function createDocument(
     }
     head();
     for (const s of stays) {
-      if (y > 650) {
+      if (y > (combined ? 607 : 650)) {
         finish();
         start();
         y = 190;
@@ -482,14 +570,16 @@ export async function createDocument(
           ? "Monthly truck parking"
           : "Truck & trailer parking";
       const rate =
-        monthIndex !== undefined
-          ? "Billing period " + (monthIndex + 1)
-          : s.billed_days && s.daily_rate
-            ? s.billed_days +
-              (s.billed_days === 1 ? " day" : " days") +
-              " × " +
-              money(s.daily_rate)
-            : "";
+        combined && s.months?.length
+          ? "Billing period " + (items.get(s)!.index + 1)
+          : monthIndex !== undefined
+            ? "Billing period " + (monthIndex + 1)
+            : s.billed_days && s.daily_rate
+              ? s.billed_days +
+                (s.billed_days === 1 ? " day" : " days") +
+                " × " +
+                money(s.daily_rate)
+              : "";
       const truckText =
         [
           v?.plate && "Plate " + v.plate,
@@ -520,7 +610,51 @@ export async function createDocument(
         ink,
         true,
       );
-      y += 34;
+      const item = items.get(s);
+      if (item) {
+        text(
+          calendarDate(item.period.start) +
+            " - " +
+            (item.period.end ? calendarDate(item.period.end) : "Open-ended") +
+            "   /   " +
+            (item.period.due
+              ? "Due " + calendarDate(item.period.due)
+              : "Due at departure"),
+          118,
+          y + 42,
+          9,
+          false,
+          muted,
+          false,
+          434,
+        );
+        text(
+          "Extras " +
+            money(item.extras) +
+            "    Discount " +
+            money(item.discount) +
+            "    Net paid " +
+            money(item.received),
+          118,
+          y + 56,
+          9,
+          false,
+          ink,
+          false,
+          300,
+        );
+        text(
+          (item.due < 0 ? "Credit " : "Balance ") + money(Math.abs(item.due)),
+          559,
+          y + 56,
+          10,
+          true,
+          teal,
+          true,
+          134,
+        );
+      }
+      y += item ? 65 : 34;
       box(40, y, 532, 1, line);
     }
     // Extra services, each under its space and confirmation.
@@ -539,7 +673,9 @@ export async function createDocument(
           text(value, 118, y + 15 + i * 13, 10, true, ink, false, 258),
         );
         text(
-          "Extra charge · Added " + date(new Date(c.created)),
+          (combined ? "Period " + (items.get(s)!.index + 1) + " · " : "") +
+            "Extra charge · Added " +
+            date(new Date(c.created)),
           118,
           y + 15 + lines.length * 13,
           9,
@@ -579,6 +715,15 @@ export async function createDocument(
       const space = stays.find((s) => s.id === p.rental)?.space;
       text(time(p.created) + " ET", 40, y, 10, false, muted);
       text(space ? "Space " + space : "", 205, y, 10, false, ink);
+      if (combined)
+        text(
+          confirmationNumber(p.rental) + " · Period " + (p.billing_month || 1),
+          40,
+          y + 12,
+          8,
+          false,
+          muted,
+        );
       text(
         p.method === "Square" ? "Card / Square" : p.method,
         268,
@@ -597,7 +742,7 @@ export async function createDocument(
         10,
       );
       text(money(p.amount), 572, y, 10, true, ink, true);
-      y += 21;
+      y += combined ? 32 : 21;
     }
     const agreed = cents(stays.map((s) => s.price ?? 0)),
       extras = cents(stays.map((s) => chargeTotal(s))),
@@ -634,9 +779,11 @@ export async function createDocument(
         ? "Agreed price pending."
         : due <= 0
           ? "No payment due."
-          : deadline
-            ? "Payment due " + calendarDate(deadline)
-            : "Payment due at departure.",
+          : combined
+            ? "See due dates on each line."
+            : deadline
+              ? "Payment due " + calendarDate(deadline)
+              : "Payment due at departure.",
       40,
       y + 21,
       10,

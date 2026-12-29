@@ -1,4 +1,5 @@
 "use client";
+import { CombinedInvoice } from "./combined-invoice";
 import { CustomerTools } from "./customer-tools";
 import { TrialGate } from "./trial-gate";
 import {
@@ -1908,6 +1909,7 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
                     space: "Space " + space,
                     stay: "Stay #" + id,
                     customerHistory: "Customer change log",
+                    combinedInvoice: "Combined invoice",
                     mergeCustomers: "Merge customers",
                     addToCompany: "Add to company",
                     history: "Change log",
@@ -2003,6 +2005,14 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
                 )}
               </>
             )}
+            {op === "combinedInvoice" && supervisor && c && (
+              <CombinedInvoice
+                key={c.id}
+                d={d}
+                payer={c}
+                back={() => person(cid)}
+              />
+            )}
             {op === "documents" && (
               <Documents
                 d={d}
@@ -2066,6 +2076,11 @@ function Office({ d, reload }: { d: Data; reload: () => Promise<void> }) {
                   {c.company && (
                     <button onClick={() => open("group")}>
                       Group reservation
+                    </button>
+                  )}
+                  {supervisor && (
+                    <button onClick={() => open("combinedInvoice")}>
+                      Combined invoice
                     </button>
                   )}
                   <button onClick={() => open("documents")}>
