@@ -224,3 +224,11 @@ Choose Add to company from an individual or Add existing individual from a compa
 Open the paying customer under Customers and choose Combined invoice. Admins and managers can search additional profiles by name, email, phone, plate or ID. Select stays and monthly periods individually, select all, or choose outstanding balances per profile. Confirm permission to include another profile's vehicle and billing information. Review the bill-to details, vehicle identifiers, service dates, due dates, charges, discounts, payments, refunds and combined balance. Test, unpriced and cancelled stays are excluded.
 
 Download or print the PDF, share it with a supported device, or download the attached email draft and send it in a compatible mail app. This is a dated copy of existing charges. It does not reassign stays or post payments. Keep the sent PDF for reference. Generating another copy creates a new invoice reference.
+
+## Combined payments
+
+Admins and managers can select Record payment after preparing a combined invoice or reopen its number under Customers > Combined invoice > Saved invoices and payments. Previewing a new invoice saves the number and its membership. Older PDFs created before this feature have no saved membership. Recreate their selection before recording a payment.
+
+Enter one amount already received, select the payment method and optionally enter a reference. Square records an existing payment without adding a fee or charging a card. Preview the allocation and confirm the total. Partial amounts are proportional to the positive balances on the selected billing periods. Leftover cents go to the largest fractional shares, with ties resolved by stay ID then billing period. The combined net balance limits payment. A credit on one stay remains there and reduces the total collectible.
+
+A payment records one combined transaction with a receipt on each billing period receiving money. Existing receipt reports count these allocations individually. Staff can use the invoice number in the receipt note to reconcile them. Corrections and refunds follow the normal individual receipt workflow. The saved invoice shows the current balance and original combined payments. Changed charges or reassigned stays require preparing a new invoice.

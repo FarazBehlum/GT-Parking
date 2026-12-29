@@ -1,5 +1,7 @@
 # GT Truck Parking
 
+On the combined payment branch, admins and managers can [record one payment for a combined invoice](docs/requirements.md#combined-payments) and review the allocation by truck before saving.
+
 For one bill across several accounts, open the paying customer and choose [Combined invoice](docs/requirements.md#combined-invoices).
 
 Under Customers, admins and managers can [merge duplicates or link an individual to a company](docs/requirements.md#customer-consolidation) in the staff app. Review the selected profiles and billing before confirming.

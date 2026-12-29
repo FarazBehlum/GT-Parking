@@ -66,6 +66,8 @@ export const actions: Record<string, string> = {
   payment: "Payment recorded",
   correction: "Payment corrected",
   refund: "Refund recorded",
+  combinedInvoice: "Combined invoice saved",
+  combinedPayment: "Combined payment recorded",
   mergeCustomers: "Customer profiles merged",
   transferStays: "Stays transferred to company",
   addToCompany: "Company contact added",

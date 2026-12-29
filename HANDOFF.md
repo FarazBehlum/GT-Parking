@@ -1,5 +1,9 @@
 # Handoff: online reservations with Square payment
 
+## Combined payment branch
+
+Requires migration 20261229180000. Run node tests/combined-payment.mjs, then tests/combined-payment-ui.mjs and tests/combined-invoice.mjs with the disposable fictional QA server. Review the live release separately.
+
 ## Combined invoices
 
 Run node tests/combined-invoice.mjs against the disposable fictional QA server. The invoice uses existing billing records. Sending uses the device share sheet or an email draft with one PDF attachment.

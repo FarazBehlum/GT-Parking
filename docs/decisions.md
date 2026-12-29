@@ -698,3 +698,7 @@ Allow admins and managers to review and confirm same-type merges and selective c
 ## D-124 - Combined invoices
 
 The selected paying profile supplies the bill-to address. Only selected stays and billing periods contribute to the combined net balance, including credits. Use the existing PDF and draft delivery helpers. Keep shared links scoped to their original documents. No profile merge, company transfer or database migration is needed for the invoice calculation.
+
+## D-125 - Combined payments
+
+Save the payer and billing periods as an activity event. Use the normal lot lock and payment path to recheck the selected balances and commit the complete allocation together. Use integer cents with largest remainders, reject stale allocations, and return the recorded result for a retry with the same request ID. The combined event references the individual receipts and never adds a second ledger total.

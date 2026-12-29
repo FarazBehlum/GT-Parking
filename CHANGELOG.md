@@ -1,5 +1,9 @@
 # Change log
 
+## Pending combined payments
+
+- Save invoice membership and record a payment across its selected stays and billing periods with a proportional preview, duplicate protection and linked receipts.
+
 ## 2026-12-29 · Combined invoices
 
 - Admins and managers can combine selected stays from different customer profiles in one PDF or email draft.

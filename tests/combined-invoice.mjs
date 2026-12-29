@@ -11,6 +11,12 @@ try {
   const page = await browser.newPage();
   page.setDefaultTimeout(30000);
   await page.route("**/api/demo", async (route) => {
+    // These five renderer-only stays exist solely in the mocked read below.
+    if (
+      route.request().method() === "POST" &&
+      route.request().postDataJSON().op === "combinedInvoice"
+    )
+      return route.fulfill({ json: { data: {} } });
     if (
       route.request().method() !== "POST" ||
       route.request().postDataJSON().op !== "read"

@@ -1,3 +1,5 @@
+import { CombinedPayment, SavedInvoices } from "./combined-payment";
+import { call } from "./model";
 import { useMemo, useState } from "react";
 import {
   activeCharges,
@@ -17,12 +19,15 @@ import { download, emailDraft, printDocument } from "./delivery";
 export function CombinedInvoice({
   d,
   payer,
+  reload,
   back,
 }: {
   d: Data;
   payer: Person;
+  reload: () => Promise<void>;
   back: () => void;
 }) {
+  const [paying, pay] = useState("");
   const [profiles, setProfiles] = useState([payer.id]),
     [query, search] = useState("");
   const [keys, pick] = useState<string[]>([]),
@@ -84,10 +89,21 @@ export function CombinedInvoice({
           throw Error(
             "A selected stay changed. Review the list and select again.",
           );
-        setReady({
-          key: snapshot,
-          doc: await createCombinedInvoice(d, payer.id, selected),
+        const invoice = await createCombinedInvoice(d, payer.id, selected);
+        await call("combinedInvoice", {
+          payer: payer.id,
+          number: invoice.number,
+          lines: JSON.stringify(
+            selected.map((l) => ({
+              rental: l.bill.id,
+              month: l.index + 1,
+              customer: l.bill.customer,
+              gross: Math.round(l.due * 100) + Math.round(l.received * 100),
+              due: Math.round(l.due * 100),
+            })),
+          ),
         });
+        setReady({ key: snapshot, doc: invoice });
       } else if (doc) {
         if (action === "print") await printDocument(doc);
         if (action === "share")
@@ -109,6 +125,20 @@ export function CombinedInvoice({
       lock(false);
     }
   }
+  if (paying)
+    return (
+      <CombinedPayment
+        key={paying}
+        d={d}
+        payer={payer.id}
+        number={paying}
+        reload={reload}
+        back={() => {
+          pay("");
+          setReady(undefined);
+        }}
+      />
+    );
   return (
     <div className="customerTools">
       <button disabled={busy} onClick={doc ? () => setReady(undefined) : back}>
@@ -121,10 +151,12 @@ export function CombinedInvoice({
       </div>
       {!doc && (
         <>
+          <SavedInvoices payer={payer.id} open={pay} />
           <p>
             Choose stays or billing periods, including those on other profiles.
             This creates one invoice without changing bookings or moving
-            payments.
+            payments. Preview saves the invoice number and selected billing
+            periods for later payments.
           </p>
           <label>
             Add another profile
@@ -294,6 +326,9 @@ export function CombinedInvoice({
       ) : (
         <>
           <strong>{doc.number}</strong>
+          <button className="primary" onClick={() => pay(doc.number)}>
+            Record payment
+          </button>
           <label>
             Recipient email
             <input

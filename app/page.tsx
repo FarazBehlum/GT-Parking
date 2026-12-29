@@ -2082,6 +2082,7 @@ function Office({
                 key={c.id}
                 d={d}
                 payer={c}
+                reload={reload}
                 back={() => person(cid)}
               />
             )}
