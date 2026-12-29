@@ -2,7 +2,7 @@
 
 ## Employee reporting branch
 
-Test with node tests/contributions.mjs, node tests/admin-metrics.mjs and node tests/employee-report.mjs against the fictional QA server. No migration. Pending owner approval and verified backup before live deployment.
+Test with node tests/contributions.mjs, node tests/admin-metrics.mjs and node tests/employee-report.mjs against the fictional QA server. No migration. Deployed staff release 6c318c8 on December 29 after owner approval and a successful backup restore. Public bundle and service checks passed.
 
 ## Start here (December 23, 2026)
 
