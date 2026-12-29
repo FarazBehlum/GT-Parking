@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Added an admin [employee contributions report](docs/requirements.md#employee-contributions) with individual action and payment detail.
+- Added an admin [employee contributions report](docs/requirements.md#employee-contributions) with individual action and payment detail, monthly trends, shift receipts, exceptions, arrival outcomes, open assignments and retention.
 
 ## 2026-12-26
 

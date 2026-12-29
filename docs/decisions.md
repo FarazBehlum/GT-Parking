@@ -679,10 +679,14 @@ On December 26, 2026 the owner asked to set prices without sales tax. This repla
 
 On December 26, 2026 the owner set the website and online booking rate to $40 per day, replacing [D-115](#d-115--online-daily-rate). Keep [D-118](#d-118--online-prices-before-sales-tax) tax treatment and $750 monthly pricing. Existing agreements and desk rates are unchanged.
 
-## D-120 · Closed stay cancellation
+## D-120 ï¿½ Closed stay cancellation
 
 Extend cancellation to closed non-lease stays for managers and admins so training entries can be corrected after checkout. Keep the existing revision and reason checks and handle refunds separately.
 
 ## D-121 - Employee contributions
 
 Group by actor ID across all activity pages. Access changes belong to the acting employee. Use the payment ledger for money and show separate counts for each logged action. Counts describe workload and do not measure quality. Keep the existing supervisor activity permissions and limit the new report interface to admins.
+
+## D-122 - Operational reports
+
+Use existing staff records with no database change. Shift boundaries are adjustable because the app has no saved shift roster. Use checked-in stays for repeat business and latest assignments for current workload. Keep staff releases based on the active staff build.

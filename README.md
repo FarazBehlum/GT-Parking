@@ -1,6 +1,6 @@
 # GT Truck Parking
 
-Admins can open Reports > Employees to [review contributions](docs/requirements.md#employee-contributions) by account and date on the employee reporting branch.
+Admins can open Reports > Admin reports to [review contributions](docs/requirements.md#employee-contributions) by account and date, compare monthly trends and review collections, exceptions, stay outcomes, open assignments and returning customers.
 
 GT Truck Parking is an internal web app for the team managing 130 truck parking spaces in Pompano Beach, Florida. Employees can use a phone or computer to find a space, check in a driver, record payments and close out the stay.
 

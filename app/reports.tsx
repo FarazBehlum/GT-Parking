@@ -31,7 +31,7 @@ type Entry = {
   attached: boolean;
   action?: string;
 };
-type Ticket = ReportSource & {
+export type Ticket = ReportSource & {
   id: number;
   kind: string;
   title: string;

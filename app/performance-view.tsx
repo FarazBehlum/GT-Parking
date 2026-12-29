@@ -233,7 +233,7 @@ function Results({ data, d, show }: Props & { data: Snapshot }) {
   const employeeTab = admin && tab === 3;
   const navigation = (
     <div className="cashTabs">
-      {(admin ? [...tabs, "Employees"] : tabs).map((v, i) => (
+      {(admin ? [...tabs, "Admin reports"] : tabs).map((v, i) => (
         <button key={v} aria-pressed={tab === i} onClick={() => choose(i)}>
           {v}
         </button>

@@ -209,4 +209,6 @@ Managers and admins can cancel a checked-out non-lease stay on any later day wit
 
 ## Employee contributions
 
-Under Reports > Employees, admins can run up to 366 Eastern calendar days, starting with the current month. Review one account to filter logged actions by type, open linked stays and compare gross payments with refunds, corrections and net receipts. Walk-ins are separate from reservations. Test stays and expenses are excluded where linked. Unlogged work cannot be inferred.
+Under Reports > Admin reports, admins can run up to 366 Eastern calendar days, starting with the current month. Review one account to filter logged actions by type, open linked stays and compare gross payments with refunds, corrections and net receipts. Walk-ins are separate from reservations. Test stays and expenses are excluded where linked. Unlogged work cannot be inferred.
+
+Monthly employee trends show months with activity. Shift collections use adjustable eight-hour Eastern time windows on each transaction date. Exceptions group discounts, reversals, corrections and refunds. Cancellation and no-show rates use arrival dates including walk-ins, excluding undone entries. Current issues use the latest assignment, including unassigned work. Retention measures the share of earlier customer accounts that checked in again during the period. Separate checked-in spaces count as individual stays.

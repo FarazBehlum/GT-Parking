@@ -2,7 +2,7 @@
 
 ## Employee reporting branch
 
-Test with node tests/contributions.mjs and node tests/employee-report.mjs against the fictional QA server. No migration. Pending owner approval and verified backup before live deployment.
+Test with node tests/contributions.mjs, node tests/admin-metrics.mjs and node tests/employee-report.mjs against the fictional QA server. No migration. Pending owner approval and verified backup before live deployment.
 
 ## Start here (December 23, 2026)
 
