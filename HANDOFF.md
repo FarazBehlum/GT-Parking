@@ -1,5 +1,9 @@
 # Handoff: online reservations with Square payment
 
+## Employee reporting branch
+
+Test with node tests/contributions.mjs and node tests/employee-report.mjs against the fictional QA server. No migration. Pending owner approval and verified backup before live deployment.
+
 ## Start here (December 23, 2026)
 
 Codex and Claude take turns in this folder. Pull `main`, check `git status` and work on one step at a time. Update this section before stopping.

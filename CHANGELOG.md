@@ -1,5 +1,9 @@
 # Change log
 
+## Unreleased
+
+- Added an admin [employee contributions report](docs/requirements.md#employee-contributions) with individual action and payment detail.
+
 ## 2026-12-26
 
 - Set the [online daily price](docs/decisions.md#d-119--online-daily-price) to $40 before tax. One day totals $42.80 at 7% and $42.90 at 7.25%. Monthly pricing remains $750 before tax.

@@ -1,5 +1,6 @@
 # Employee workflows
 
+
 **Open layout question.** Confirm which space numbers belong between the workshop and office before changing assignments or capacity.
 
 - R-001. Show 130 unique numbered spaces with relative, admin-editable positions. Match the preliminary lot sketch and label the lower-right building as the office. Place 117–123 and 124–130 in two left-to-right rows in front of the office, with 117–123 closer to it. Confirm positions on site before relying on them.
@@ -205,3 +206,7 @@
 [Setup](../README.md)
 
 Managers and admins can cancel a checked-out non-lease stay on any later day with a reason. Preserve the checkout, audit trail and payments.
+
+## Employee contributions
+
+Under Reports > Employees, admins can run up to 366 Eastern calendar days, starting with the current month. Review one account to filter logged actions by type, open linked stays and compare gross payments with refunds, corrections and net receipts. Walk-ins are separate from reservations. Test stays and expenses are excluded where linked. Unlogged work cannot be inferred.

@@ -682,3 +682,7 @@ On December 26, 2026 the owner set the website and online booking rate to $40 pe
 ## D-120 · Closed stay cancellation
 
 Extend cancellation to closed non-lease stays for managers and admins so training entries can be corrected after checkout. Keep the existing revision and reason checks and handle refunds separately.
+
+## D-121 - Employee contributions
+
+Group by actor ID across all activity pages. Access changes belong to the acting employee. Use the payment ledger for money and show separate counts for each logged action. Counts describe workload and do not measure quality. Keep the existing supervisor activity permissions and limit the new report interface to admins.

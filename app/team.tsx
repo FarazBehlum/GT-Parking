@@ -32,7 +32,7 @@ const permissions: Record<string, string> = {
     "Handle reservations, payments, daily close, expenses, reports and CSV downloads, inspections and maintenance.",
   disabled: "No access to GT Parking. Previous activity stays on file.",
 };
-const labels: Record<string, string> = {
+export const labels: Record<string, string> = {
   ...actions,
   closeDay: "Daily close",
   roundStart: "Inspection started",
@@ -41,7 +41,7 @@ const labels: Record<string, string> = {
   resolve: "Inspection issue resolved",
   caseUpdate: "Report activity",
 };
-type EventRow = {
+export type EventRow = {
   ref: string;
   created: string;
   actor: string;
